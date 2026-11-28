@@ -34,6 +34,30 @@
       "source_list": "https://github.com/SartorialGrunt0/Awesome-Toolheads"
     },
     {
+      "id": "a5t",
+      "name": "A5T (5015 variant)",
+      "designer": "Community remix (no single canonical upstream); Goliath A5T / MakerWorld remixes",
+      "url": "https://makerworld.com/en/models/2599437",
+      "license": "see project",
+      "printers": "Voron 2.4, Trident",
+      "typical_fans": "dual 5015 blower",
+      "typical_rgb_count": 3,
+      "extruder_options": [
+        "sherpa_mini",
+        "clockwork2",
+        "orbiter2",
+        "lgx_lite"
+      ],
+      "hotend_options": [
+        "bambu_x1c",
+        "dragon_hf",
+        "tz_v6",
+        "rapido_hf"
+      ],
+      "notes": "A5T is a community/remix design rather than one canonical release. The linked model is a 5015-fan variant with Bambu Lab hotend and Sherpa mount; verify the exact remix you are building. Not listed in the curated Awesome-Toolheads set.",
+      "source_list": "https://makerworld.com/en/models/2599437"
+    },
+    {
       "id": "a4t_v2",
       "name": "A4T v2",
       "designer": "DW-Tas",
