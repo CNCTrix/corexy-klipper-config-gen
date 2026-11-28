@@ -226,22 +226,6 @@ on:
           - 'beacon'
           - 'cartographer'
           - 'sensorless'
-      probe_pin:
-        description: 'Override probe sensor pin (blank = data default)'
-        type: string
-        default: ''
-      probe_control_pin:
-        description: 'Override BLTouch control pin'
-        type: string
-        default: ''
-      probe_x_offset:
-        description: 'Override probe X offset in mm'
-        type: string
-        default: ''
-      probe_y_offset:
-        description: 'Override probe Y offset in mm'
-        type: string
-        default: ''
       xy_homing:
         description: 'X/Y homing method'
         type: choice
@@ -312,10 +296,6 @@ jobs:
           FANS: ${{ inputs.fans }}
           RGB: ${{ inputs.rgb }}
           PROBE: ${{ inputs.probe }}
-          PROBE_PIN: ${{ inputs.probe_pin }}
-          PROBE_CONTROL: ${{ inputs.probe_control_pin }}
-          PROBE_X: ${{ inputs.probe_x_offset }}
-          PROBE_Y: ${{ inputs.probe_y_offset }}
           XY_HOMING: ${{ inputs.xy_homing }}
           Z_HOMING: ${{ inputs.z_homing }}
           DIAG_X: ${{ inputs.xy_diag_x }}
@@ -342,10 +322,6 @@ jobs:
           [[ "$FANS" != "default" ]] && args+=(--fans "$FANS")
           [[ "$RGB" != "default" ]] && args+=(--rgb "$RGB")
           args+=(--probe "$PROBE")
-          [[ -n "$PROBE_PIN" ]] && args+=(--probe-pin "$PROBE_PIN")
-          [[ -n "$PROBE_CONTROL" ]] && args+=(--probe-control-pin "$PROBE_CONTROL")
-          [[ -n "$PROBE_X" ]] && args+=(--probe-x-offset "$PROBE_X")
-          [[ -n "$PROBE_Y" ]] && args+=(--probe-y-offset "$PROBE_Y")
           args+=(--xy-homing "$XY_HOMING" --z-homing "$Z_HOMING")
           [[ -n "$DIAG_X" ]] && args+=(--xy-diag-x "$DIAG_X")
           [[ -n "$DIAG_Y" ]] && args+=(--xy-diag-y "$DIAG_Y")
