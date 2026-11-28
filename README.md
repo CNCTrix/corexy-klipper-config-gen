@@ -107,6 +107,30 @@ editing the generator, running its tests, installing the files and commissioning
 the printer are computer work. See
 [Run it from GitHub](#run-it-from-github-no-local-python-needed) for the phone path.
 
+## Platform support
+
+| Platform | How to use it |
+| --- | --- |
+| Windows | Local CLI (`python generate.py ...`) with Python 3.10+, or either browser form |
+| macOS | Local CLI, or either browser form |
+| Linux desktop | Local CLI, or either browser form |
+| Raspberry Pi / Raspberry Pi OS | Local CLI — pure Python, no compiled dependencies, works on ARM Linux |
+| iPhone / iPad | Guided web form or GitHub Actions form in Safari/Chrome; no native Python CLI |
+| Android phone/tablet | Guided web form or GitHub Actions form in Chrome; CLI possible with Termux but not required |
+| Chromebook | Guided web form or GitHub Actions form in Chrome; Linux environment can also run the CLI |
+
+The generator uses only the Python standard library and `pathlib`, so file paths
+adapt to each operating system. The `/dev/serial/by-id/` strings you see in the
+generated `printer.cfg` are Klipper values for the **printer's Linux host**, not
+paths used by the generator itself.
+
+Automated CI runs the full test suite and a smoke generation on **Ubuntu,
+macOS and Windows** with Python 3.11 and 3.12, plus Python 3.10 on Linux, via
+[`.github/workflows/test.yml`](.github/workflows/test.yml). Raspberry Pi uses the
+same Linux code path. The browser form requires a modern browser with JavaScript
+and WebAssembly (current Safari, Chrome, Edge or Firefox); very old browsers are
+not supported.
+
 ## Why a generator
 
 The official [Voron Design](https://github.com/VoronDesign) templates encode

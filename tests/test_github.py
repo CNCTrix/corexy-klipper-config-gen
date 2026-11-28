@@ -31,6 +31,12 @@ class GitHubTests(unittest.TestCase):
         for probe in data["probes"]:
             self.assertIn(f"- '{probe['id']}'", workflow)
 
+    def test_cross_platform_ci_exists(self):
+        workflow = (self.root / ".github/workflows/test.yml").read_text(encoding="utf-8")
+        for token in ("ubuntu-latest", "macos-latest", "windows-latest",
+                      "python -m unittest discover", "python generate.py"):
+            self.assertIn(token, workflow)
+
     def test_devcontainer_exists(self):
         config = json.loads(
             (self.root / ".devcontainer/devcontainer.json").read_text(encoding="utf-8")
@@ -49,6 +55,8 @@ class GitHubTests(unittest.TestCase):
         self.assertIn("### On a computer — terminal commands", readme)
         self.assertIn("https://cnctrix.github.io/corexy-klipper-config-gen/", readme)
         self.assertIn(".github/workflows/generate.yml", readme)
+        self.assertIn("## Platform support", readme)
+        self.assertIn("Raspberry Pi", readme)
 
 
 if __name__ == "__main__":
