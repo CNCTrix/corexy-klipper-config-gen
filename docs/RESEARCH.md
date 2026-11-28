@@ -132,7 +132,32 @@ motor direction, then heat cautiously. Therefore:
    Config_checks procedure.
 3. Final acceptance is always on hardware with `FIRMWARE_RESTART` and `STATUS`.
 
-## 6. Risks / constraints carried into the design
+## 6. Toolhead board research
+
+Authoritative pin maps were found for 20 toolhead boards and downloaded into
+`reference/toolhead/`:
+
+- Klipper `sample-*.cfg`: EBB CAN v1.0/v1.1/v1.2, EBB SB CAN v1.0, Hermit Crab CAN
+- [bigtreetech/EBB](https://github.com/bigtreetech/EBB): EBB36/42 CAN v1.0/v1.1/v1.2,
+  EBB SB2209 CAN (RP2040), EBB SB2240/2209 CAN, EBB36/42 GEN2, EBB SB2209 USB
+- [Mellow FLY docs](https://mellow.klipper.cn/en/docs/category/tool-lite): SB2040 V1/V2,
+  SB2040 PRO, SB2040 PRO V3, SHT36 V3, SHT36 PRO, SHT36 V2, SHT36 LIS3DH
+- [LDO Nitehawk](https://docs.ldomotors.com/en/Toolboard/nitehawk-sb): Nitehawk-SB
+  and [Nitehawk-36](https://docs.ldomotors.com/en/Toolboard/nitehawk-36) configs
+- [FYSETC SB CAN Toolhead](https://github.com/FYSETC/FYSETC_SB_CAN_TOOLHEAD) and
+  [FYSETC SB Combo V2](https://github.com/FYSETC/SB_Combo_V2)
+
+Klipper's [CANBUS documentation](https://www.klipper3d.org/CANBUS.html) confirms there
+is **no** `[canbus]` section in `printer.cfg`: the host `can0` interface is configured
+in Linux, the toolhead MCU uses `canbus_uuid`, and a mainboard used as a USB-to-CAN
+bridge must be flashed in bridge mode and then uses `canbus_uuid` itself. The generator
+therefore emits MCU sections plus setup notes, not a fake `canbus` section.
+
+Mainboard CAN capability is recorded per board in `data/boards.json`. Spider is marked
+as having no native CAN; Kraken, M8P v1.0 and M8P v2.0 are marked unknown because the
+downloaded templates do not state it.
+
+## 7. Risks / constraints carried into the design
 
 - Wrong pin mapping or inverted homing direction can destroy a printer. Board
   pin data must carry a `source` field and an `confidence` flag.

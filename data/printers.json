@@ -75,9 +75,9 @@
       "leveling": "z_tilt",
       "z_motors": 3,
       "revisions": [
-        {"id": "original", "label": "Original Trident", "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."},
-        {"id": "r1", "label": "Trident R1", "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."},
-        {"id": "r2", "label": "Trident R2", "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."}
+        {"id": "original", "label": "Original", "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."},
+        {"id": "r1", "label": "R1", "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."},
+        {"id": "r2", "label": "R2", "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."}
       ],
       "defaults": {
         "max_velocity": "300",

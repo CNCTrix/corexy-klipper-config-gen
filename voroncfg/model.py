@@ -47,6 +47,12 @@ class Selection:
     firmware: dict[str, Any]
     pins: dict[str, Any]
     driver: dict[str, Any]
+    toolhead: dict[str, Any] | None = None
+    toolhead_variant: dict[str, Any] | None = None
+    toolhead_driver: dict[str, Any] | None = None
+    toolhead_pins: dict[str, Any] | None = None
+    connection: str | None = None
+    toolhead_mcu: str = "toolhead"
 
     @property
     def defaults(self) -> dict[str, Any]:
@@ -73,6 +79,10 @@ class Selection:
             self.variant["id"],
             self.firmware["id"],
         ]
+        if self.toolhead:
+            parts.extend([self.toolhead["id"], self.connection])
+            if self.toolhead_variant and self.toolhead_variant["id"] != "default":
+                parts.append(self.toolhead_variant["id"])
         return "-".join(str(p) for p in parts)
 
 
@@ -92,6 +102,7 @@ class Catalog:
     def __init__(self) -> None:
         self.printers = index_by_id(_load("printers.json")["printers"], "printer")
         self.boards = index_by_id(_load("boards.json")["boards"], "board")
+        self.toolheads = index_by_id(_load("toolheads.json")["toolheads"], "toolhead")
 
     def printer_options(self) -> list[str]:
         return list(self.printers)
@@ -111,6 +122,16 @@ class Catalog:
     def firmware_options(self, board_id: str) -> list[str]:
         return [f["id"] for f in self.boards[board_id]["firmware_options"]]
 
+    def toolhead_options(self) -> list[str]:
+        return list(self.toolheads)
+
+    def toolhead_variant_options(self, toolhead_id: str) -> list[str]:
+        variants = self.toolheads[toolhead_id].get("variants")
+        return [v["id"] for v in variants] if variants else ["default"]
+
+    def connection_options(self, toolhead_id: str) -> list[str]:
+        return list(self.toolheads[toolhead_id]["connections"])
+
     def resolve(
         self,
         printer_id: str,
@@ -119,6 +140,9 @@ class Catalog:
         board_id: str,
         variant_id: str | None,
         firmware_id: str | None,
+        toolhead_id: str | None = None,
+        toolhead_variant_id: str | None = None,
+        connection: str | None = None,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -166,6 +190,49 @@ class Catalog:
             )
         firmware = firmwares[firmware_id]
 
+        toolhead = None
+        toolhead_variant = None
+        toolhead_driver = None
+        toolhead_pins = None
+        if toolhead_id:
+            if toolhead_id not in self.toolheads:
+                raise ConfigError(
+                    f"unknown toolhead {toolhead_id!r}; "
+                    f"choose from {', '.join(self.toolhead_options())}"
+                )
+            toolhead = self.toolheads[toolhead_id]
+
+            variants = index_by_id(
+                toolhead.get("variants", [{"id": "default", "label": "Default"}]),
+                "toolhead variant",
+            )
+            toolhead_variant_id = toolhead_variant_id or next(iter(variants))
+            if toolhead_variant_id not in variants:
+                raise ConfigError(
+                    f"unknown toolhead variant {toolhead_variant_id!r} for {toolhead_id}; "
+                    f"choose from {', '.join(variants)}"
+                )
+            toolhead_variant = variants[toolhead_variant_id]
+
+            connection = connection or toolhead["connections"][0]
+            if connection not in toolhead["connections"]:
+                raise ConfigError(
+                    f"connection {connection!r} is not supported by {toolhead_id}; "
+                    f"choose from {', '.join(toolhead['connections'])}"
+                )
+
+            override = toolhead_variant.get("override")
+            if override is None:
+                override = {
+                    key: toolhead_variant[key]
+                    for key in ("pins", "driver")
+                    if key in toolhead_variant
+                }
+            toolhead_pins = deep_merge(toolhead["pins"], override.get("pins", {}))
+            toolhead_driver = deep_merge(toolhead["driver"], override.get("driver", {}))
+        elif connection:
+            raise ConfigError("--connection requires --toolhead")
+
         pins = deep_merge(board["pins"], variant.get("override", {}).get("pins", {}))
         driver = deep_merge(board["driver"], variant.get("override", {}).get("driver", {}))
 
@@ -191,4 +258,9 @@ class Catalog:
             firmware=firmware,
             pins=pins,
             driver=driver,
+            toolhead=toolhead,
+            toolhead_variant=toolhead_variant,
+            toolhead_driver=toolhead_driver,
+            toolhead_pins=toolhead_pins,
+            connection=connection,
         )

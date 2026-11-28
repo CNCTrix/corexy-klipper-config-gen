@@ -40,6 +40,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--board", help="mainboard id (see --list)")
     parser.add_argument("--variant", help="board variant id (default: first for the board)")
     parser.add_argument("--firmware", help="firmware option id (default: variant default)")
+    parser.add_argument("--toolhead", help="toolhead board id (default: direct-wired toolhead)")
+    parser.add_argument("--toolhead-variant", help="toolhead variant id, e.g. tmc2209 / tmc2240")
+    parser.add_argument("--connection", choices=["can", "usb"], help="toolhead connection (default: first supported)")
     parser.add_argument("--out", default="out", help="output directory (default: out)")
     parser.add_argument(
         "--matrix",
@@ -66,6 +69,14 @@ def show_catalog(catalog: Catalog) -> None:
         for variant in board["variants"]:
             firmwares = ", ".join(f["id"] for f in board["firmware_options"])
             print(f"      variant {variant['id']:10} firmware options: {firmwares}")
+    print("\nToolheads:")
+    for toolhead_id, toolhead in catalog.toolheads.items():
+        variants = catalog.toolhead_variant_options(toolhead_id)
+        suffix = f" variants: {', '.join(variants)}" if variants else ""
+        print(
+            f"  {toolhead_id:30} {toolhead['manufacturer']:14} {toolhead['name']:26} "
+            f"connections: {', '.join(toolhead['connections'])}{suffix}"
+        )
 
 
 def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
@@ -86,6 +97,9 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
             "board": selection.board["id"],
             "variant": selection.variant["id"],
             "firmware": selection.firmware["id"],
+            "toolhead": selection.toolhead["id"] if selection.toolhead else None,
+            "toolhead_variant": selection.toolhead_variant["id"] if selection.toolhead_variant else None,
+            "connection": selection.connection,
         },
         "pin_data_confidence": selection.board["confidence"],
         "sources": selection.board["sources"],
@@ -105,7 +119,15 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
     if not args.printer or not args.board or not args.bed:
         raise ConfigError("--printer, --bed and --board are required (or use --list / --matrix)")
     return catalog.resolve(
-        args.printer, args.revision, args.bed, args.board, args.variant, args.firmware
+        args.printer,
+        args.revision,
+        args.bed,
+        args.board,
+        args.variant,
+        args.firmware,
+        args.toolhead,
+        args.toolhead_variant,
+        args.connection,
     )
 
 
