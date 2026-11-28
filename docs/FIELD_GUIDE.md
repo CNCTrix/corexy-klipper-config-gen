@@ -1,0 +1,114 @@
+# Field guide
+
+Quick explanations for every choice in the guided form. Each answer also appears
+in the form's chat helper. For full installation steps see
+[HOST_SETUP.md](HOST_SETUP.md); for where values came from see
+[RESEARCH.md](RESEARCH.md).
+
+## Machine and size
+
+### Printer family
+
+`flying_gantry` means the gantry moves up and down while the bed stays fixed. It has four Z motors and uses `QUAD_GANTRY_LEVEL`. `moving_bed` means the gantry stays at one height and the bed rises and falls. It has three Z motors and uses `Z_TILT_ADJUST`. Choose by how your printer is built, not by brand.
+
+### Revision
+
+Revisions describe versions of the frame/electronics mounting. R2 REV A/B/C/D/D+ are flying-gantry revisions; Original/R1/R2 are moving-bed revisions. The generator does not invent electrical differences — check your build's wiring diagrams if unsure.
+
+### Bed size
+
+Use 250, 300 or 350 mm for the built-in geometry tables. Any other number is a custom bed: the generator uses the nearest preset's leveling points as placeholders and warns you to review them.
+
+### Build area X/Y/Z
+
+These are the software travel limits. By default X and Y follow the bed size and Z follows the family preset. Override them if your frame allows more or less travel than a square bed implies. Changing them does **not** recalculate QGL/Z-tilt points.
+
+## Mainboard
+
+### Mainboard
+
+The electronics board that drives the printer's motors and heaters. Nine supported boards are listed in the [README](../README.md#mainboards-and-firmware). Pin data is marked verified or derived; derived means no official template exists.
+
+### Board variant
+
+Some boards have multiple hardware versions with different pins or MCUs — for example Spider v1.1 vs v2.2, or Octopus Pro V1.0 with F446/F429/H723 chips. Pick the one matching the chip and board silkscreen.
+
+### Firmware option
+
+Sets the MCU type, bootloader size and clock reference used to build Klipper firmware. Never reuse a binary built for a different board or revision. See the generated `FIRMWARE.md`.
+
+## Toolhead electronics
+
+### Toolhead board
+
+An optional second microcontroller mounted on the print head. It controls the extruder, fans, probe, LEDs and accelerometer. Twenty boards from BTT, Mellow, LDO and FYSETC are supported.
+
+### Connection
+
+CAN uses a two-wire bus and a UUID (`canbus_uuid`); USB uses a serial device path. Choose the mode your board is flashed for. A board that supports both still needs the matching firmware.
+
+### Toolhead variant
+
+Some boards have TMC2209 or TMC2240 driver versions. The variant selects the correct driver section and pins.
+
+## Mechanical toolhead
+
+### Toolhead design
+
+The printed/mechanical print head design (Stealthburner, A4T, Dragon Burner, Xol, etc.). It sets suggested defaults for extruder, hotend, fans and LEDs, and is credited to its designer in the [README](../README.md#toolhead-design-credits).
+
+### Extruder
+
+The filament drive mechanism. Its gear ratio and rotation distance tell Klipper how much filament moves per motor step. Defaults are starting values; calibrate with `EXTRUDER_CALIBRATE`-style tests.
+
+### Hotend
+
+Sets the thermistor type, maximum temperature and nozzle diameter. Verify against the hotend you actually fitted — an incorrect `max_temp` is a fire risk.
+
+### Motor
+
+The extruder stepper motor. A 1.8° motor uses 200 full steps per rotation; a 0.9° motor uses 400. This changes `full_steps_per_rotation` and motor current.
+
+### Fans
+
+Part-cooling configuration. A design with two fans adds a warning to wire the second fan to a free output; the hotend fan pin is never reused for part cooling.
+
+### RGB
+
+Neopixel count and colour order for toolhead LEDs. If the selected electronics board has no neopixel pin, the generator emits a comment telling you to add the section manually.
+
+## Probe and homing
+
+### Probe
+
+Seven sensing options: `inductive`, `klicky`, `tap`, `bltouch`, `beacon`, `cartographer` and `sensorless`. Switch probes use `[probe]`, BLTouch uses `[bltouch]`, Beacon and Cartographer are serial devices with their own sections. See the [README](../README.md#bed-leveling-and-probing).
+
+### Probe pins and offsets
+
+Pins come from the selected board unless overridden. X/Y offsets are the probe's position relative to the nozzle; `z_offset` is the trigger height. Measure them with `PROBE_CALIBRATE`.
+
+### XY homing
+
+`endstop` uses physical switches. `sensorless` uses TMC StallGuard: the driver detects a stall when the carriage hits the frame limit. Sensorless needs real DIAG pins and tuned `driver_SGTHRS`/`driver_SGT` values, plus the generated `HOME_SEQ` macro. See [Klipper's guide](https://www.klipper3d.org/TMC_Drivers.html#sensorless-homing).
+
+### Z homing
+
+By default Z homes with the selected probe through `probe:z_virtual_endstop`. Choose `endstop` only if you have a physical Z endstop wired.
+
+### Starter sections
+
+The generated `PRINT_START`/`PRINT_END` macros, bed mesh and input-shaper placeholders are starting points. Tune them after the basic checks pass.
+
+## Output
+
+### Bundle name
+
+Names the output folder and downloaded artifact. Only letters, numbers, hyphens and underscores are used.
+
+### Generated files
+
+`printer.cfg` is the configuration to copy into `~/printer_data/config/`. `FIRMWARE.md`, `VERIFY.md` and `manifest.json` are references for setup and commissioning.
+
+### What still needs a computer
+
+Copying files to the host, flashing firmware, finding serial/CAN IDs and calibration require a terminal. See [HOST_SETUP.md](HOST_SETUP.md).

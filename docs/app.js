@@ -7,8 +7,27 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({
 
 let data = {};
 let code = {};
+let knowledge = [];
 let pyodide = null;
 let step = 0;
+
+const helpMap = {
+  printer: 'printer_family', revision: 'revision', bed: 'bed_size', custom_bed: 'bed_size',
+  build_x: 'build_area', build_y: 'build_area', build_z: 'build_area',
+  board: 'mainboard', variant: 'board_variant', firmware: 'firmware',
+  toolhead: 'toolhead_board', toolhead_variant: 'toolhead_variant', connection: 'connection',
+  design: 'toolhead_design', extruder: 'extruder', hotend: 'hotend', motor: 'motor',
+  fans: 'fans', rgb: 'rgb', probe: 'probe', probe_pin: 'probe_pins',
+  probe_control_pin: 'probe_pins', probe_x_offset: 'probe_pins', probe_y_offset: 'probe_pins',
+  xy_homing: 'xy_homing', xy_diag_x: 'xy_homing', xy_diag_y: 'xy_homing',
+  z_homing: 'z_homing', starters: 'starters', output_name: 'output_name',
+};
+
+function helpLink(id) {
+  const entry = knowledge.find((item) => item.id === helpMap[id]);
+  if (!entry) return '';
+  return ` <a class="help" href="${entry.link}" target="_blank" rel="noopener" title="Open explanation in a new tab">?</a>`;
+}
 
 const state = {
   printer: '', revision: '', bed: '300',
@@ -58,6 +77,7 @@ async function boot() {
     data.toolheads = data.toolheads.toolheads;
     data.designs = data.designs.designs;
     data.probes = data.probes.probes;
+    knowledge = await (await fetch('./chat-knowledge.json')).json();
 
     const sources = [
       '../generate.py',
@@ -75,7 +95,9 @@ async function boot() {
     state.probe = data.probes[0].id;
 
     $('loading').hidden = true;
+    $('assistant').hidden = false;
     $('wizard').hidden = false;
+    initChat();
     renderStep();
   } catch (error) {
     $('loading').hidden = true;
@@ -84,7 +106,7 @@ async function boot() {
 }
 
 function field(id, label, control, hint) {
-  return `<div><label for="${id}">${escapeHtml(label)}</label>${control}` +
+  return `<div><label for="${id}">${escapeHtml(label)}${helpLink(id)}</label>${control}` +
     (hint ? `<p class="hint">${escapeHtml(hint)}</p>` : '') + '</div>';
 }
 
@@ -347,6 +369,73 @@ rc = generate.main(list(argv))
 function showError(error) {
   $('error').hidden = false;
   $('error').textContent = `Something went wrong:\n${error.message || error}`;
+}
+
+function chatAnswer(question) {
+  const tokens = question.toLowerCase().split(/[^a-z0-9_.]+/).filter((t) => t.length > 2);
+  let best = null;
+  let bestScore = 0;
+  for (const entry of knowledge) {
+    let score = 0;
+    for (const token of tokens) {
+      if (entry.keywords.some((key) => key.toLowerCase().includes(token) || token.includes(key.toLowerCase()))) {
+        score += 2;
+      } else if (entry.title.toLowerCase().includes(token)) {
+        score += 1;
+      }
+    }
+    if (score > bestScore) { bestScore = score; best = entry; }
+  }
+  if (!best || bestScore === 0) {
+    return {
+      text: 'I could not find a matching topic. Try one of the buttons above, or ask about printer family, bed size, mainboard, probe, sensorless homing, or what needs a PC.',
+      link: null,
+    };
+  }
+  return { text: best.answer, link: best.link };
+}
+
+function addMessage(text, who, link) {
+  const log = $('chat-log');
+  const div = document.createElement('div');
+  div.className = `msg ${who}`;
+  div.textContent = text;
+  if (link) {
+    const a = document.createElement('a');
+    a.href = link;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = ' Open the field guide in a new tab';
+    div.appendChild(a);
+  }
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+function sendChat() {
+  const input = $('chat-input');
+  const question = input.value.trim();
+  if (!question) return;
+  addMessage(question, 'user');
+  const answer = chatAnswer(question);
+  addMessage(answer.text, 'bot', answer.link);
+  input.value = '';
+}
+
+function initChat() {
+  $('chat-topics').innerHTML = knowledge.slice(0, 8).map((entry) =>
+    `<button type="button" data-topic="${escapeHtml(entry.title)}">${escapeHtml(entry.title)}</button>`
+  ).join('');
+  $('chat-topics').querySelectorAll('button').forEach((button) => {
+    button.addEventListener('click', () => {
+      $('chat-input').value = button.dataset.topic;
+      sendChat();
+    });
+  });
+  $('chat-send').addEventListener('click', sendChat);
+  $('chat-input').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') sendChat();
+  });
 }
 
 $('back').addEventListener('click', () => {

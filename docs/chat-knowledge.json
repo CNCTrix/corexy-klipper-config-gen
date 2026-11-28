@@ -1,0 +1,170 @@
+[
+  {
+    "id": "printer_family",
+    "title": "Printer family",
+    "keywords": ["printer", "family", "flying", "gantry", "moving", "bed", "corexy", "Frame"],
+    "answer": "flying_gantry: the gantry moves up/down, bed stays fixed, 4 Z motors, QUAD_GANTRY_LEVEL. moving_bed: gantry fixed height, bed rises, 3 Z motors, Z_TILT_ADJUST. Choose by how your machine is built, not by brand.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#printer-family"
+  },
+  {
+    "id": "revision",
+    "title": "Revision",
+    "keywords": ["revision", "r2", "rev", "r1", "original", "version"],
+    "answer": "Revisions describe frame/electronics mounting versions. R2 REV A/B/C/D/D+ are flying-gantry; Original/R1/R2 are moving-bed. No electrical differences are assumed — check your build's wiring.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#revision"
+  },
+  {
+    "id": "bed_size",
+    "title": "Bed size and custom beds",
+    "keywords": ["bed", "size", "250", "300", "350", "custom", "millimeter", "mm"],
+    "answer": "250/300/350 mm use documented geometry tables. Any other number is a custom bed: the generator borrows the nearest preset's QGL/Z-tilt points and warns you to review them for your frame.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#bed-size"
+  },
+  {
+    "id": "build_area",
+    "title": "Build area X/Y/Z",
+    "keywords": ["build", "area", "travel", "x", "y", "z", "limits", "custom"],
+    "answer": "These are software travel limits. Defaults: X/Y from bed size, Z from family preset. Overrides change position_max only; leveling points are not recalculated and are flagged for review.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#build-area-xyz"
+  },
+  {
+    "id": "mainboard",
+    "title": "Mainboard",
+    "keywords": ["board", "mainboard", "octopus", "leviathan", "manta", "kraken", "spider", "electronics"],
+    "answer": "The main controller for motors and heaters. Nine boards are supported. Pin data is marked verified or derived; derived means no official template exists and needs hardware verification.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#mainboard"
+  },
+  {
+    "id": "board_variant",
+    "title": "Board variant",
+    "keywords": ["variant", "version", "spider", "pro", "mcu", "chip"],
+    "answer": "Some boards have versions with different pins or MCUs, e.g. Spider v1.1/v2.2 or Octopus Pro V1.0 F446/F429/H723. Match the silkscreen and chip marking.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#board-variant"
+  },
+  {
+    "id": "firmware",
+    "title": "Firmware option",
+    "keywords": ["firmware", "bootloader", "clock", "mcu", "katapult", "flash"],
+    "answer": "Selects MCU type, bootloader size and clock reference for building Klipper. Never reuse a firmware binary from another board or revision. The generated FIRMWARE.md lists exact values.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#firmware-option"
+  },
+  {
+    "id": "toolhead_board",
+    "title": "Toolhead electronics board",
+    "keywords": ["toolhead", "board", "ebb", "sht", "nitehawk", "fysetc", "mellow", "second mcu"],
+    "answer": "An optional second MCU on the print head. It takes over the extruder, fans, probe, LEDs and accelerometer. Twenty boards from BTT, Mellow, LDO and FYSETC are supported.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#toolhead-board"
+  },
+  {
+    "id": "connection",
+    "title": "CAN or USB",
+    "keywords": ["can", "usb", "connection", "bus", "uuid", "serial"],
+    "answer": "CAN uses a two-wire bus and canbus_uuid; USB uses a /dev/serial/by-id path. Pick the mode your board is flashed for. A board supporting both still needs matching firmware.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#connection"
+  },
+  {
+    "id": "toolhead_variant",
+    "title": "Toolhead board variant",
+    "keywords": ["variant", "tmc2209", "tmc2240", "driver", "toolhead"],
+    "answer": "Some toolhead boards ship with TMC2209 or TMC2240 drivers. The variant selects the correct driver section and pins.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#toolhead-variant"
+  },
+  {
+    "id": "toolhead_design",
+    "title": "Mechanical toolhead design",
+    "keywords": ["design", "stealthburner", "a4t", "a5t", "dragon", "xol", "afterburner", "toolhead"],
+    "answer": "The printed mechanical print head. It supplies suggested extruder/hotend/fan/LED defaults and is credited to its designer. Values are starting points, not guarantees of fit.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#toolhead-design"
+  },
+  {
+    "id": "extruder",
+    "title": "Extruder",
+    "keywords": ["extruder", "clockwork", "sherpa", "orbiter", "lgx", "gear", "ratio", "rotation"],
+    "answer": "The filament drive. gear_ratio and rotation_distance tell Klipper how far filament moves per step. Starting values must be calibrated on your machine.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#extruder"
+  },
+  {
+    "id": "hotend",
+    "title": "Hotend",
+    "keywords": ["hotend", "dragon", "v6", "revo", "rapido", "thermistor", "temperature", "nozzle"],
+    "answer": "Sets thermistor type, max temperature and nozzle diameter. Verify against the hotend you fitted — an incorrect max_temp is a fire risk.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#hotend"
+  },
+  {
+    "id": "motor",
+    "title": "Extruder motor",
+    "keywords": ["motor", "stepper", "1.8", "0.9", "steps", "current"],
+    "answer": "A 1.8° motor has 200 full steps per rotation; a 0.9° motor has 400. This changes full_steps_per_rotation and driver current.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#motor"
+  },
+  {
+    "id": "fans",
+    "title": "Fans",
+    "keywords": ["fan", "cooling", "5015", "4010", "cpap", "part cooling"],
+    "answer": "Part-cooling setup. A two-fan design adds a warning to wire the second fan to a free output; the hotend fan pin is never reused for part cooling.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#fans"
+  },
+  {
+    "id": "rgb",
+    "title": "RGB / LEDs",
+    "keywords": ["rgb", "led", "neopixel", "color", "light"],
+    "answer": "Neopixel count and colour order for toolhead LEDs. If the toolhead board has no neopixel pin, the generator adds a comment telling you to add the section manually.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#rgb"
+  },
+  {
+    "id": "probe",
+    "title": "Probe / sensor",
+    "keywords": ["probe", "inductive", "klicky", "tap", "bltouch", "beacon", "cartographer", "sensor"],
+    "answer": "Seven options. Switch probes use [probe], BLTouch uses [bltouch], Beacon/Cartographer are serial devices with their own sections. sensorless here means XY stall homing.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#probe"
+  },
+  {
+    "id": "probe_pins",
+    "title": "Probe pins and offsets",
+    "keywords": ["offset", "pin", "z_offset", "calibrate", "trigger", "sensor pin"],
+    "answer": "Pins come from board data unless overridden. X/Y offsets are probe position relative to the nozzle; z_offset is trigger height. Measure with PROBE_CALIBRATE.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#probe-pins-and-offsets"
+  },
+  {
+    "id": "xy_homing",
+    "title": "XY homing",
+    "keywords": ["homing", "sensorless", "stall", "endstop", "diag", "sgthrs", "sgt", "xy"],
+    "answer": "endstop uses physical switches. sensorless uses TMC StallGuard DIAG pins; tune driver_SGTHRS/SGT and use the generated HOME_SEQ macro to home one carriage at a time.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#xy-homing"
+  },
+  {
+    "id": "z_homing",
+    "title": "Z homing",
+    "keywords": ["z", "homing", "virtual", "endstop", "probe"],
+    "answer": "Default: Z homes with the selected probe via probe:z_virtual_endstop. Choose endstop only if you actually have a physical Z endstop wired.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#z-homing"
+  },
+  {
+    "id": "starters",
+    "title": "Starter sections",
+    "keywords": ["starter", "macro", "print_start", "print_end", "bed mesh", "input shaper", "calibration"],
+    "answer": "Generated PRINT_START/PRINT_END macros, bed mesh and input-shaper placeholders are starting points. Tune them after basic checks pass.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#starter-sections"
+  },
+  {
+    "id": "output_name",
+    "title": "Bundle name",
+    "keywords": ["name", "output", "folder", "artifact"],
+    "answer": "Names the output folder and downloaded artifact. Only letters, numbers, hyphens and underscores are used.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#bundle-name"
+  },
+  {
+    "id": "generated_files",
+    "title": "Generated files",
+    "keywords": ["files", "printer.cfg", "firmware.md", "verify.md", "manifest", "download"],
+    "answer": "printer.cfg is the config to copy into ~/printer_data/config/. FIRMWARE.md, VERIFY.md and manifest.json are references for setup, safety checks and remaining placeholders.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#generated-files"
+  },
+  {
+    "id": "pc_steps",
+    "title": "What still needs a PC",
+    "keywords": ["pc", "computer", "install", "flash", "ssh", "calibrate", "phone", "mobile"],
+    "answer": "Generation works in the browser, but copying files to the host, flashing firmware, finding serial/CAN IDs and calibration need a terminal. See HOST_SETUP.md.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#what-still-needs-a-computer"
+  }
+]
