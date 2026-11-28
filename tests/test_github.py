@@ -31,6 +31,13 @@ class GitHubTests(unittest.TestCase):
         for probe in data["probes"]:
             self.assertIn(f"- '{probe['id']}'", workflow)
 
+    def test_generate_workflow_input_limit(self):
+        import re
+        workflow = (self.root / ".github/workflows/generate.yml").read_text(encoding="utf-8")
+        inputs = re.findall(r"^      [a-z_]+:$", workflow, re.MULTILINE)
+        self.assertLessEqual(len(inputs), 25)
+        self.assertIn("probe:", workflow)
+
     def test_cross_platform_ci_exists(self):
         workflow = (self.root / ".github/workflows/test.yml").read_text(encoding="utf-8")
         for token in ("ubuntu-latest", "macos-latest", "windows-latest",

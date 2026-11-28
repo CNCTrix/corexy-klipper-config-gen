@@ -53,6 +53,8 @@ Both families support:
   workflow**. The form exposes the same choices as the CLI: printer, revision,
   custom bed/build area, mainboard, toolhead electronics, mechanical design,
   components, probe and XY/Z homing. This is the interactive path on a phone.
+  GitHub limits workflows to 25 inputs, so advanced probe-pin/offset overrides
+  live in the guided web form and CLI rather than the Actions form.
 - Download the finished bundle as a zip artifact to your phone's Files app.
 - On the guided web form, tap the **?** beside any field to open a plain-language
   explanation in a new tab, or type a question into the built-in chat helper.
