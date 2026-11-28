@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import unittest
 from pathlib import Path
 
@@ -12,7 +13,7 @@ class WebFormTests(unittest.TestCase):
         cls.site = Path(__file__).resolve().parent.parent / "docs"
 
     def test_site_files_exist(self):
-        for name in ("index.html", "app.js", "styles.css"):
+        for name in ("index.html", "app.js", "styles.css", "FIELD_GUIDE.md", "chat-knowledge.json"):
             self.assertTrue((self.site / name).exists(), name)
 
     def test_form_has_wizard_elements(self):
@@ -28,8 +29,25 @@ class WebFormTests(unittest.TestCase):
             "../generate.py", "../corexycfg/model.py", "../data/printers.json",
             "printer.cfg", "FIRMWARE.md", "VERIFY.md", "manifest.json",
             "Machine and size", "Probe and homing",
+            "chat-knowledge.json", "helpLink", "target=\"_blank\"",
+            "chatAnswer", "initChat", "assistant",
         ):
             self.assertIn(token, app)
+
+    def test_chat_knowledge_covers_every_topic(self):
+        entries = json.loads((self.site / "chat-knowledge.json").read_text(encoding="utf-8"))
+        ids = {entry["id"] for entry in entries}
+        expected = {
+            "printer_family", "revision", "bed_size", "build_area", "mainboard",
+            "board_variant", "firmware", "toolhead_board", "connection",
+            "toolhead_variant", "toolhead_design", "extruder", "hotend", "motor",
+            "fans", "rgb", "probe", "probe_pins", "xy_homing", "z_homing",
+            "starters", "output_name", "generated_files", "pc_steps",
+        }
+        self.assertTrue(expected.issubset(ids))
+        for entry in entries:
+            self.assertTrue(entry["answer"])
+            self.assertTrue(entry["link"].startswith("https://github.com/"))
 
     def test_readme_documents_pages_form(self):
         readme = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
@@ -37,6 +55,8 @@ class WebFormTests(unittest.TestCase):
         self.assertIn("docs/index.html", readme)
         self.assertIn("Pyodide", readme)
         self.assertIn("**Hosting:**", readme)
+        self.assertIn("chat helper", readme)
+        self.assertIn("FIELD_GUIDE.md", readme)
 
 
 if __name__ == "__main__":

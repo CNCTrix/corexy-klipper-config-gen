@@ -21,6 +21,17 @@
 
     <div id="loading" class="card">Loading options…</div>
 
+    <section id="assistant" class="card" hidden>
+      <h2>Ask about any option</h2>
+      <p class="hint">Answers come from this project's field guide. Links open in a new tab so you keep your progress.</p>
+      <div id="chat-log" class="chat-log" aria-live="polite"></div>
+      <div id="chat-topics" class="chips"></div>
+      <div class="chat-form">
+        <input id="chat-input" type="text" placeholder="e.g. What does sensorless homing do?">
+        <button type="button" id="chat-send">Ask</button>
+      </div>
+    </section>
+
     <form id="wizard" hidden>
       <div id="step"></div>
 

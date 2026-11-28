@@ -54,6 +54,9 @@ Both families support:
   custom bed/build area, mainboard, toolhead electronics, mechanical design,
   components, probe and XY/Z homing. This is the interactive path on a phone.
 - Download the finished bundle as a zip artifact to your phone's Files app.
+- On the guided web form, tap the **?** beside any field to open a plain-language
+  explanation in a new tab, or type a question into the built-in chat helper.
+  Both keep your form progress intact.
 - Open a Codespace from the **Code** tab and type CLI commands in the browser.
   This works, but the editor is cramped on a phone — it is an emergency option,
   not the normal way to use it.
@@ -155,7 +158,11 @@ uploaded, and custom bed/build-area values work. The first load downloads the
 Pyodide runtime, so it needs an internet connection once.
 
 The form walks through: machine and size → mainboard → toolhead electronics →
-mechanical toolhead and components → probe and homing → review → download.
+mechanical toolhead and components → probe and homing → review → download. Every
+field has a **?** link to [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md) that opens
+in a new tab, and a chat-style helper answers questions from
+[`docs/chat-knowledge.json`](docs/chat-knowledge.json) without sending anything
+off your device. Neither action loses your place in the form.
 
 **Hosting:** the repository is public and GitHub Pages is configured from the
 `/docs` folder. Open `https://cnctrix.github.io/corexy-klipper-config-gen/`.
