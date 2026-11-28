@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "description": "Starting values for mechanical toolhead components. These are tuning starting points, not authoritative specifications; verify against the designer/vendor documentation and calibrate on the printer.",
+  "extruders": [
+    {"id": "clockwork2", "name": "Voron Clockwork 2", "gear_ratio": "50:10", "rotation_distance": "22.6789511", "full_steps_per_rotation": "200", "run_current": "0.8", "source": "https://github.com/VoronDesign/Voron-Stealthburner"},
+    {"id": "clockwork1", "name": "Voron Clockwork 1", "gear_ratio": "50:17", "rotation_distance": "22.6789511", "full_steps_per_rotation": "200", "run_current": "0.8", "source": "https://github.com/VoronDesign/Voron-Afterburner"},
+    {"id": "sherpa_mini", "name": "Sherpa Mini", "gear_ratio": "50:17", "rotation_distance": "22.6789511", "full_steps_per_rotation": "200", "run_current": "0.6", "source": "https://github.com/PrintersForAnts/Mini-AfterSherpa"},
+    {"id": "orbiter2", "name": "Orbiter 2.0", "gear_ratio": "50:10", "rotation_distance": "22.6789511", "full_steps_per_rotation": "200", "run_current": "0.8", "source": "https://www.obico.io/docs/user-guides/klipper-config/"},
+    {"id": "lgx_lite", "name": "Bondtech LGX Lite", "gear_ratio": "50:10", "rotation_distance": "22.6789511", "full_steps_per_rotation": "200", "run_current": "0.8", "source": "https://www.bondtech.se/product/lgx-lite/"},
+    {"id": "ww_bmg", "name": "Wristwatch BMG", "gear_ratio": "50:17", "rotation_distance": "22.6789511", "full_steps_per_rotation": "200", "run_current": "0.8", "source": "https://github.com/Armchair-Heavy-Industries/A4T"},
+    {"id": "g2sa", "name": "Galileo 2 Standalone", "gear_ratio": "50:10", "rotation_distance": "22.6789511", "full_steps_per_rotation": "200", "run_current": "0.8", "source": "https://github.com/chirpy2605/voron/tree/main/V0/Dragon_Burner"},
+    {"id": "bmg_standard", "name": "BMG / Bondtech gears", "gear_ratio": "50:17", "rotation_distance": "22.6789511", "full_steps_per_rotation": "200", "run_current": "0.8", "source": "https://www.bondtech.se/product/bmg-extruder/"}
+  ],
+  "hotends": [
+    {"id": "dragon_hf", "name": "Dragon HF", "max_temp": "350", "thermistor": "ATC Semitec 104GT-2", "nozzle_diameter": "0.400", "source": "https://github.com/VoronDesign/Voron-Stealthburner"},
+    {"id": "dragon_uhf", "name": "Dragon UHF", "max_temp": "350", "thermistor": "ATC Semitec 104GT-2", "nozzle_diameter": "0.400", "source": "https://github.com/chirpy2605/voron/tree/main/V0/Dragon_Burner"},
+    {"id": "e3d_v6", "name": "E3D V6", "max_temp": "260", "thermistor": "Generic 3950", "nozzle_diameter": "0.400", "source": "https://e3d-online.com/products/v6-hotend"},
+    {"id": "revo_voron", "name": "E3D Revo Voron", "max_temp": "300", "thermistor": "Generic 3950", "nozzle_diameter": "0.400", "source": "https://e3d-online.com/products/revo-voron"},
+    {"id": "rapido_hf", "name": "Phaetus Rapido HF", "max_temp": "350", "thermistor": "ATC Semitec 104GT-2", "nozzle_diameter": "0.400", "source": "https://github.com/chirpy2605/voron/tree/main/V0/Dragon_Burner"},
+    {"id": "tz_v6", "name": "TZ-V6 2.0", "max_temp": "320", "thermistor": "Generic 3950", "nozzle_diameter": "0.400", "source": "https://github.com/Armchair-Heavy-Industries/A4T"},
+    {"id": "bambu_x1c", "name": "Bambu Lab X1C hotend", "max_temp": "300", "thermistor": "Generic 3950", "nozzle_diameter": "0.400", "source": "https://github.com/chirpy2605/voron/tree/main/V0/Dragon_Burner"},
+    {"id": "nf_crazy", "name": "NF Crazy Volcano", "max_temp": "350", "thermistor": "Generic 3950", "nozzle_diameter": "0.400", "source": "https://github.com/Armchair-Heavy-Industries/A4T"},
+    {"id": "chube_compact", "name": "Chube Compact", "max_temp": "350", "thermistor": "ATC Semitec 104GT-2", "nozzle_diameter": "0.400", "source": "https://github.com/chirpy2605/voron/tree/main/V0/Dragon_Burner"},
+    {"id": "dragonfly_bmo", "name": "Phaetus Dragonfly BMO", "max_temp": "300", "thermistor": "Generic 3950", "nozzle_diameter": "0.400", "source": "https://github.com/chirpy2605/voron/tree/main/V0/Dragon_Burner"},
+    {"id": "spider_pro", "name": "Creality Spider Pro", "max_temp": "300", "thermistor": "Generic 3950", "nozzle_diameter": "0.400", "source": "https://github.com/chirpy2605/voron/tree/main/V0/Dragon_Burner"}
+  ],
+  "motors": [
+    {"id": "nema17_1_8", "name": "NEMA 17 1.8 deg", "full_steps_per_rotation": "200", "run_current": "0.8", "source": "Klipper default for direct extruders"},
+    {"id": "nema17_0_9", "name": "NEMA 17 0.9 deg", "full_steps_per_rotation": "400", "run_current": "0.8", "source": "Klipper default for direct extruders"},
+    {"id": "ldo_36sth20", "name": "LDO 36STH20 0.9 deg", "full_steps_per_rotation": "400", "run_current": "0.8", "source": "https://docs.ldomotors.com/"},
+    {"id": "lgx_lite_motor", "name": "Bondtech LGX Lite motor", "full_steps_per_rotation": "200", "run_current": "0.6", "source": "https://www.bondtech.se/product/lgx-lite/"}
+  ],
+  "fans": [
+    {"id": "dual_5015", "name": "Dual 5015 blower", "count": 2, "source": "https://github.com/VoronDesign/Voron-Stealthburner"},
+    {"id": "dual_4010", "name": "Dual 4010 blower", "count": 2, "source": "https://github.com/Armchair-Heavy-Industries/A4T"},
+    {"id": "single_5015", "name": "Single 5015 blower", "count": 1, "source": "https://github.com/VoronDesign/Voron-0"},
+    {"id": "single_4010", "name": "Single 4010 blower", "count": 1, "source": "https://github.com/Armchair-Heavy-Industries/Xol-Toolhead"},
+    {"id": "dual_3628", "name": "Dual 3628 axial", "count": 2, "source": "https://github.com/Kizime123/Takeoff-Toolhead"},
+    {"id": "cpap", "name": "CPAP blower", "count": 1, "source": "community designs; wiring and speed control are design-specific"}
+  ],
+  "rgb": [
+    {"id": "sb_3", "name": "Stealthburner 3 LEDs", "chain_count": 3, "color_order": "GRBW", "source": "https://github.com/VoronDesign/Voron-Stealthburner"},
+    {"id": "sb_2", "name": "2 LEDs (nozzle + logo)", "chain_count": 2, "color_order": "GRB", "source": "community toolhead designs"},
+    {"id": "logo_1", "name": "Single logo LED", "chain_count": 1, "color_order": "GRB", "source": "community toolhead designs"},
+    {"id": "none", "name": "No RGB", "chain_count": 0, "color_order": null, "source": null}
+  ]
+}

@@ -53,6 +53,12 @@ class Selection:
     toolhead_pins: dict[str, Any] | None = None
     connection: str | None = None
     toolhead_mcu: str = "toolhead"
+    design: dict[str, Any] | None = None
+    extruder: dict[str, Any] | None = None
+    hotend: dict[str, Any] | None = None
+    motor: dict[str, Any] | None = None
+    fans: dict[str, Any] | None = None
+    rgb: dict[str, Any] | None = None
 
     @property
     def defaults(self) -> dict[str, Any]:
@@ -83,6 +89,8 @@ class Selection:
             parts.extend([self.toolhead["id"], self.connection])
             if self.toolhead_variant and self.toolhead_variant["id"] != "default":
                 parts.append(self.toolhead_variant["id"])
+        if self.design:
+            parts.append(self.design["id"])
         return "-".join(str(p) for p in parts)
 
 
@@ -103,6 +111,10 @@ class Catalog:
         self.printers = index_by_id(_load("printers.json")["printers"], "printer")
         self.boards = index_by_id(_load("boards.json")["boards"], "board")
         self.toolheads = index_by_id(_load("toolheads.json")["toolheads"], "toolhead")
+        self.designs = index_by_id(
+            _load("toolhead_designs.json")["designs"], "toolhead design"
+        )
+        self.components = _load("toolhead_components.json")
 
     def printer_options(self) -> list[str]:
         return list(self.printers)
@@ -132,6 +144,12 @@ class Catalog:
     def connection_options(self, toolhead_id: str) -> list[str]:
         return list(self.toolheads[toolhead_id]["connections"])
 
+    def design_options(self) -> list[str]:
+        return list(self.designs)
+
+    def component_options(self, kind: str) -> list[str]:
+        return [item["id"] for item in self.components[kind]]
+
     def resolve(
         self,
         printer_id: str,
@@ -143,6 +161,12 @@ class Catalog:
         toolhead_id: str | None = None,
         toolhead_variant_id: str | None = None,
         connection: str | None = None,
+        toolhead_design_id: str | None = None,
+        extruder_id: str | None = None,
+        hotend_id: str | None = None,
+        motor_id: str | None = None,
+        fans_id: str | None = None,
+        rgb_id: str | None = None,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -236,6 +260,49 @@ class Catalog:
         pins = deep_merge(board["pins"], variant.get("override", {}).get("pins", {}))
         driver = deep_merge(board["driver"], variant.get("override", {}).get("driver", {}))
 
+        design = None
+        if toolhead_design_id:
+            if toolhead_design_id not in self.designs:
+                raise ConfigError(
+                    f"unknown toolhead design {toolhead_design_id!r}; "
+                    f"choose from {', '.join(self.design_options())}"
+                )
+            design = self.designs[toolhead_design_id]
+
+        component_values: dict[str, Any] = {}
+        if design or any(
+            value is not None
+            for value in (extruder_id, hotend_id, motor_id, fans_id, rgb_id)
+        ):
+            typical = (design or {}).get("typical_fans", "")
+            fan_default = next(
+                (value for key, value in {
+                    "dual 4010": "dual_4010",
+                    "dual 5015": "dual_5015",
+                    "single 4010": "single_4010",
+                    "single 5015": "single_5015",
+                    "dual 3628": "dual_3628",
+                    "cpap": "cpap",
+                }.items() if key in typical.lower()),
+                "dual_5015",
+            )
+            defaults = {
+                "extruders": extruder_id
+                or ((design or {}).get("extruder_options") or ["clockwork2"])[0],
+                "hotends": hotend_id
+                or ((design or {}).get("hotend_options") or ["dragon_hf"])[0],
+                "motors": motor_id or "nema17_1_8",
+                "fans": fans_id or fan_default,
+                "rgb": rgb_id or ("sb_3" if ((design or {}).get("typical_rgb_count") or 3) else "none"),
+            }
+            for kind, key in defaults.items():
+                index = index_by_id(self.components[kind], kind)
+                if key not in index:
+                    raise ConfigError(
+                        f"unknown {kind[:-1]} {key!r}; choose from {', '.join(index)}"
+                    )
+                component_values[kind] = index[key]
+
         needed = ["x", "y", "z0", "e", "bed"]
         for key in needed:
             if key not in pins:
@@ -263,4 +330,10 @@ class Catalog:
             toolhead_driver=toolhead_driver,
             toolhead_pins=toolhead_pins,
             connection=connection,
+            design=design,
+            extruder=component_values.get("extruders"),
+            hotend=component_values.get("hotends"),
+            motor=component_values.get("motors"),
+            fans=component_values.get("fans"),
+            rgb=component_values.get("rgb"),
         )
