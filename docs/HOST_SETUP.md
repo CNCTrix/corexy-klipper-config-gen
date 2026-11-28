@@ -1,0 +1,137 @@
+# Host setup and first-run guide
+
+This guide takes a generated bundle from `generate.py` to a running CoreXY printer.
+It is deliberately generic: use the values in your bundle's `FIRMWARE.md` and
+`VERIFY.md` for board-specific settings.
+
+## 1. Prepare the host
+
+Use a Raspberry Pi, BTT CB1/CM4 module or another Linux host supported by Klipper.
+
+1. Install Klipper following the [official installation guide](https://www.klipper3d.org/Installation.html).
+   KIAUH is a convenient helper but is not required.
+2. Install a web interface:
+   - [Mainsail](https://docs.mainsail.xyz/) — uncomment `[include mainsail.cfg]` in the generated `printer.cfg`
+   - [Fluidd](https://docs.fluidd.xyz/) — uncomment `[include fluidd.cfg]`
+3. Put the generated files in `~/printer_data/config/` (or wherever your Klipper
+   installation expects `printer.cfg`):
+   - `printer.cfg`
+   - `FIRMWARE.md` (reference only)
+   - `VERIFY.md` (reference only)
+   - `manifest.json` (reference only)
+
+## 2. Build and flash firmware for each MCU
+
+Open `FIRMWARE.md` from your bundle. It lists the MCU, bootloader, clock reference
+and driver settings for the mainboard and, if present, the toolhead board.
+
+For each microcontroller:
+
+1. Run `make menuconfig` in `~/klipper` and select exactly the values listed.
+2. `make` and copy the resulting `out/klipper.bin` to the device.
+3. If Katapult is used, flash Katapult first, then Klipper at the bootloader's
+   application offset. See [Katapult](https://github.com/Arksine/katapult).
+4. Never reuse a firmware binary from a different board or revision — the MCU
+   families in this generator range from STM32F072/G0B1/F446/H723 to RP2040.
+
+Common flash methods: SD card `firmware.bin`, USB DFU, or `make flash` over the
+bootloader. Follow your board manufacturer's instructions for the physical step.
+
+## 3. Identify each controller
+
+After flashing and powering the printer:
+
+```bash
+ls /dev/serial/by-id/
+```
+
+Copy the exact `/dev/serial/by-id/...` path for each USB-connected MCU into the
+matching `[mcu]` section of `printer.cfg`. The generator leaves
+`/dev/serial/by-id/REPLACE_WITH_YOUR_MCU_ID` and
+`/dev/serial/by-id/REPLACE_WITH_YOUR_TOOLHEAD_ID` placeholders.
+
+If the device name contains `marlin`, the Klipper firmware was not flashed correctly.
+
+## 4. Set up CAN (only for CAN toolheads)
+
+See Klipper's [CANBUS guide](https://www.klipper3d.org/CANBUS.html).
+
+1. Create `/etc/network/interfaces.d/can0`:
+
+   ```
+   allow-hotplug can0
+   iface can0 can static
+       bitrate 1000000
+       up ip link set $IFACE txqueuelen 128
+   ```
+
+2. Reboot or restart networking, then find the toolhead UUID:
+
+   ```bash
+   ~/klippy-env/bin/python ~/klipper/scripts/canbus_query.py can0
+   ```
+
+3. Put that UUID into `[mcu toolhead]` as `canbus_uuid: ...`.
+4. Verify there are exactly two 120-ohm terminating resistors on the bus
+   (about 60 ohms measured between CANH and CANL with power off).
+
+If your mainboard is used as a USB-to-CAN bridge, it must be flashed in bridge mode;
+it then appears as a CAN node and uses `canbus_uuid` instead of `serial` in its own
+`[mcu]` section. If the mainboard has no native CAN, use a USB-to-CAN adapter.
+
+## 5. Fill the remaining config placeholders
+
+In `printer.cfg`:
+
+- Thermistor types for the hotend (unless supplied by a selected hotend) and bed
+- `home_xy_position` in `[safe_z_home]` — the measured XY of your Z endstop
+- Probe offsets (`x_offset`, `y_offset`) and `z_offset`
+- Review any leveling points flagged by the generator for custom bed/build areas
+- Review the generated `PRINT_START` / `PRINT_END` macros for your slicer
+
+`manifest.json` lists every value the generator intentionally left for the user.
+
+## 6. First start
+
+1. In Mainsail/Fluidd console: `FIRMWARE_RESTART`
+2. Then `STATUS` — confirm Klipper reports Ready with no errors
+3. Work through `VERIFY.md` in order before homing or heating:
+   endstops, motor directions, heaters and thermistors, fans, probe, bed limits.
+
+Do not skip motor-direction checks — an inverted Z or X/Y axis can crash the machine.
+
+## 7. Calibration
+
+Run these from the console or your UI:
+
+| What | Command / guide |
+| --- | --- |
+| Z endstop / probe offset | `Z_ENDSTOP_CALIBRATE`, `PROBE_CALIBRATE` |
+| PID tuning | `PID_CALIBRATE HEATER=extruder TARGET=...`, then `HEATER=heater_bed` |
+| Extruder rotation distance | [Klipper rotation distance guide](https://www.klipper3d.org/Rotation_Distance.html) |
+| Bed mesh | `BED_MESH_CALIBRATE`, then `BED_MESH_MAP` to inspect |
+| Input shaper | `RESONANCE_TEST` / `MEASURE_AXES_NOISE` with an accelerometer; see [Resonance Compensation](https://www.klipper3d.org/Resonance_Compensation.html) |
+| Pressure advance | [Pressure advance guide](https://www.klipper3d.org/Pressure_Advance.html); add `pressure_advance` to `[extruder]` |
+
+Uncomment and fill the generated `[input_shaper]` values once measured.
+
+## 8. Slicer setup
+
+The generated `PRINT_START` macro expects `BED` and `EXTRUDER` parameters. In
+OrcaSlicer/PrusaSlicer/SuperSlicer, set the start G-code to something like:
+
+```
+PRINT_START BED={bed_temperature} EXTRUDER={nozzle_temperature[0]}
+```
+
+Adjust names to your slicer's variable syntax. Add your purge line to the macro
+or the slicer start script. Set `PRINT_END` as the slicer's end G-code.
+
+## 9. Troubleshooting
+
+- [Klipper FAQ](https://www.klipper3d.org/FAQ.html)
+- [Config checks](https://www.klipper3d.org/Config_checks.html)
+- [CANBUS troubleshooting](https://www.klipper3d.org/CANBUS_Troubleshooting.html)
+- [Multi-MCU homing and probing](https://www.klipper3d.org/Multi_MCU_Homing.html)
+
+When asking for help, attach `printer.cfg`, `manifest.json` and the Klipper log.
