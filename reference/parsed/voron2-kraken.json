@@ -1,0 +1,223 @@
+{
+  "board_pins": {},
+  "controller_fan controller_fan": {
+    "heater": "heater_bed",
+    "kick_start_time": "0.5",
+    "pin": "PA2"
+  },
+  "extruder": {
+    "dir_pin": "PE1",
+    "enable_pin": "!PE0",
+    "filament_diameter": "1.75",
+    "full_steps_per_rotation": "200    #200 for 1.8 degree, 400 for 0.9 degree",
+    "gear_ratio": "50:10",
+    "heater_pin": "PF6",
+    "max_power": "1.0",
+    "max_temp": "270",
+    "microsteps": "32",
+    "min_extrude_temp": "170",
+    "min_temp": "10",
+    "nozzle_diameter": "0.400",
+    "rotation_distance": "22.6789511   #Bondtech 5mm Drive Gears",
+    "sensor_pin": "PB1",
+    "step_pin": "PE2"
+  },
+  "fan": {
+    "kick_start_time": "0.5",
+    "off_below": "0.10",
+    "pin": "PA0"
+  },
+  "gcode_macro G32": {},
+  "gcode_macro PARK": {},
+  "gcode_macro PRINT_END": {},
+  "gcode_macro PRINT_START": {},
+  "heater_bed": {
+    "control": "pid",
+    "max_power": "0.6",
+    "max_temp": "120",
+    "min_temp": "0",
+    "pid_kd": "363.769",
+    "pid_ki": "2.347",
+    "pid_kp": "58.437",
+    "sensor_pin": "PB0"
+  },
+  "heater_fan hotend_fan": {
+    "heater": "extruder",
+    "heater_temp": "50.0",
+    "kick_start_time": "0.5",
+    "max_power": "1.0",
+    "pin": "PA1"
+  },
+  "idle_timeout": {
+    "timeout": "1800"
+  },
+  "mcu": {
+    "restart_method": "command",
+    "serial": "/dev/serial/by-id/{REPLACE WITH YOUR SERIAL}"
+  },
+  "printer": {
+    "kinematics": "corexy",
+    "max_accel": "3000             #Max 4000",
+    "max_velocity": "300",
+    "max_z_accel": "350",
+    "max_z_velocity": "15          #Max 15 for 12V TMC Drivers, can increase for 24V",
+    "square_corner_velocity": "5.0"
+  },
+  "probe": {
+    "sample_retract_dist": "3.0",
+    "samples": "3",
+    "samples_result": "median",
+    "samples_tolerance": "0.006",
+    "samples_tolerance_retries": "3",
+    "speed": "10.0",
+    "x_offset": "0",
+    "y_offset": "25.0",
+    "z_offset": "0"
+  },
+  "quad_gantry_level": {
+    "horizontal_move_z": "10",
+    "max_adjust": "10",
+    "retries": "5",
+    "retry_tolerance": "0.0075",
+    "speed": "100"
+  },
+  "safe_z_home": {
+    "home_xy_position": "-10,-10",
+    "speed": "100",
+    "z_hop": "10"
+  },
+  "stepper_x": {
+    "dir_pin": "!PC13",
+    "enable_pin": "!PE6",
+    "endstop_pin": "PC15",
+    "full_steps_per_rotation": "200  #set to 400 for 0.9 degree stepper",
+    "homing_positive_dir": "true",
+    "homing_retract_dist": "5",
+    "homing_speed": "25   #Max 100",
+    "microsteps": "32",
+    "position_min": "0",
+    "rotation_distance": "40",
+    "step_pin": "PC14"
+  },
+  "stepper_y": {
+    "dir_pin": "!PE4",
+    "enable_pin": "!PE3",
+    "endstop_pin": "PF0",
+    "full_steps_per_rotation": "200  #set to 400 for 0.9 degree stepper",
+    "homing_positive_dir": "true",
+    "homing_retract_dist": "5",
+    "homing_speed": "25  #Max 100",
+    "microsteps": "32",
+    "position_min": "0",
+    "rotation_distance": "40",
+    "step_pin": "PE5"
+  },
+  "stepper_z": {
+    "dir_pin": "!PG10",
+    "enable_pin": "!PG13",
+    "endstop_pin": "PF1",
+    "gear_ratio": "80:16",
+    "homing_retract_dist": "3",
+    "homing_speed": "8",
+    "microsteps": "32",
+    "position_endstop": "-0.5",
+    "position_min": "-5",
+    "rotation_distance": "40",
+    "second_homing_speed": "3",
+    "step_pin": "PG9"
+  },
+  "stepper_z1": {
+    "dir_pin": "PD7",
+    "enable_pin": "!PG12",
+    "gear_ratio": "80:16",
+    "microsteps": "32",
+    "rotation_distance": "40",
+    "step_pin": "PG11"
+  },
+  "stepper_z2": {
+    "dir_pin": "!PB3",
+    "enable_pin": "!PB5",
+    "gear_ratio": "80:16",
+    "microsteps": "32",
+    "rotation_distance": "40",
+    "step_pin": "PB4"
+  },
+  "stepper_z3": {
+    "dir_pin": "PB6",
+    "enable_pin": "!PG14",
+    "gear_ratio": "80:16",
+    "microsteps": "32",
+    "rotation_distance": "40",
+    "step_pin": "PG15"
+  },
+  "tmc5160 extruder": {
+    "cs_pin": "PD4",
+    "interpolate": "false",
+    "run_current": "0.500",
+    "sense_resistor": "0.022",
+    "spi_software_miso_pin": "PC7",
+    "spi_software_mosi_pin": "PC8",
+    "spi_software_sclk_pin": "PC6",
+    "stealthchop_threshold": "0"
+  },
+  "tmc5160 stepper_x": {
+    "cs_pin": "PD6",
+    "interpolate": "false",
+    "run_current": "0.800",
+    "sense_resistor": "0.022",
+    "spi_software_miso_pin": "PC7",
+    "spi_software_mosi_pin": "PC8",
+    "spi_software_sclk_pin": "PC6",
+    "stealthchop_threshold": "0"
+  },
+  "tmc5160 stepper_y": {
+    "cs_pin": "PD5",
+    "interpolate": "false",
+    "run_current": "0.800",
+    "sense_resistor": "0.022",
+    "spi_software_miso_pin": "PC7",
+    "spi_software_mosi_pin": "PC8",
+    "spi_software_sclk_pin": "PC6",
+    "stealthchop_threshold": "0"
+  },
+  "tmc5160 stepper_z": {
+    "cs_pin": "PD2",
+    "interpolate": "false",
+    "run_current": "0.800",
+    "sense_resistor": "0.075",
+    "spi_software_miso_pin": "PC7",
+    "spi_software_mosi_pin": "PC8",
+    "spi_software_sclk_pin": "PC6",
+    "stealthchop_threshold": "0"
+  },
+  "tmc5160 stepper_z1": {
+    "cs_pin": "PA15",
+    "interpolate": "false",
+    "run_current": "0.800",
+    "sense_resistor": "0.075",
+    "spi_software_miso_pin": "PC7",
+    "spi_software_mosi_pin": "PC8",
+    "spi_software_sclk_pin": "PC6",
+    "stealthchop_threshold": "0"
+  },
+  "tmc5160 stepper_z2": {
+    "cs_pin": "PA9",
+    "interpolate": "false",
+    "run_current": "0.800",
+    "sense_resistor": "0.075",
+    "spi_software_miso_pin": "PC7",
+    "spi_software_mosi_pin": "PC8",
+    "spi_software_sclk_pin": "PC6",
+    "stealthchop_threshold": "0"
+  },
+  "tmc5160 stepper_z3": {
+    "cs_pin": "PA10",
+    "interpolate": "false",
+    "run_current": "0.800",
+    "sense_resistor": "0.075",
+    "spi_software_miso_pin": "PC7",
+    "spi_software_mosi_pin": "PC8",
+    "spi_software_sclk_pin": "PC6",
+    "stealthchop_threshold": "0"
+  }
+}

@@ -1,0 +1,162 @@
+"""Structural validation of generated Klipper configuration text."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from typing import Iterable
+
+from .model import Selection
+from .render import SERIAL_PLACEHOLDER, THERMISTOR_PLACEHOLDER
+
+SECTION_RE = re.compile(r"^\[([^\]]+)\]\s*$")
+
+REQUIRED_SECTIONS = {
+    "mcu",
+    "printer",
+    "stepper_x",
+    "stepper_y",
+    "stepper_z",
+    "extruder",
+    "heater_bed",
+    "probe",
+    "fan",
+    "safe_z_home",
+    "gcode_macro G32",
+}
+
+
+@dataclass
+class ValidationReport:
+    errors: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    required_input: list[str] = field(default_factory=list)
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors
+
+
+def _parse_sections(text: str) -> tuple[dict[str, list[tuple[str, str]]], list[str]]:
+    sections: dict[str, list[tuple[str, str]]] = {}
+    errors: list[str] = []
+    current: str | None = None
+    last_key: str | None = None
+    for number, raw in enumerate(text.splitlines(), start=1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        match = SECTION_RE.match(line)
+        if match:
+            current = match.group(1)
+            last_key = None
+            if current in sections:
+                errors.append(f"line {number}: duplicate section [{current}]")
+            else:
+                sections[current] = []
+            continue
+        if current is None:
+            errors.append(f"line {number}: key/value outside any section: {line!r}")
+            continue
+        if ":" in line and not line.startswith(("G0 ", "G1 ", "M")):
+            key, value = line.split(":", 1)
+            last_key = key.strip()
+            sections[current].append((last_key, value.strip().split("#", 1)[0].strip()))
+        elif last_key is not None:
+            # Continuation of a multi-line value (gantry_corners, points, gcode, ...).
+            sections[current].append((last_key, line.split("#", 1)[0].strip()))
+        else:
+            errors.append(f"line {number}: malformed entry in [{current}]: {line!r}")
+    return sections, errors
+
+
+def validate_config(text: str, selection: Selection | None = None) -> ValidationReport:
+    report = ValidationReport()
+    sections, errors = _parse_sections(text)
+    report.errors.extend(errors)
+
+    missing = REQUIRED_SECTIONS - set(sections)
+    # Multi-line values such as gantry_corners are captured as ("gantry_corners", "")
+    if selection is not None:
+        leveling_section = (
+            "quad_gantry_level"
+            if selection.printer["leveling"] == "quad_gantry_level"
+            else "z_tilt"
+        )
+        if leveling_section not in sections:
+            missing.add(leveling_section)
+    for name in sorted(missing):
+        report.errors.append(f"missing required section [{name}]")
+
+    used_pins: dict[str, list[str]] = {}
+    for section_name, entries in sections.items():
+        for key, value in entries:
+            if value == "" and key not in (
+                "gantry_corners",
+                "points",
+                "z_positions",
+                "aliases",
+            ):
+                # Multi-line continuation values render as empty on the key line;
+                # accept that only for known multi-line keys.
+                if not any(v for k, v in entries if k == key):
+                    report.errors.append(f"[{section_name}] {key} has no value")
+            if "None" == value or value.lower() == "none":
+                report.errors.append(f"[{section_name}] {key} resolved to None")
+            if "REPLACE_WITH" in value:
+                report.required_input.append(f"[{section_name}] {key}: {value}")
+            if key.endswith("_pin") and value and "REPLACE" not in value:
+                used_pins.setdefault(value, []).append(f"[{section_name}] {key}")
+
+    for pin, owners in sorted(used_pins.items()):
+        if len(owners) > 1:
+            report.warnings.append(f"pin {pin} is used by multiple entries: {', '.join(owners)}")
+
+    if selection is not None:
+        if selection.board["confidence"] != "verified":
+            report.warnings.append(
+                f"pin data for {selection.board['name']} is "
+                f"{selection.board['confidence']}, not verified against an official Voron template"
+            )
+        if selection.board["id"] == "octopus_pro_v1_0":
+            report.warnings.append(
+                "Octopus Pro V1.0 MCU variant must be confirmed against the chip marking"
+            )
+        if selection.printer["id"] == "trident" and selection.bed == "350":
+            report.warnings.append("350mm Trident is an unusual build size")
+        if selection.firmware["id"].startswith("h723_8k"):
+            report.warnings.append(
+                "M8P V2.0 clock source is not documented in the Voron template; confirm against the board"
+            )
+        # Bed-size consistency checks.
+        x_section = dict(sections.get("stepper_x", []))
+        y_section = dict(sections.get("stepper_y", []))
+        z_section = dict(sections.get("stepper_z", []))
+        expected_xy = selection.geometry["xy_max"]
+        expected_z = selection.geometry["z_max"]
+        for name, section, expected in (
+            ("stepper_x", x_section, expected_xy),
+            ("stepper_y", y_section, expected_xy),
+            ("stepper_z", z_section, expected_z),
+        ):
+            actual = section.get("position_max")
+            if actual != expected:
+                report.errors.append(
+                    f"[{name}] position_max is {actual!r}, expected {expected!r} "
+                    f"for a {selection.bed}mm {selection.printer['name']}"
+                )
+
+    # Generic placeholder detection that does not depend on exact strings.
+    for token, description in (
+        (SERIAL_PLACEHOLDER, "MCU serial"),
+        (THERMISTOR_PLACEHOLDER, "thermistor type"),
+        ("-10,-10", "safe Z home XY"),
+    ):
+        if token in text and not any(token in entry for entry in report.required_input):
+            report.required_input.append(description)
+
+    return report
+
+
+def all_errors(reports: Iterable[ValidationReport]) -> list[str]:
+    return [error for report in reports for error in report.errors]

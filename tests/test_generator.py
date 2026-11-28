@@ -1,0 +1,132 @@
+"""Run with: python -m unittest discover -s tests -v"""
+
+from __future__ import annotations
+
+import unittest
+
+from generate import build_parser, resolve_args
+from voroncfg.model import Catalog, ConfigError
+from voroncfg.render import render_firmware_md, render_printer_cfg, render_verify_md
+from voroncfg.validate import validate_config
+
+
+class GeneratorTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.catalog = Catalog()
+        cls.today = "2026-11-28"
+
+    def select(self, **overrides):
+        args = build_parser().parse_args(
+            [
+                "--printer", overrides.get("printer", "voron24"),
+                "--bed", str(overrides.get("bed", 300)),
+                "--board", overrides.get("board", "octopus_v1_1"),
+            ]
+        )
+        if "revision" in overrides:
+            args.revision = overrides["revision"]
+        if "variant" in overrides:
+            args.variant = overrides["variant"]
+        if "firmware" in overrides:
+            args.firmware = overrides["firmware"]
+        return resolve_args(self.catalog, args)
+
+    def test_voron24_300_octopus_geometry(self):
+        selection = self.select()
+        config = render_printer_cfg(selection, self.today)
+        self.assertIn("kinematics: corexy", config)
+        self.assertIn("position_endstop: 300", config)
+        self.assertIn("position_max: 260", config)
+        self.assertIn("-60,-10", config)
+        self.assertIn("360,370", config)
+        self.assertIn("50,225", config)
+        self.assertIn("[quad_gantry_level]", config)
+        self.assertIn("QUAD_GANTRY_LEVEL", config)
+        self.assertIn("[tmc2209 stepper_z]", config)
+        self.assertIn("[tmc2209 extruder]", config)
+        self.assertEqual(validate_config(config, selection).errors, [])
+
+    def test_trident_350_z_tilt_geometry(self):
+        selection = self.select(printer="trident", bed=350, board="kraken")
+        config = render_printer_cfg(selection, self.today)
+        self.assertIn("[z_tilt]", config)
+        self.assertIn("z_positions:", config)
+        self.assertIn("-66,11", config)
+        self.assertIn("416,11", config)
+        self.assertIn("320,5", config)
+        self.assertIn("position_max: 250", config)
+        self.assertIn("Z_TILT_ADJUST", config)
+        self.assertEqual(validate_config(config, selection).errors, [])
+
+    def test_kraken_uses_tmc5160_software_spi(self):
+        selection = self.select(board="kraken")
+        config = render_printer_cfg(selection, self.today)
+        self.assertIn("[tmc5160 stepper_x]", config)
+        self.assertIn("spi_software_sclk_pin: PC6", config)
+        self.assertIn("sense_resistor: 0.022", config)
+        self.assertIn("sense_resistor: 0.075", config)
+
+    def test_m8p_v2_firmware_is_h723(self):
+        selection = self.select(board="manta_m8p_v2_0", bed=300)
+        self.assertEqual(selection.firmware["mcu"], "STM32H723")
+        firmware_md = render_firmware_md(selection)
+        self.assertIn("STM32H723", firmware_md)
+        self.assertIn("8KiB", firmware_md)
+
+    def test_octopus_pro_v1_0_variant_selection(self):
+        selection = self.select(board="octopus_pro_v1_0", firmware="h723_25mhz")
+        self.assertEqual(selection.firmware["mcu"], "STM32H723")
+        report = validate_config(render_printer_cfg(selection, self.today), selection)
+        self.assertTrue(any("chip marking" in warning for warning in report.warnings))
+
+    def test_leviathan_is_marked_derived(self):
+        selection = self.select(board="leviathan_v1_2")
+        config = render_printer_cfg(selection, self.today)
+        self.assertIn("confidence: derived", config)
+        self.assertIn("[tmc5160 stepper_x]", config)
+        self.assertIn("spi_bus: spi4", config)
+        report = validate_config(config, selection)
+        self.assertTrue(any("not verified" in warning for warning in report.warnings))
+
+    def test_bad_selection_raises(self):
+        with self.assertRaises(ConfigError):
+            self.catalog.resolve("voron24", "r2_d", "500", "octopus_v1_1", None, None)
+        with self.assertRaises(ConfigError):
+            self.catalog.resolve("voron24", "r2_d", "300", "nonexistent", None, None)
+
+    def test_notes_are_generated(self):
+        selection = self.select(bed=300)
+        verify = render_verify_md(selection)
+        self.assertIn("PROBE_CALIBRATE", verify)
+        self.assertIn("FIRMWARE_RESTART", verify)
+        self.assertIn("300mm", verify)
+
+    def test_full_matrix_renders_without_structural_errors(self):
+        checked = 0
+        for printer_id, printer in self.catalog.printers.items():
+            for revision in printer["revisions"]:
+                for bed in printer["sizes"]:
+                    for board_id, board in self.catalog.boards.items():
+                        for firmware in board["firmware_options"]:
+                            selection = self.catalog.resolve(
+                                printer_id,
+                                revision["id"],
+                                bed,
+                                board_id,
+                                board["variants"][0]["id"],
+                                firmware["id"],
+                            )
+                            config = render_printer_cfg(selection, self.today)
+                            report = validate_config(config, selection)
+                            self.assertEqual(
+                                report.errors,
+                                [],
+                                f"errors for {selection.slug}: {report.errors}",
+                            )
+                            checked += 1
+        self.assertGreater(checked, 200)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,84 @@
+# Data model and extension guide
+
+All data lives in two JSON files. There are no external dependencies, and the
+runtime never reads the `reference/` directory — it is kept only as provenance.
+
+## `data/printers.json`
+
+```
+printers[]
+  id, name, kinematics, leveling ("quad_gantry_level" | "z_tilt"), z_motors
+  revisions[]      id, label, notes
+  defaults         speeds, distances, microsteps, homing and leveling settings
+  sizes            "250" | "300" | "350":
+                     xy_max, z_max,
+                     gantry_corners + points   (Voron 2.4)
+                     z_positions + points      (Trident)
+                     park                      (derived rear-park coordinates)
+```
+
+`leveling` selects both the emitted Klipper section and the command used in the
+`G32` macro. `z_motors` determines how many `stepper_*` sections are rendered;
+the board must have a matching `z0` … `zN-1` set of pin entries.
+
+## `data/boards.json`
+
+```
+boards[]
+  id, name, confidence ("verified" | "derived"), sources[], notes[]
+  host                        optional note for M8P CB1/CM4 setups
+  firmware_options[]
+    id, label, mcu, bootloader, clock, note
+  driver
+    type (tmc2209 | tmc5160), mode (uart | spi_bus | spi_software)
+    sense_resistor             {default: ...} or {xy: ..., z: ..., e: ...}
+    run_current                {xy: ..., z: ..., e: ...}
+    extra                      shared Klipper driver options
+    spi                        {miso, mosi, sclk} for spi_software
+    per_motor                  optional overrides keyed by motor name
+  pins
+    x, y, z0, z1, z2, z3, e    {step_pin, dir_pin, enable_pin, endstop_pin, driver_pin}
+    e also has heater_pin, sensor_pin
+    bed                        {heater_pin, sensor_pin}
+    probe_pin, fan_pin, hotend_fan_pin, controller_fan_pin, caselight_pin
+  variants[]
+    id, label, firmware        firmware option id used by default
+    override                   deep-merged over pins / driver above
+```
+
+`z0` renders as `[stepper_z]`; `e` renders as `[extruder]`.
+
+## Adding a board
+
+1. Obtain the official Voron template (or Klipper generic file if no Voron
+   template exists) and place it in `reference/`. Record the URL and commit or
+   date in `docs/RESEARCH.md`.
+2. Extract pin values. The helpers `reference/_extract.py` and
+   `reference/_summary.py` produce a compact view of every section.
+3. Add a `boards.json` entry. Use `variants` for board revisions whose pins or
+   MCU differ (Octopus Pro V1.0 MCU variants, Spider 2.2, Octopus Pro V1.1).
+4. Set `confidence: "derived"` if no official Voron template backs the data.
+   The renderer and validator will then warn users automatically.
+5. Add a test that asserts a few distinctive pins and the firmware option.
+
+## Adding a printer revision
+
+If a revision changes only harnessing or part locations, add a `revisions[]`
+entry with an explicit "no electrical differences encoded" note. If it changes
+pins or geometry, model it as a board variant or a size override with a cited
+source — do not silently change defaults.
+
+## Validation rules
+
+`voroncfg/validate.py` checks:
+
+- duplicate or missing sections, malformed entries and unresolved `None` values
+- bed-size consistency (`position_max` matches the selected size table)
+- required sections for the chosen leveling method
+- pins reused by multiple roles (warning)
+- placeholder values that require user input
+- board-confidence and ambiguous-variant warnings
+
+Structural validation is necessary but not sufficient. Klipper's own
+[Configuration checks](https://www.klipper3d.org/Config_checks.html) remain the
+final authority before a printer is powered on.

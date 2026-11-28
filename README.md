@@ -1,0 +1,111 @@
+# corexy-klipper-config-gen
+
+A dependency-free Python generator that produces **Klipper `printer.cfg` bundles** for CoreXY printers.
+
+The data model handles two quite different CoreXY layouts through one pipeline:
+
+- **Flying gantry** — 4 Z motors, `QUAD_GANTRY_LEVEL`: Voron 2.4 R2 (REV A, B, C, D, D+)
+- **Stationary gantry with a rising bed** — 3 Z motors, `Z_TILT_ADJUST`: Voron Trident (original, R1, R2)
+
+Both families currently support:
+
+- **Bed sizes:** 250, 300, 350 mm
+- **Mainboards:** BTT Octopus V1.1, Octopus Pro V1.0/V1.1, LDO Leviathan v1.2,
+  BTT Manta M8P v1.0/v1.1/v2.0, BTT Kraken, Fysetc Spider
+
+> **Safety:** output is a *draft*, not a finished configuration. MCU serials,
+> thermistor types, the Z-endstop XY position, probe offset and calibration
+> values still require user input and on-printer verification. Wrong pins or
+> motor directions can destroy a printer. Read `VERIFY.md` before powering anything.
+
+## Why a generator
+
+The official Voron templates encode 250/300/350 as commented-out alternatives in
+a single file. This project extracts those values into data files and renders
+only the selected combination, while adding the firmware settings that differ
+between board variants. Research and provenance are in [`docs/RESEARCH.md`](docs/RESEARCH.md).
+
+## Quick start
+
+```powershell
+# Show everything that can be selected
+python generate.py --list
+
+# Generate one bundle
+python generate.py --printer voron24 --revision r2_d --bed 300 `
+  --board octopus_v1_1 --out out/my-voron
+
+# Generate every valid combination
+python generate.py --matrix --out out/matrix
+
+# Run the test suite
+python -m unittest discover -s tests -v
+```
+
+Requires Python 3.10+. No third-party packages.
+
+## Output bundle
+
+| File | Contents |
+| --- | --- |
+| `printer.cfg` | Klipper config with the selected pins, geometry and leveling method |
+| `FIRMWARE.md` | MCU, bootloader and clock reference, driver type, pin-data sources and confidence |
+| `VERIFY.md` | Commissioning checklist based on Klipper's Configuration checks |
+| `manifest.json` | Selection, validation results and values that still need user input |
+
+The generator intentionally does **not** emit a slicer-specific `PRINT_START`
+or `PRINT_END`. Add those after the basic checks pass.
+
+## Supported board variants and firmware
+
+| Board | MCU / bootloader / clock | Confidence |
+| --- | --- | --- |
+| Octopus V1.1 | F446 / 32 KiB / 12 MHz (F429 / 32 KiB / 8 MHz variant) | verified |
+| Octopus Pro V1.0 | F446 or F429 / 32 KiB / 12 or 8 MHz, or H723 / 128 KiB / 25 MHz | verified, user must pick MCU |
+| Octopus Pro V1.1 | H723 / 128 KiB / 25 MHz | verified |
+| Leviathan v1.2 | F446 / 32 KiB / 12 MHz | **derived**, no official Voron template |
+| Manta M8P v1.0 / v1.1 | G0B1 / 8 KiB / 8 MHz | verified |
+| Manta M8P v2.0 | H723 / 8 KiB | verified, clock not documented upstream |
+| Kraken | H723Z6 / 128 KiB / 25 MHz | verified (no Klipper generic file) |
+| Spider 1.0/1.1, 2.2 | F446 / 32 KiB / 12 MHz | verified |
+
+## Layout
+
+```
+generate.py            CLI
+voroncfg/
+  model.py             data loading and selection resolution
+  render.py            config / notes rendering
+  validate.py          structural validation of generated configs
+data/
+  boards.json          pin maps, driver settings, firmware options, variants
+  printers.json        geometry tables and revision metadata
+reference/             downloaded upstream configs (do not hand-edit)
+  _extract.py          development helper to parse reference configs
+  parsed/              JSON extracts of the reference configs
+docs/
+  RESEARCH.md          upstream sources, firmware matrix, findings and risks
+tests/
+  test_generator.py    unit tests plus full-matrix render check
+out/                   generated bundles (git-ignored)
+```
+
+See [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) before adding a board or printer.
+
+## Known limitations
+
+- Only a direct-wired inductive probe is generated. BLTouch, Beacon,
+  Cartographer, Klicky, EBB36/42 and other CAN toolhead boards are not yet
+  supported; emitting guessed pins for those would be unsafe.
+- Revision differences are recorded as metadata plus an override hook. No
+  electrical differences are asserted without a source.
+- Thermistor types remain explicit placeholders because the correct value
+  depends on the installed hardware.
+- Structural validation catches malformed/duplicate sections, missing values
+  and bed-size mismatches. It cannot replace on-printer checks.
+
+## License
+
+GPL-3.0 — see [`LICENSE`](LICENSE). The upstream Klipper and VoronDesign
+configuration files kept in `reference/` are also GPL-3.0; their sources and
+provenance are documented in [`docs/RESEARCH.md`](docs/RESEARCH.md).

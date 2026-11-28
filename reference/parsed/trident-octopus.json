@@ -1,0 +1,178 @@
+{
+  "board_pins": {},
+  "controller_fan controller_fan": {
+    "heater": "heater_bed",
+    "kick_start_time": "0.5",
+    "pin": "PD12"
+  },
+  "extruder": {
+    "dir_pin": "PE3",
+    "enable_pin": "!PD4",
+    "filament_diameter": "1.75",
+    "full_steps_per_rotation": "200    #200 for 1.8 degree, 400 for 0.9 degree",
+    "gear_ratio": "50:10",
+    "max_power": "1.0",
+    "max_temp": "270",
+    "microsteps": "32",
+    "min_extrude_temp": "170",
+    "min_temp": "10",
+    "nozzle_diameter": "0.400",
+    "rotation_distance": "22.6789511   #Bondtech 5mm Drive Gears",
+    "sensor_pin": "PF4",
+    "step_pin": "PE2"
+  },
+  "fan": {
+    "kick_start_time": "0.5",
+    "off_below": "0.10",
+    "pin": "PA8"
+  },
+  "gcode_macro PRINT_END": {},
+  "gcode_macro PRINT_START": {},
+  "heater_bed": {
+    "control": "pid",
+    "heater_pin": "PA3",
+    "max_power": "0.6",
+    "max_temp": "120",
+    "min_temp": "0",
+    "pid_kd": "363.769",
+    "pid_ki": "2.347",
+    "pid_kp": "58.437",
+    "sensor_pin": "PF3"
+  },
+  "heater_fan hotend_fan": {
+    "heater": "extruder",
+    "heater_temp": "50.0",
+    "kick_start_time": "0.5",
+    "max_power": "1.0",
+    "pin": "PE5"
+  },
+  "idle_timeout": {
+    "timeout": "1800"
+  },
+  "mcu": {
+    "restart_method": "command",
+    "serial": "/dev/serial/by-id/{REPLACE WITH YOUR SERIAL}"
+  },
+  "printer": {
+    "kinematics": "corexy",
+    "max_accel": "3000             #Max 4000",
+    "max_velocity": "300",
+    "max_z_accel": "350",
+    "max_z_velocity": "15          #Max 15 for 12V TMC Drivers, can increase for 24V",
+    "square_corner_velocity": "5.0"
+  },
+  "probe": {
+    "sample_retract_dist": "3.0",
+    "samples": "3",
+    "samples_result": "median",
+    "samples_tolerance": "0.006",
+    "samples_tolerance_retries": "3",
+    "speed": "10.0",
+    "x_offset": "0",
+    "y_offset": "25.0",
+    "z_offset": "0"
+  },
+  "safe_z_home": {
+    "home_xy_position": "-10,-10",
+    "speed": "100",
+    "z_hop": "10"
+  },
+  "stepper_x": {
+    "dir_pin": "!PF12",
+    "enable_pin": "!PF14",
+    "endstop_pin": "PG6",
+    "full_steps_per_rotation": "200  #set to 400 for 0.9 degree stepper",
+    "homing_positive_dir": "true",
+    "homing_retract_dist": "5",
+    "homing_speed": "25   #Max 100",
+    "microsteps": "32",
+    "position_min": "0",
+    "rotation_distance": "40",
+    "step_pin": "PF13"
+  },
+  "stepper_y": {
+    "dir_pin": "!PG1",
+    "enable_pin": "!PF15",
+    "endstop_pin": "PG9",
+    "full_steps_per_rotation": "200  #set to 400 for 0.9 degree stepper",
+    "homing_positive_dir": "true",
+    "homing_retract_dist": "5",
+    "homing_speed": "25  #Max 100",
+    "microsteps": "32",
+    "position_min": "0",
+    "rotation_distance": "40",
+    "step_pin": "PG0"
+  },
+  "stepper_z": {
+    "dir_pin": "PG3",
+    "enable_pin": "!PG5",
+    "endstop_pin": "PG10",
+    "homing_retract_dist": "3",
+    "homing_speed": "8.0 # Leadscrews are slower than 2.4, 10 is a recommended max.",
+    "microsteps": "32",
+    "position_endstop": "-0.5",
+    "position_max": "250",
+    "position_min": "-2.5",
+    "second_homing_speed": "3",
+    "step_pin": "PF11"
+  },
+  "stepper_z1": {
+    "dir_pin": "PC1",
+    "microsteps": "32",
+    "step_pin": "PG4"
+  },
+  "stepper_z2": {
+    "dir_pin": "PF10",
+    "enable_pin": "!PG2",
+    "microsteps": "32",
+    "step_pin": "PF9"
+  },
+  "tmc2209 extruder": {
+    "interpolate": "false",
+    "run_current": "0.5",
+    "sense_resistor": "0.110",
+    "stealthchop_threshold": "0",
+    "uart_pin": "PE1"
+  },
+  "tmc2209 stepper_x": {
+    "interpolate": "False",
+    "run_current": "0.8",
+    "sense_resistor": "0.110",
+    "stealthchop_threshold": "0",
+    "uart_pin": "PC4"
+  },
+  "tmc2209 stepper_y": {
+    "interpolate": "False",
+    "run_current": "0.8",
+    "sense_resistor": "0.110",
+    "stealthchop_threshold": "0",
+    "uart_pin": "PD11"
+  },
+  "tmc2209 stepper_z": {
+    "interpolate": "False",
+    "run_current": "0.6",
+    "sense_resistor": "0.110",
+    "stealthchop_threshold": "0",
+    "uart_pin": "PC6"
+  },
+  "tmc2209 stepper_z1": {
+    "interpolate": "False",
+    "run_current": "0.6",
+    "sense_resistor": "0.110",
+    "stealthchop_threshold": "0",
+    "uart_pin": "PC7"
+  },
+  "tmc2209 stepper_z2": {
+    "interpolate": "False",
+    "run_current": "0.6",
+    "sense_resistor": "0.110",
+    "stealthchop_threshold": "0",
+    "uart_pin": "PF2"
+  },
+  "z_tilt": {
+    "horizontal_move_z": "10",
+    "retries": "5",
+    "retry_tolerance": "0.0075",
+    "speed": "200"
+  }
+}

@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Generate Klipper configuration bundles for CoreXY printers.
+
+Examples:
+    python generate.py --list
+    python generate.py --printer voron24 --revision r2_d --bed 300 \
+        --board octopus_v1_1 --out out/my-printer
+    python generate.py --matrix --out out/matrix
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from datetime import date
+from pathlib import Path
+
+from voroncfg import __version__
+from voroncfg.model import Catalog, ConfigError
+from voroncfg.render import (
+    render_firmware_md,
+    render_printer_cfg,
+    render_verify_md,
+)
+from voroncfg.validate import validate_config
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Generate CoreXY / Klipper printer.cfg bundles from verified board and geometry data.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=__doc__,
+    )
+    parser.add_argument("--version", action="version", version=f"voron-config-gen {__version__}")
+    parser.add_argument("--list", action="store_true", help="list available printers, boards and options")
+    parser.add_argument("--printer", help="printer id (see --list)")
+    parser.add_argument("--revision", help="revision id (default: first for the printer)")
+    parser.add_argument("--bed", help="bed size in mm: 250, 300 or 350")
+    parser.add_argument("--board", help="mainboard id (see --list)")
+    parser.add_argument("--variant", help="board variant id (default: first for the board)")
+    parser.add_argument("--firmware", help="firmware option id (default: variant default)")
+    parser.add_argument("--out", default="out", help="output directory (default: out)")
+    parser.add_argument(
+        "--matrix",
+        action="store_true",
+        help="generate every valid printer/revision/bed/board/firmware combination",
+    )
+    parser.add_argument(
+        "--fail-on-errors",
+        action="store_true",
+        help="exit non-zero if generated configs fail structural validation",
+    )
+    return parser
+
+
+def show_catalog(catalog: Catalog) -> None:
+    print("Printers:")
+    for printer_id, printer in catalog.printers.items():
+        revisions = ", ".join(printer["revisions"][i]["id"] for i in range(len(printer["revisions"])))
+        beds = ", ".join(catalog.bed_options(printer_id))
+        print(f"  {printer_id:12} {printer['name']:16} revisions: {revisions} | beds: {beds}")
+    print("\nBoards:")
+    for board_id, board in catalog.boards.items():
+        print(f"  {board_id:20} {board['name']} [{board['confidence']}]")
+        for variant in board["variants"]:
+            firmwares = ", ".join(f["id"] for f in board["firmware_options"])
+            print(f"      variant {variant['id']:10} firmware options: {firmwares}")
+
+
+def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
+    config = render_printer_cfg(selection, generated_on)
+    report = validate_config(config, selection)
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "printer.cfg").write_text(config, encoding="utf-8")
+    (out_dir / "FIRMWARE.md").write_text(render_firmware_md(selection), encoding="utf-8")
+    (out_dir / "VERIFY.md").write_text(render_verify_md(selection), encoding="utf-8")
+    manifest = {
+        "generator_version": __version__,
+        "generated_on": generated_on,
+        "selection": {
+            "printer": selection.printer["id"],
+            "revision": selection.revision["id"],
+            "bed_mm": selection.bed,
+            "board": selection.board["id"],
+            "variant": selection.variant["id"],
+            "firmware": selection.firmware["id"],
+        },
+        "pin_data_confidence": selection.board["confidence"],
+        "sources": selection.board["sources"],
+        "validation": {
+            "errors": report.errors,
+            "warnings": report.warnings,
+            "required_input": report.required_input,
+        },
+    }
+    (out_dir / "manifest.json").write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+    )
+    return manifest
+
+
+def resolve_args(catalog: Catalog, args: argparse.Namespace):
+    if not args.printer or not args.board or not args.bed:
+        raise ConfigError("--printer, --bed and --board are required (or use --list / --matrix)")
+    return catalog.resolve(
+        args.printer, args.revision, args.bed, args.board, args.variant, args.firmware
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    catalog = Catalog()
+    generated_on = date.today().isoformat()
+
+    try:
+        if args.list:
+            show_catalog(catalog)
+            return 0
+
+        if args.matrix:
+            root = Path(args.out)
+            count = 0
+            had_errors = False
+            for printer_id, printer in catalog.printers.items():
+                for revision in printer["revisions"]:
+                    for bed in printer["sizes"]:
+                        for board_id in catalog.boards:
+                            board = catalog.boards[board_id]
+                            for firmware in board["firmware_options"]:
+                                selection = catalog.resolve(
+                                    printer_id,
+                                    revision["id"],
+                                    bed,
+                                    board_id,
+                                    board["variants"][0]["id"],
+                                    firmware["id"],
+                                )
+                                manifest = write_bundle(
+                                    selection, root / selection.slug, generated_on
+                                )
+                                errors = manifest["validation"]["errors"]
+                                if errors:
+                                    had_errors = True
+                                    print(
+                                        f"ERROR {selection.slug}: {'; '.join(errors)}",
+                                        file=sys.stderr,
+                                    )
+                                count += 1
+            print(f"Generated {count} bundles in {root}")
+            return 1 if had_errors and args.fail_on_errors else 0
+
+        selection = resolve_args(catalog, args)
+        manifest = write_bundle(selection, Path(args.out), generated_on)
+    except ConfigError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+    report = manifest["validation"]
+    print(f"Wrote bundle for {selection.name}")
+    print(f"  output: {args.out}")
+    print(f"  errors: {len(report['errors'])}  warnings: {len(report['warnings'])}")
+    for error in report["errors"]:
+        print(f"  ERROR: {error}", file=sys.stderr)
+    for warning in report["warnings"]:
+        print(f"  warning: {warning}")
+    print(f"  user input still required: {', '.join(report['required_input'])}")
+    return 1 if report["errors"] and args.fail_on_errors else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
