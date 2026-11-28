@@ -27,6 +27,21 @@ a single file. This project extracts those values into data files and renders
 only the selected combination, while adding the firmware settings that differ
 between board variants. Research and provenance are in [`docs/RESEARCH.md`](docs/RESEARCH.md).
 
+## How to use it
+
+1. Run `python generate.py --list` to see every printer revision, bed size, mainboard,
+   firmware option and toolhead board you can select.
+2. Pick a printer, bed size and mainboard. Add `--toolhead` and `--connection can|usb`
+   if you are using a toolhead board.
+3. Generate a bundle with `--out <folder>`.
+4. Open the generated `printer.cfg` and fill in the placeholders listed at the top of
+   the file and in `manifest.json`.
+5. Open `FIRMWARE.md` and build/flash the correct firmware for the mainboard and,
+   if fitted, the toolhead MCU.
+6. Work through `VERIFY.md` on the real printer before homing or heating anything.
+7. To add or change hardware, edit the JSON files in `data/` and regenerate — see
+   [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md).
+
 ## Quick start
 
 ```powershell
@@ -111,10 +126,25 @@ reference/             downloaded upstream configs (do not hand-edit)
   toolhead/            toolhead board sample configs and summary helper
 docs/
   RESEARCH.md          upstream sources, firmware matrix, findings and risks
+  DATA_MODEL.md        schema reference and extension guide
 tests/
   test_generator.py    unit tests plus full-matrix render check
+  test_toolheads.py    toolhead board tests and full toolhead matrix check
 out/                   generated bundles (git-ignored)
 ```
+
+## What each link is for
+
+| Link | What it contains / when to use it |
+| --- | --- |
+| [`data/boards.json`](data/boards.json) | Mainboard pin maps, driver settings, firmware options, variants and CAN capability. Edit this to add a mainboard. |
+| [`data/printers.json`](data/printers.json) | Printer families, revisions and the 250/300/350 mm geometry tables (QGL or Z-tilt). Edit this to add a printer or size. |
+| [`data/toolheads.json`](data/toolheads.json) | Toolhead pin maps, TMC driver variants, firmware notes and CAN/USB modes. Edit this to add a toolhead board. |
+| [`docs/RESEARCH.md`](docs/RESEARCH.md) | Where every value came from: upstream config URLs, firmware matrix, compatibility risks. Read this before trusting a pin map. |
+| [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) | Field-by-field schema and step-by-step instructions for adding boards, printers and toolheads. |
+| [`reference/`](reference/) | Downloaded upstream configs (Klipper, VoronDesign, BTT, Mellow, LDO, FYSETC). Reference only — do not hand-edit. |
+| [`tests/`](tests/) | Unit tests that render every supported combination; run with `python -m unittest discover -s tests -v`. |
+| [`LICENSE`](LICENSE) | GPL-3.0 license text for this project. |
 
 See [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) before adding a board or printer.
 
