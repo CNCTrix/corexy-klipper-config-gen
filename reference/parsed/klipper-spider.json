@@ -1,0 +1,72 @@
+{
+  "board_pins": {},
+  "extruder": {
+    "control": "pid",
+    "dir_pin": "!PD6",
+    "enable_pin": "!PD4",
+    "filament_diameter": "1.750",
+    "heater_pin": "PB15",
+    "max_temp": "260",
+    "microsteps": "16",
+    "min_temp": "0",
+    "nozzle_diameter": "0.400",
+    "pid_Kd": "114",
+    "pid_Ki": "1.08",
+    "pid_Kp": "22",
+    "rotation_distance": "33.500",
+    "sensor_pin": "PC0",
+    "sensor_type": "EPCOS 100K B57560G104F",
+    "step_pin": "PD5"
+  },
+  "fan": {
+    "pin": "PB0"
+  },
+  "heater_bed": {
+    "control": "watermark",
+    "heater_pin": "PB4",
+    "max_temp": "130",
+    "min_temp": "0",
+    "sensor_pin": "PC3",
+    "sensor_type": "EPCOS 100K B57560G104F"
+  },
+  "mcu": {
+    "serial": "/dev/serial/by-id/usb-Klipper_Klipper_firmware_12345-if00"
+  },
+  "printer": {
+    "kinematics": "cartesian",
+    "max_accel": "3000",
+    "max_velocity": "300",
+    "max_z_accel": "100",
+    "max_z_velocity": "5"
+  },
+  "stepper_x": {
+    "dir_pin": "PE10",
+    "enable_pin": "!PE9",
+    "endstop_pin": "^PB14  # PA1 for X-max",
+    "microsteps": "16",
+    "position_endstop": "0",
+    "position_max": "200",
+    "rotation_distance": "40",
+    "step_pin": "PE11"
+  },
+  "stepper_y": {
+    "dir_pin": "PB12",
+    "enable_pin": "!PD9",
+    "endstop_pin": "^PB13  # PA2 for Y-max",
+    "microsteps": "16",
+    "position_endstop": "0",
+    "position_max": "200",
+    "rotation_distance": "40",
+    "step_pin": "PD8"
+  },
+  "stepper_z": {
+    "dir_pin": "PD13",
+    "enable_pin": "!PD15",
+    "endstop_pin": "^PA0  # PA3 for Z-max",
+    "microsteps": "16",
+    "position_endstop": "0",
+    "position_max": "400",
+    "rotation_distance": "8",
+    "step_pin": "PD14"
+  }
+}

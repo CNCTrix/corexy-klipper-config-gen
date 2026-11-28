@@ -1,0 +1,167 @@
+{
+  "display": {
+    "click_pin": "^!z:PC2",
+    "cs_pin": "z:PH1",
+    "encoder_pins": "^z:PC4, ^z:PC6",
+    "kill_pin": "^!z:PG0",
+    "lcd_type": "st7920",
+    "menu_timeout": "40",
+    "sclk_pin": "z:PA1",
+    "sid_pin": "z:PH0"
+  },
+  "extruder": {
+    "control": "pid",
+    "dir_pin": "PA6",
+    "enable_pin": "!PA2",
+    "filament_diameter": "1.750",
+    "heater_pin": "PB4",
+    "max_extrude_only_distance": "780.0",
+    "max_power": "1.0",
+    "max_temp": "270",
+    "microsteps": "16",
+    "min_extrude_temp": "170",
+    "min_temp": "0",
+    "nozzle_diameter": "0.400",
+    "pid_Kd": "89.337",
+    "pid_Ki": "0.755",
+    "pid_Kp": "16.430",
+    "rotation_distance": "5.76576",
+    "sensor_pin": "PK5",
+    "sensor_type": "Generic 3950",
+    "smooth_time": "3.0",
+    "step_pin": "PA4"
+  },
+  "fan": {
+    "kick_start_time": "0.500",
+    "pin": "PH6"
+  },
+  "gcode_macro G32": {},
+  "gcode_macro LOAD_FILAMENT": {},
+  "gcode_macro PRINT_END": {},
+  "gcode_macro PRINT_START": {},
+  "gcode_macro UNLOAD_FILAMENT": {},
+  "heater_bed": {
+    "control": "pid",
+    "heater_pin": "z:PB5",
+    "max_power": "0.75",
+    "max_temp": "110",
+    "min_temp": "0",
+    "pid_Kd": "365.338",
+    "pid_Ki": "1.556",
+    "pid_Kp": "47.690",
+    "sensor_pin": "z:PK7",
+    "sensor_type": "NTC 100K MGB18-104F39050L32",
+    "smooth_time": "3.0"
+  },
+  "heater_fan controller_fan": {
+    "heater": "heater_bed",
+    "heater_temp": "45.0",
+    "kick_start_time": "0.500",
+    "pin": "z:PB4"
+  },
+  "heater_fan exhaust_fan": {
+    "heater": "heater_bed",
+    "heater_temp": "60.0",
+    "kick_start_time": "0.500",
+    "pin": "z:PH5"
+  },
+  "heater_fan hotend_fan": {
+    "heater": "extruder",
+    "heater_temp": "50.0",
+    "kick_start_time": "0.500",
+    "pin": "z:PH6"
+  },
+  "homing_override": {
+    "axes": "z",
+    "set_position_z": "0\ngcode:"
+  },
+  "mcu": {
+    "restart_method": "arduino",
+    "serial": "/dev/serial/by-id/**INSERT_YOUR_ARDUINO_DEFINITION_HERE**"
+  },
+  "mcu z": {
+    "restart_method": "arduino",
+    "serial": "/dev/serial/by-id/**INSERT_YOUR_ARDUINO_DEFINITION_HERE**"
+  },
+  "printer": {
+    "kinematics": "corexy",
+    "max_accel": "3000",
+    "max_velocity": "350",
+    "max_z_accel": "350",
+    "max_z_velocity": "50"
+  },
+  "probe": {
+    "pin": "^z:PD2",
+    "sample_retract_dist": "6.0",
+    "samples": "4",
+    "speed": "2.0",
+    "x_offset": "0.0",
+    "y_offset": "25.0",
+    "z_offset": "0.00"
+  },
+  "quad_gantry_level": {
+    "horizontal_move_z": "6",
+    "speed": "200"
+  },
+  "stepper_x": {
+    "dir_pin": "!PF1",
+    "enable_pin": "!PD7",
+    "endstop_pin": "^PE4",
+    "homing_retract_dist": "5",
+    "homing_speed": "100",
+    "microsteps": "16",
+    "position_endstop": "250",
+    "position_max": "250",
+    "position_min": "0",
+    "rotation_distance": "40",
+    "step_pin": "PF0"
+  },
+  "stepper_y": {
+    "dir_pin": "!PF7",
+    "enable_pin": "!PF2",
+    "endstop_pin": "^PJ0",
+    "homing_retract_dist": "5",
+    "homing_speed": "100",
+    "microsteps": "16",
+    "position_endstop": "250",
+    "position_max": "250",
+    "position_min": "0",
+    "rotation_distance": "40",
+    "step_pin": "PF6"
+  },
+  "stepper_z": {
+    "dir_pin": "!z:PF1",
+    "enable_pin": "!z:PD7",
+    "endstop_pin": "^!z:PD3",
+    "homing_retract_dist": "3.0",
+    "homing_speed": "15.0",
+    "microsteps": "16",
+    "position_endstop": "-0.2",
+    "position_max": "250",
+    "position_min": "-2",
+    "rotation_distance": "8",
+    "second_homing_speed": "3.0",
+    "step_pin": "z:PF0"
+  },
+  "stepper_z1": {
+    "dir_pin": "z:PF7",
+    "enable_pin": "!z:PF2",
+    "microsteps": "16",
+    "rotation_distance": "8",
+    "step_pin": "z:PF6"
+  },
+  "stepper_z2": {
+    "dir_pin": "!z:PL1",
+    "enable_pin": "!z:PK0",
+    "microsteps": "16",
+    "rotation_distance": "8",
+    "step_pin": "z:PL3"
+  },
+  "stepper_z3": {
+    "dir_pin": "z:PA6",
+    "enable_pin": "!z:PA2",
+    "microsteps": "16",
+    "rotation_distance": "8",
+    "step_pin": "z:PA4"
+  }
+}
