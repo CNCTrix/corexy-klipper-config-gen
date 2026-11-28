@@ -130,6 +130,8 @@ source — do not silently change defaults.
 - pins reused by multiple roles (warning)
 - placeholder values that require user input
 - board-confidence and ambiguous-variant warnings
+- compatibility warnings: unsupported extruder/hotend for a design, fan mismatch,
+  unmapped toolhead-board/design pairing, build area vs bed size
 
 Structural validation is necessary but not sufficient. Klipper's own
 [Configuration checks](https://www.klipper3d.org/Config_checks.html) remain the

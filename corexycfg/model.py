@@ -66,6 +66,7 @@ class Selection:
     custom_bed: bool = False
     build_overridden: bool = False
     build_warnings: list[str] | None = None
+    compat_warnings: list[str] | None = None
 
     @property
     def defaults(self) -> dict[str, Any]:
@@ -247,6 +248,26 @@ class Catalog:
         build_y = geometry["y_max"]
         build_z = geometry["z_max"]
 
+        compat_warnings: list[str] = []
+        try:
+            bed_number = float(bed)
+            for axis, value in (("X", build_x), ("Y", build_y)):
+                travel = float(value)
+                if travel > bed_number + 1:
+                    compat_warnings.append(
+                        f"Build {axis} ({value} mm) exceeds the bed size ({bed} mm); "
+                        "verify frame clearance and homing positions."
+                    )
+                elif travel < bed_number - 1:
+                    compat_warnings.append(
+                        f"Bed ({bed} mm) is larger than build {axis} ({value} mm); "
+                        "confirm the usable print area."
+                    )
+            if float(build_z) <= 0:
+                compat_warnings.append("Build Z must be greater than zero.")
+        except (TypeError, ValueError):
+            pass
+
         if board_id not in self.boards:
             raise ConfigError(
                 f"unknown board {board_id!r}; choose from {', '.join(self.board_options())}"
@@ -360,6 +381,27 @@ class Catalog:
                     )
                 component_values[kind] = index[key]
 
+            if design:
+                for kind, plural in (("extruders", "extruder"), ("hotends", "hotend")):
+                    item = component_values.get(kind)
+                    supported = design.get(f"{plural}_options", [])
+                    if item and supported and item["id"] not in supported:
+                        compat_warnings.append(
+                            f"{design['name']} does not list {item['name']} among its "
+                            f"supported {plural}s; verify mounting and clearance."
+                        )
+                selected_fans = component_values.get("fans")
+                if selected_fans and selected_fans["id"] != fan_default:
+                    compat_warnings.append(
+                        f"Fan setup {selected_fans['name']} differs from the design's typical "
+                        f"{fan_default.replace('_', ' ')} configuration; verify ducts and wiring."
+                    )
+                if toolhead:
+                    compat_warnings.append(
+                        f"Physical fit of {toolhead['name']} on {design['name']} is not "
+                        "verified; check carriage and board mounting."
+                    )
+
         needed = ["x", "y", "z0", "e", "bed"]
         for key in needed:
             if key not in pins:
@@ -399,4 +441,5 @@ class Catalog:
             custom_bed=custom_bed,
             build_overridden=build_overridden,
             build_warnings=build_warnings,
+            compat_warnings=compat_warnings,
         )
