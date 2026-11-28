@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CoreXY Klipper Config Generator</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>CoreXY Klipper Config Generator</h1>
+    <p class="subtitle">Guided setup — runs the real generator in your browser.</p>
+  </header>
+
+  <main>
+    <div id="notice" class="notice">
+      This page downloads the generator's Python code and data, then runs it locally
+      in your browser with Pyodide. Nothing you enter is uploaded. The first load
+      needs an internet connection to fetch Pyodide.
+    </div>
+
+    <div id="loading" class="card">Loading options…</div>
+
+    <form id="wizard" hidden>
+      <div id="step"></div>
+
+      <nav class="nav">
+        <button type="button" id="back" class="secondary">Back</button>
+        <span id="progress"></span>
+        <button type="button" id="next">Next</button>
+        <button type="button" id="generate" hidden>Generate bundle</button>
+      </nav>
+    </form>
+
+    <section id="result" hidden>
+      <h2>Your bundle</h2>
+      <p id="result-summary"></p>
+      <div id="downloads" class="downloads"></div>
+      <p class="note">Fill the placeholders in <code>printer.cfg</code>, then use
+        <code>FIRMWARE.md</code>, <code>VERIFY.md</code> and the repository's
+        <code>HOST_SETUP.md</code> to install and commission the printer.</p>
+    </section>
+
+    <section id="error" hidden class="error"></section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
