@@ -136,6 +136,15 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
                 report.warnings.append(
                     "Sensorless homing requires real diag pins and SGTHRS tuning"
                 )
+        if selection.xy_homing == "sensorless":
+            if "REPLACE_WITH" in selection.xy_diag_x or "REPLACE_WITH" in selection.xy_diag_y:
+                report.warnings.append(
+                    "XY sensorless homing uses placeholder DIAG pins; supply --xy-diag-x/y"
+                )
+        if selection.z_homing == "endstop" and selection.probe and selection.probe.get("virtual_endstop"):
+            report.warnings.append(
+                "Selected probe normally needs Z virtual-endstop homing; verify the physical Z endstop"
+            )
         if selection.board["confidence"] != "verified":
             report.warnings.append(
                 f"pin data for {selection.board['name']} is "

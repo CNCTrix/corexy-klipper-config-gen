@@ -57,6 +57,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--probe-control-pin", help="override the BLTouch control pin")
     parser.add_argument("--probe-x-offset", help="override probe X offset in mm")
     parser.add_argument("--probe-y-offset", help="override probe Y offset in mm")
+    parser.add_argument("--xy-homing", choices=["endstop", "sensorless"], default="endstop", help="X/Y homing method")
+    parser.add_argument("--z-homing", choices=["endstop", "probe"], default="probe", help="Z homing method")
+    parser.add_argument("--xy-diag-x", help="X driver DIAG pin for sensorless homing")
+    parser.add_argument("--xy-diag-y", help="Y driver DIAG pin for sensorless homing")
     parser.add_argument("--out", default="out", help="output directory (default: out)")
     parser.add_argument("--no-starters", action="store_true", help="omit starter macros and calibration sections")
     parser.add_argument(
@@ -130,6 +134,10 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
             "toolhead_variant": selection.toolhead_variant["id"] if selection.toolhead_variant else None,
             "connection": selection.connection,
             "starters": selection.starters,
+            "homing": {
+                "xy": selection.xy_homing,
+                "z": selection.z_homing,
+            },
             "probe": selection.probe["id"] if selection.probe else None,
             "probe_pins": {
                 "sensor": selection.probe_pin,
@@ -186,6 +194,10 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         args.probe_control_pin,
         args.probe_x_offset,
         args.probe_y_offset,
+        args.xy_homing,
+        args.z_homing,
+        args.xy_diag_x,
+        args.xy_diag_y,
     )
 
 

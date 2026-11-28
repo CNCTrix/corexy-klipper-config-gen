@@ -73,6 +73,10 @@ class Selection:
     probe_control_pin: str | None = None
     probe_x_offset: str = "0"
     probe_y_offset: str = "25.0"
+    xy_homing: str = "endstop"
+    z_homing: str = "probe"
+    xy_diag_x: str = "REPLACE_WITH_X_DIAG_PIN"
+    xy_diag_y: str = "REPLACE_WITH_Y_DIAG_PIN"
 
     @property
     def defaults(self) -> dict[str, Any]:
@@ -196,6 +200,10 @@ class Catalog:
         probe_control_pin: str | None = None,
         probe_x_offset: str | None = None,
         probe_y_offset: str | None = None,
+        xy_homing: str = "endstop",
+        z_homing: str = "probe",
+        xy_diag_x: str | None = None,
+        xy_diag_y: str | None = None,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -418,6 +426,10 @@ class Catalog:
                         "verified; check carriage and board mounting."
                     )
 
+        if xy_homing not in ("endstop", "sensorless"):
+            raise ConfigError("xy_homing must be 'endstop' or 'sensorless'")
+        if z_homing not in ("endstop", "probe"):
+            raise ConfigError("z_homing must be 'endstop' or 'probe'")
         if probe_id and probe_id not in self.probes:
             raise ConfigError(
                 f"unknown probe {probe_id!r}; choose from {', '.join(self.probe_options())}"
@@ -490,4 +502,8 @@ class Catalog:
             probe_control_pin=resolved_control,
             probe_x_offset=str(probe_x_offset or probe["x_offset"]),
             probe_y_offset=str(probe_y_offset or probe["y_offset"]),
+            xy_homing=xy_homing,
+            z_homing=z_homing,
+            xy_diag_x=xy_diag_x or "REPLACE_WITH_X_DIAG_PIN",
+            xy_diag_y=xy_diag_y or "REPLACE_WITH_Y_DIAG_PIN",
         )

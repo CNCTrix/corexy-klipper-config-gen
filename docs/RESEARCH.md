@@ -196,6 +196,12 @@ documentation, plus the [Klicky](https://github.com/jlas1/Klicky-Probe) and
 BLTouch on toolhead boards came from the BTT and Mellow sample configs in
 `reference/toolhead/`.
 
+XY sensorless homing settings were derived from Klipper's
+[TMC drivers / Sensorless Homing](https://www.klipper3d.org/TMC_Drivers.html#sensorless-homing)
+guide: `virtual_endstop` naming, DIAG pin syntax, `driver_SGTHRS`/`driver_SGT`
+fields, zero homing retract, and the CoreXY recommendation to home one carriage
+at a time with a two-second pause.
+
 ## Credits
 
 Geometry, pin maps and firmware notes in this project were derived from the

@@ -33,7 +33,10 @@ def _klipper_name(name: str) -> str:
     return name
 
 
-def _driver_section(name: str, pins: dict, driver: dict) -> str:
+def _driver_section(
+    name: str, pins: dict, driver: dict,
+    sensorless: bool = False, diag_pin: str | None = None,
+) -> str:
     role = _current_role(name)
     override = driver.get("per_motor", {}).get(name, {})
     driver_type = override.get("type", driver["type"])
@@ -66,6 +69,18 @@ def _driver_section(name: str, pins: dict, driver: dict) -> str:
         lines.append(f"{key}: {value}")
     lines.append(f"run_current: {run_current}")
     lines.append(f"sense_resistor: {sense}")
+    if sensorless:
+        diag = diag_pin
+        if "REPLACE_WITH" in (diag or ""):
+            diag = "^" + (diag or "")
+        elif diag and not diag.startswith(("^", "!", "~")):
+            diag = "^" + diag
+        if driver_type == "tmc5160":
+            lines.append(f"diag1_pin: {diag}")
+            lines.append("driver_SGT: -64  # tune with SET_TMC_FIELD")
+        else:
+            lines.append(f"diag_pin: {diag}")
+            lines.append("driver_SGTHRS: 255  # 255 = most sensitive; tune with SET_TMC_FIELD")
     return "\n".join(lines) + "\n"
 
 
@@ -114,6 +129,7 @@ def _toolhead_driver_section(driver: dict, pins: dict, mcu: str, run_current: st
 def _stepper_section(
     name: str, pins: dict, defaults: dict, geometry: dict, leveling: str,
     virtual_endstop: bool = False, zero_homing_retract: bool = False,
+    xy_virtual_endstop: str | None = None,
 ) -> str:
     lines = [f"[stepper_{_klipper_name(name)}]"]
     for key in ("step_pin", "dir_pin", "enable_pin"):
@@ -122,13 +138,18 @@ def _stepper_section(
 
     if name == "x" or name == "y":
         lines.append(f"rotation_distance: {defaults['xy_rotation_distance']}")
-        lines.append(f"endstop_pin: {pins['endstop_pin']}")
+        if xy_virtual_endstop:
+            lines.append(f"endstop_pin: {xy_virtual_endstop}:virtual_endstop")
+        else:
+            lines.append(f"endstop_pin: {pins['endstop_pin']}")
         lines.append("position_min: 0")
         limit = geometry.get(f"{name}_max", geometry["xy_max"])
         lines.append(f"position_endstop: {limit}")
         lines.append(f"position_max: {limit}")
-        lines.append(f"homing_speed: {defaults['xy_homing_speed']}")
-        lines.append(f"homing_retract_dist: {defaults['homing_retract_dist']}")
+        lines.append(f"homing_speed: {20 if xy_virtual_endstop else defaults['xy_homing_speed']}")
+        lines.append(
+            f"homing_retract_dist: {0 if xy_virtual_endstop else defaults['homing_retract_dist']}"
+        )
         lines.append(f"homing_positive_dir: {defaults['homing_positive_dir']}")
     elif name.startswith("z"):
         lines.append(f"rotation_distance: {defaults['z_rotation_distance']}")
@@ -167,8 +188,13 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     fans_cfg = sel.fans or {}
     rgb_cfg = sel.rgb or {}
     probe_cfg = sel.probe or {}
-    virtual_probe = bool(probe_cfg.get("virtual_endstop"))
+    virtual_probe = sel.z_homing == "probe"
     zero_homing_retract = probe_cfg.get("id") in ("cartographer", "beacon")
+    driver_number = int(str(driver["type"]).replace("tmc", ""))
+    xy_virtual = {
+        "x": f"tmc{driver_number}_stepper_x",
+        "y": f"tmc{driver_number}_stepper_y",
+    } if sel.xy_homing == "sensorless" else {}
 
     warnings = []
     if sel.board["confidence"] != "verified":
@@ -223,6 +249,20 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         )
     if probe_id == "sensorless":
         warnings.append("Sensorless homing requires real diag pins and SGTHRS tuning before use.")
+    if sel.xy_homing == "sensorless":
+        if "REPLACE_WITH" in sel.xy_diag_x or "REPLACE_WITH" in sel.xy_diag_y:
+            warnings.append(
+                "XY uses TMC stall homing with placeholder diag pins; supply "
+                "--xy-diag-x/--xy-diag-y before homing."
+            )
+        warnings.append(
+            "Tune driver_SGTHRS / driver_SGT with SET_TMC_FIELD before relying on XY stall homing."
+        )
+    if sel.z_homing == "endstop" and probe_cfg.get("virtual_endstop"):
+        warnings.append(
+            f"{probe_cfg['name']} normally requires Z virtual-endstop homing; "
+            "confirm a physical Z endstop is wired."
+        )
 
     out: list[str] = [
         "# ===========================================================================",
@@ -232,6 +272,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         f"# Machine: {sel.name}",
         f"# Bed: {sel.bed}mm | Build area: {sel.build_x} x {sel.build_y} x {sel.build_z} mm",
         f"# Leveling: {sel.printer['leveling']} | Z motors: {sel.z_motors}",
+        f"# Homing: XY={sel.xy_homing} | Z={sel.z_homing} via {probe_cfg.get('name', 'probe')}",
         f"# Mainboard: {sel.board['name']} / {sel.variant['label']}",
         f"# Firmware: {sel.firmware['label']}",
         f"# Pin data confidence: {sel.board['confidence']}",
@@ -351,6 +392,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
                     name, pins[name], defaults, geometry, sel.printer["leveling"],
                     virtual_endstop=virtual_probe and name == "z0",
                     zero_homing_retract=zero_homing_retract and name == "z0",
+                    xy_virtual_endstop=xy_virtual.get(name),
                 )
             )
 
@@ -361,7 +403,11 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         if name == "e" and th:
             continue
         out.append(
-            _driver_section(name, pins["e" if name == "e" else name], effective_driver)
+            _driver_section(
+                name, pins["e" if name == "e" else name], effective_driver,
+                sensorless=sel.xy_homing == "sensorless" and name in ("x", "y"),
+                diag_pin=sel.xy_diag_x if name == "x" else sel.xy_diag_y,
+            )
         )
     if th:
         out.append(
@@ -571,6 +617,22 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         ])
         level_command = "Z_TILT_ADJUST"
 
+    home_command = "HOME_SEQ" if sel.xy_homing == "sensorless" else "G28"
+    if sel.xy_homing == "sensorless":
+        out.extend([
+            "[gcode_macro HOME_SEQ]",
+            "gcode:",
+            "    G90",
+            "    G28 Z0",
+            "    G0 Z10 F1200",
+            "    G28 Y0",
+            "    G0 Y5 F1200",
+            "    G4 P2000",
+            "    G28 X0",
+            "    G0 X5 F1200",
+            "",
+        ])
+
     out.extend([
         "[safe_z_home]",
         "# TODO: replace with the measured XY coordinates of your Z endstop switch.",
@@ -580,7 +642,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         "",
         "[gcode_macro G32]",
         "gcode:",
-        "    G28",
+        f"    {home_command}",
         f"    {level_command}",
         f"    G0 X{geometry['park'][0]} Y{geometry['park'][1]} Z20 F6000",
         "",
@@ -603,7 +665,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             "    {% set EXTRUDER = params.EXTRUDER|default(220)|int %}",
             "    M140 S{BED}",
             "    M104 S0",
-            "    G28",
+            f"    {home_command}",
             f"    {level_command}",
             f"    G0 X{park_x} Y{park_y} Z20 F6000",
             "    M190 S{BED}",
@@ -721,6 +783,21 @@ def render_firmware_md(selection: Selection) -> str:
                 "`/dev/serial/by-id/` entry into the generated `[mcu toolhead]` section.",
                 f"Toolhead USB pins: {tfw.get('usb_pins')}.",
             ]
+    lines += [
+        "",
+        "## Homing",
+        "",
+        f"- XY: {sel.xy_homing}",
+        f"- Z: {sel.z_homing}",
+    ]
+    if sel.xy_homing == "sensorless":
+        lines += [
+            "- Sensorless homing uses TMC StallGuard DIAG pins. Tune `driver_SGTHRS` "
+            "(TMC2209/2240) or `driver_SGT` (TMC5160) with `SET_TMC_FIELD`.",
+            "- Use the generated `HOME_SEQ` macro: home Z, lift, home Y, move away, "
+            "pause 2 seconds, then home X.",
+            "- Reference: https://www.klipper3d.org/TMC_Drivers.html#sensorless-homing",
+        ]
     if sel.probe:
         lines += [
             "",
@@ -793,6 +870,7 @@ def render_verify_md(selection: Selection) -> str:
         "- [ ] `home_xy_position` in `[safe_z_home]` points at the real Z endstop location",
         "- [ ] Probe triggers reliably; run `PROBE_CALIBRATE` and save `z_offset`",
         f"- [ ] Probe type is {sel.probe['name'] if sel.probe else 'inductive'}; section and pins match the installed hardware",
+        f"- [ ] XY homing is {sel.xy_homing} and Z homing is {sel.z_homing}; endstops/probe verified",
         f"- [ ] {'QGL' if sel.printer['leveling'] == 'quad_gantry_level' else 'Z_TILT_ADJUST'} points are inside the bed and ports are reachable",
         "- [ ] PID tune hotend and bed",
         "- [ ] Extruder `rotation_distance` calibrated; Z `rotation_distance` matches the installed leadscrew",
@@ -826,6 +904,14 @@ def render_verify_md(selection: Selection) -> str:
     ]
     for warning in (sel.build_warnings or []) + (sel.compat_warnings or []):
         lines.append(f"- {warning}")
+    if sel.xy_homing == "sensorless":
+        if "REPLACE_WITH" in sel.xy_diag_x or "REPLACE_WITH" in sel.xy_diag_y:
+            lines.append(
+                "- XY sensorless homing uses placeholder DIAG pins; supply --xy-diag-x/y."
+            )
+        lines.append(
+            "- Tune XY StallGuard thresholds with SET_TMC_FIELD before relying on stall homing."
+        )
     if sel.board["confidence"] != "verified":
         lines.append(
             f"- **{sel.board['confidence'].upper()} PIN DATA** - {sel.board['name']} "

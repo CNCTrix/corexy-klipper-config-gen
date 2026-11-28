@@ -108,6 +108,15 @@ python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
   --toolhead-design stealthburner --extruder clockwork2 --hotend dragon_hf `
   --motor nema17_1_8 --fans dual_5015 --rgb sb_3 --out out/stealthburner
 
+# XY stall homing with a probe for Z
+python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
+  --xy-homing sensorless --xy-diag-x ^PC1 --xy-diag-y ^PC2 `
+  --probe inductive --out out/sensorless
+
+# Physical XY endstops with a physical Z endstop
+python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
+  --xy-homing endstop --z-homing endstop --out out/endstops
+
 # BLTouch or Beacon
 python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
   --toolhead mellow_sht36_v3 --connection can --probe bltouch --out out/bltouch
@@ -130,6 +139,7 @@ Requires Python 3.10+. No third-party packages.
 | Toolhead electronics | `--toolhead`, `--toolhead-variant`, `--connection` |
 | Mechanical toolhead | `--toolhead-design`, `--extruder`, `--hotend`, `--motor`, `--fans`, `--rgb` |
 | Probe/sensing | `--probe`, `--probe-pin`, `--probe-control-pin`, `--probe-x-offset`, `--probe-y-offset` |
+| Homing | `--xy-homing endstop\|sensorless`, `--z-homing endstop\|probe`, `--xy-diag-x`, `--xy-diag-y` |
 | Output/testing | `--list`, `--out`, `--no-starters`, `--matrix`, `--fail-on-errors`, `--version` |
 
 ## Mainboards and firmware
@@ -184,10 +194,22 @@ Probe options:
 | `cartographer` | `cartographer` | Connects by USB serial or CAN. Set homing_retract_dist to 0 on Z. |
 | `sensorless` | `sensorless` | Uses TMC StallGuard diag pins. Requires real diag pin values and SGTHRS tuning. |
 
-Virtual-endstop probes automatically change `[stepper_z]` to
-`endstop_pin: probe:z_virtual_endstop`. Offsets are starting values — run
-`PROBE_CALIBRATE`. Sensorless homing is emitted as a commented TMC example that
-needs real diag pins and SGTHRS tuning.
+## Homing options
+
+X and Y can home with physical endstops (`--xy-homing endstop`, the default) or
+with TMC StallGuard sensorless homing (`--xy-homing sensorless`). Sensorless mode
+emits active `virtual_endstop` settings, DIAG pins, `driver_SGTHRS` (TMC2209/2240)
+or `driver_SGT` (TMC5160), a `HOME_SEQ` macro that homes one axis at a time, and
+warnings until real pins and thresholds are supplied via `--xy-diag-x/--xy-diag-y`.
+
+Z homes with the selected probe by default (`--z-homing probe`). Every probe type
+sets `endstop_pin: probe:z_virtual_endstop` on `[stepper_z]`. If you have a physical
+Z endstop, choose `--z-homing endstop` to keep `position_endstop` and the board's
+Z endstop pin. Beacon and Cartographer additionally set `homing_retract_dist: 0`.
+
+Probe offsets are starting values — run `PROBE_CALIBRATE`. Sensorless thresholds
+must be tuned with `SET_TMC_FIELD`; see
+[Klipper's sensorless homing guide](https://www.klipper3d.org/TMC_Drivers.html#sensorless-homing).
 
 ## Compatibility checking
 
@@ -257,6 +279,7 @@ README.md, LICENSE, .gitignore
 ## Things to confirm on your machine
 
 - MCU serials/CAN UUIDs and the real Z-endstop XY location
+- DIAG pins and StallGuard thresholds if XY sensorless homing is selected
 - Thermistor types not supplied by a selected hotend
 - Probe mount offsets and trigger height
 - Extruder and Z rotation distances, PID values
@@ -353,6 +376,7 @@ does not redistribute CAD/STL files or claim authorship of upstream work.
 | Mainsail | Web UI include stub and host setup reference | [docs.mainsail.xyz](https://docs.mainsail.xyz/) |
 | Fluidd | Web UI include stub and host setup reference | [docs.fluidd.xyz](https://docs.fluidd.xyz/) |
 | Obico | Orbiter 2.0 configuration reference | [Obico config guide](https://www.obico.io/docs/user-guides/klipper-config/) |
+| TMC driver documentation | Sensorless/StallGuard homing reference | [Klipper TMC drivers](https://www.klipper3d.org/TMC_Drivers.html#sensorless-homing) |
 | BLTouch documentation | `[bltouch]` section, wiring and calibration | [Klipper BLTouch](https://www.klipper3d.org/BLTouch.html) |
 | Beacon documentation | `[beacon]` section, offsets and homing | [Beacon config](https://docs.beacon3d.com/config) |
 | Cartographer documentation | `[cartographer]` section, MCU/serial and mesh | [Cartographer setup](https://docs.cartographer3d.com/cartographer-probe/installation-and-setup/software-configuration/klipper-setup/) |
