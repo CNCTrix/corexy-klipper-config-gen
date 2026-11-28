@@ -1,0 +1,360 @@
+name: Generate Configuration Bundle
+
+on:
+  workflow_dispatch:
+    inputs:
+      printer:
+        description: 'Printer family'
+        type: choice
+        default: 'flying_gantry'
+        options:
+          - 'flying_gantry'
+          - 'moving_bed'
+      revision:
+        description: 'Revision (use a revision valid for the chosen printer)'
+        type: choice
+        default: 'r2_d'
+        options:
+          - 'r2_a'
+          - 'r2_b'
+          - 'r2_c'
+          - 'r2_d'
+          - 'r2_d_plus'
+          - 'original'
+          - 'r1'
+          - 'r2'
+      bed:
+        description: 'Bed size in mm (250/300/350 preset or any custom value)'
+        type: string
+        default: '300'
+      build_x:
+        description: 'Build area X in mm (blank = bed size)'
+        type: string
+        default: ''
+      build_y:
+        description: 'Build area Y in mm (blank = bed size)'
+        type: string
+        default: ''
+      build_z:
+        description: 'Build area Z in mm (blank = family default)'
+        type: string
+        default: ''
+      board:
+        description: 'Mainboard'
+        type: choice
+        default: 'octopus_v1_1'
+        options:
+          - 'octopus_v1_1'
+          - 'octopus_pro_v1_0'
+          - 'octopus_pro_v1_1'
+          - 'leviathan_v1_2'
+          - 'manta_m8p_v1_0'
+          - 'manta_m8p_v1_1'
+          - 'manta_m8p_v2_0'
+          - 'kraken'
+          - 'spider'
+      variant:
+        description: 'Mainboard variant ID (blank = first)'
+        type: string
+        default: ''
+      firmware:
+        description: 'Firmware option ID (blank = variant default)'
+        type: string
+        default: ''
+      toolhead:
+        description: 'Toolhead electronics board'
+        type: choice
+        default: 'none'
+        options:
+          - 'none'
+          - 'btt_ebb36_42_can_v1_0'
+          - 'btt_ebb36_42_can_v1_1'
+          - 'btt_ebb36_42_can_v1_2'
+          - 'btt_ebb_sb2209_can_rp2040'
+          - 'btt_ebb_sb2240_2209_can'
+          - 'btt_ebb36_gen2'
+          - 'btt_ebb42_gen2'
+          - 'btt_ebb_sb2209_usb'
+          - 'btt_hermit_crab_can'
+          - 'mellow_sb2040_v1_v2'
+          - 'mellow_sb2040_pro'
+          - 'mellow_sb2040_pro_v3'
+          - 'mellow_sht36_v3'
+          - 'mellow_sht36_pro'
+          - 'mellow_sht36_v2'
+          - 'mellow_sht36_lis3dh'
+          - 'ldo_nitehawk_sb'
+          - 'ldo_nitehawk_36'
+          - 'fysetc_sb_can_toolhead'
+          - 'fysetc_sb_combo_v2'
+      toolhead_variant:
+        description: 'Toolhead board variant ID (blank = first)'
+        type: string
+        default: ''
+      connection:
+        description: 'Toolhead connection (auto = first supported)'
+        type: choice
+        default: 'auto'
+        options:
+          - 'auto'
+          - 'can'
+          - 'usb'
+      toolhead_design:
+        description: 'Mechanical toolhead design'
+        type: choice
+        default: 'none'
+        options:
+          - 'none'
+          - 'a4t'
+          - 'a5t'
+          - 'a4t_v2'
+          - 'afterburner'
+          - 'angry'
+          - 'anthead'
+          - 'archetype'
+          - 'banantis'
+          - 'burninator'
+          - 'calamity'
+          - 'crown_cooler'
+          - 'dks_monolith'
+          - 'downdraft'
+          - 'dragon_brick'
+          - 'dragon_burner'
+          - 'eva'
+          - 'fibre_steam'
+          - 'fibre_stream'
+          - 'gustav'
+          - 'hypernova'
+          - 'jabberwocky'
+          - 'mailbox'
+          - 'mantis'
+          - 'micro_saul2'
+          - 'mini_afterburner'
+          - 'mini_aftersherpa'
+          - 'mini_stealthburner'
+          - 'mini_stealthdort'
+          - 'omniburner'
+          - 'rapid_burner'
+          - 'rainbow_dragon'
+          - 'reaper'
+          - 'rx'
+          - 'spartacus'
+          - 'stealthburner'
+          - 'stovepipe'
+          - 'stormbreaker'
+          - 'takeoff'
+          - 'the_yokai'
+          - 'trinity'
+          - 'uap'
+          - 'v4'
+          - 'v5'
+          - 'xenomorph'
+          - 'xol'
+          - 'yavoth'
+      extruder:
+        description: 'Extruder component'
+        type: choice
+        default: 'default'
+        options:
+          - 'default'
+          - 'clockwork2'
+          - 'clockwork1'
+          - 'sherpa_mini'
+          - 'orbiter2'
+          - 'lgx_lite'
+          - 'ww_bmg'
+          - 'g2sa'
+          - 'bmg_standard'
+      hotend:
+        description: 'Hotend component'
+        type: choice
+        default: 'default'
+        options:
+          - 'default'
+          - 'dragon_hf'
+          - 'dragon_uhf'
+          - 'e3d_v6'
+          - 'revo'
+          - 'rapido_hf'
+          - 'tz_v6'
+          - 'bambu_x1c'
+          - 'nf_crazy'
+          - 'chube_compact'
+          - 'dragonfly_bmo'
+          - 'spider_pro'
+      motor:
+        description: 'Extruder motor'
+        type: choice
+        default: 'default'
+        options:
+          - 'default'
+          - 'nema17_1_8'
+          - 'nema17_0_9'
+          - 'ldo_36sth20'
+          - 'lgx_lite_motor'
+      fans:
+        description: 'Part cooling fan setup'
+        type: choice
+        default: 'default'
+        options:
+          - 'default'
+          - 'dual_5015'
+          - 'dual_4010'
+          - 'single_5015'
+          - 'single_4010'
+          - 'dual_3628'
+          - 'cpap'
+      rgb:
+        description: 'RGB / neopixel setup'
+        type: choice
+        default: 'default'
+        options:
+          - 'default'
+          - 'sb_3'
+          - 'sb_2'
+          - 'logo_1'
+          - 'none'
+      probe:
+        description: 'Probe / sensor type'
+        type: choice
+        default: 'inductive'
+        options:
+          - 'inductive'
+          - 'klicky'
+          - 'tap'
+          - 'bltouch'
+          - 'beacon'
+          - 'cartographer'
+          - 'sensorless'
+      probe_pin:
+        description: 'Override probe sensor pin (blank = data default)'
+        type: string
+        default: ''
+      probe_control_pin:
+        description: 'Override BLTouch control pin'
+        type: string
+        default: ''
+      probe_x_offset:
+        description: 'Override probe X offset in mm'
+        type: string
+        default: ''
+      probe_y_offset:
+        description: 'Override probe Y offset in mm'
+        type: string
+        default: ''
+      xy_homing:
+        description: 'X/Y homing method'
+        type: choice
+        default: 'endstop'
+        options:
+          - 'endstop'
+          - 'sensorless'
+      z_homing:
+        description: 'Z homing method'
+        type: choice
+        default: 'probe'
+        options:
+          - 'probe'
+          - 'endstop'
+      xy_diag_x:
+        description: 'X DIAG pin for sensorless homing'
+        type: string
+        default: ''
+      xy_diag_y:
+        description: 'Y DIAG pin for sensorless homing'
+        type: string
+        default: ''
+      starters:
+        description: 'Include starter macros and calibration sections'
+        type: choice
+        default: 'yes'
+        options:
+          - 'yes'
+          - 'no'
+      output_name:
+        description: 'Artifact / folder name'
+        type: string
+        default: 'configuration'
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run tests
+        run: python -m unittest discover -s tests -q
+
+      - name: Generate bundle
+        env:
+          PRINTER: ${{ inputs.printer }}
+          REVISION: ${{ inputs.revision }}
+          BED: ${{ inputs.bed }}
+          BUILD_X: ${{ inputs.build_x }}
+          BUILD_Y: ${{ inputs.build_y }}
+          BUILD_Z: ${{ inputs.build_z }}
+          BOARD: ${{ inputs.board }}
+          VARIANT: ${{ inputs.variant }}
+          FIRMWARE: ${{ inputs.firmware }}
+          TOOLHEAD: ${{ inputs.toolhead }}
+          TH_VARIANT: ${{ inputs.toolhead_variant }}
+          CONNECTION: ${{ inputs.connection }}
+          DESIGN: ${{ inputs.toolhead_design }}
+          EXTRUDER: ${{ inputs.extruder }}
+          HOTEND: ${{ inputs.hotend }}
+          MOTOR: ${{ inputs.motor }}
+          FANS: ${{ inputs.fans }}
+          RGB: ${{ inputs.rgb }}
+          PROBE: ${{ inputs.probe }}
+          PROBE_PIN: ${{ inputs.probe_pin }}
+          PROBE_CONTROL: ${{ inputs.probe_control_pin }}
+          PROBE_X: ${{ inputs.probe_x_offset }}
+          PROBE_Y: ${{ inputs.probe_y_offset }}
+          XY_HOMING: ${{ inputs.xy_homing }}
+          Z_HOMING: ${{ inputs.z_homing }}
+          DIAG_X: ${{ inputs.xy_diag_x }}
+          DIAG_Y: ${{ inputs.xy_diag_y }}
+          STARTERS: ${{ inputs.starters }}
+          OUTPUT: ${{ inputs.output_name }}
+        run: |
+          set -euo pipefail
+          args=(--printer "$PRINTER" --revision "$REVISION" --bed "$BED" --board "$BOARD" --out "out/$OUTPUT")
+          [[ -n "$BUILD_X" ]] && args+=(--build-x "$BUILD_X")
+          [[ -n "$BUILD_Y" ]] && args+=(--build-y "$BUILD_Y")
+          [[ -n "$BUILD_Z" ]] && args+=(--build-z "$BUILD_Z")
+          [[ -n "$VARIANT" ]] && args+=(--variant "$VARIANT")
+          [[ -n "$FIRMWARE" ]] && args+=(--firmware "$FIRMWARE")
+          if [[ "$TOOLHEAD" != "none" ]]; then
+            args+=(--toolhead "$TOOLHEAD")
+            [[ -n "$TH_VARIANT" ]] && args+=(--toolhead-variant "$TH_VARIANT")
+            [[ "$CONNECTION" != "auto" ]] && args+=(--connection "$CONNECTION")
+          fi
+          [[ "$DESIGN" != "none" ]] && args+=(--toolhead-design "$DESIGN")
+          [[ "$EXTRUDER" != "default" ]] && args+=(--extruder "$EXTRUDER")
+          [[ "$HOTEND" != "default" ]] && args+=(--hotend "$HOTEND")
+          [[ "$MOTOR" != "default" ]] && args+=(--motor "$MOTOR")
+          [[ "$FANS" != "default" ]] && args+=(--fans "$FANS")
+          [[ "$RGB" != "default" ]] && args+=(--rgb "$RGB")
+          args+=(--probe "$PROBE")
+          [[ -n "$PROBE_PIN" ]] && args+=(--probe-pin "$PROBE_PIN")
+          [[ -n "$PROBE_CONTROL" ]] && args+=(--probe-control-pin "$PROBE_CONTROL")
+          [[ -n "$PROBE_X" ]] && args+=(--probe-x-offset "$PROBE_X")
+          [[ -n "$PROBE_Y" ]] && args+=(--probe-y-offset "$PROBE_Y")
+          args+=(--xy-homing "$XY_HOMING" --z-homing "$Z_HOMING")
+          [[ -n "$DIAG_X" ]] && args+=(--xy-diag-x "$DIAG_X")
+          [[ -n "$DIAG_Y" ]] && args+=(--xy-diag-y "$DIAG_Y")
+          [[ "$STARTERS" == "no" ]] && args+=(--no-starters)
+          python generate.py "${args[@]}"
+
+      - name: Upload bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.output_name }}
+          path: out/${{ inputs.output_name }}/*
+          if-no-files-found: error

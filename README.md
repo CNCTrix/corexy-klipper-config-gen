@@ -54,6 +54,26 @@ Every generated bundle contains:
 Copy `printer.cfg` into your Klipper config directory. The other three files are
 reference material for setup and verification.
 
+## Run it from GitHub (no local Python needed)
+
+GitHub repository pages display files but do not execute Python. This repo
+includes two GitHub-hosted ways to run the generator, both usable from a browser
+or the GitHub iOS app:
+
+1. **Actions form:** open the repository → **Actions** → **Generate Configuration
+   Bundle** → **Run workflow**. Choose printer, bed/build area, mainboard,
+   toolhead board, mechanical design, components, probe and homing method from
+   the form, then run it. The workflow runs the tests and generator and uploads
+   the four bundle files as a downloadable artifact. Unzip it into
+   `~/printer_data/config/`.
+2. **Codespaces:** open the repository → **Code** → **Codespaces** → **Create
+   codespace**. A Python 3.11 environment opens in the browser with the repo
+   checked out, so you can run `python generate.py --list` and the full CLI
+   interactively from a tablet or phone.
+
+The workflow definition is [`.github/workflows/generate.yml`](.github/workflows/generate.yml)
+and the Codespaces environment is [`.devcontainer/devcontainer.json`](.devcontainer/devcontainer.json).
+
 ## How to use it
 
 1. Run `python generate.py --list` to see every printer, revision, bed preset,
@@ -254,7 +274,11 @@ docs/
   RESEARCH.md            sources, firmware matrix, risks
   DATA_MODEL.md          schema and extension guide
   HOST_SETUP.md          installation and commissioning guide
-tests/                   unit, pairwise-compatibility and probe tests
+tests/                   unit, pairwise-compatibility, probe and homing tests
+.github/workflows/
+  generate.yml           browser/iOS form that runs the generator and uploads a bundle
+.devcontainer/
+  devcontainer.json      Python Codespaces environment
 out/                     generated bundles (git-ignored)
 README.md, LICENSE, .gitignore
 ```
@@ -273,7 +297,9 @@ README.md, LICENSE, .gitignore
 | [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) | Field-by-field schema and instructions for adding hardware. |
 | [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md) | End-to-end host, firmware, CAN, calibration and first-print guide. |
 | [`reference/`](reference/) | Downloaded upstream configs (Klipper, Voron Design, BTT, Mellow, LDO, FYSETC). Reference only — do not hand-edit. |
-| [`tests/`](tests/) | Unit, compatibility and probe tests; run with `python -m unittest discover -s tests -v`. |
+| [`tests/`](tests/) | Unit, compatibility, probe and homing tests; run with `python -m unittest discover -s tests -v`. |
+| [`.github/workflows/generate.yml`](.github/workflows/generate.yml) | GitHub Actions form that runs the generator from a browser/iOS and uploads the bundle as an artifact. |
+| [`.devcontainer/devcontainer.json`](.devcontainer/devcontainer.json) | Codespaces Python environment for running the CLI interactively in a browser. |
 | [`LICENSE`](LICENSE) | GPL-3.0 licence for this repository. |
 
 ## Things to confirm on your machine
