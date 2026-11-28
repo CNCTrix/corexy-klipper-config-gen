@@ -195,6 +195,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             "rotation_distance and verify hotend thermistor and temperature limits."
         )
     warnings.extend(sel.build_warnings or [])
+    warnings.extend(sel.compat_warnings or [])
 
     out: list[str] = [
         "# ===========================================================================",
@@ -507,6 +508,7 @@ def render_firmware_md(selection: Selection) -> str:
         "",
     ]
     lines += [f"> {warning}" for warning in (sel.build_warnings or [])]
+    lines += [f"> {warning}" for warning in (sel.compat_warnings or [])]
     if fw.get("note"):
         lines += [f"> {fw['note']}", ""]
     if sel.board.get("host"):
@@ -649,7 +651,7 @@ def render_verify_md(selection: Selection) -> str:
         "## Specific warnings for this build",
         "",
     ]
-    for warning in sel.build_warnings or []:
+    for warning in (sel.build_warnings or []) + (sel.compat_warnings or []):
         lines.append(f"- {warning}")
     if sel.board["confidence"] != "verified":
         lines.append(

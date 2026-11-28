@@ -163,6 +163,22 @@ out/                   generated bundles (git-ignored)
 
 See [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) before adding a board or printer.
 
+## Compatibility checking
+
+The generator validates every selection at runtime and reports warnings rather than
+blocking a build:
+
+- Extruder/hotend choices not listed as supported by the selected toolhead design
+- Fan setup differing from the design's typical configuration
+- Toolhead electronics board physically unmapped to the chosen mechanical design
+- Build area larger or smaller than the bed, and non-positive Z
+- Toolhead connection/CAN capability, Z-motor count and driver-variant ambiguities
+
+All warnings appear in the generated `printer.cfg` header, `FIRMWARE.md`, `VERIFY.md`,
+`manifest.json` and the CLI output. `tests/test_compatibility.py` renders every pair
+of mainboard × toolhead board, design × mainboard, design × toolhead board and
+component × design, rather than a cartesian product of every option.
+
 ## Known limitations
 
 - The probe section supports a direct-wired inductive probe or a probe pin on a
