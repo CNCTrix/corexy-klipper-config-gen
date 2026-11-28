@@ -67,6 +67,7 @@ class Selection:
     build_overridden: bool = False
     build_warnings: list[str] | None = None
     compat_warnings: list[str] | None = None
+    starters: bool = True
 
     @property
     def defaults(self) -> dict[str, Any]:
@@ -180,6 +181,7 @@ class Catalog:
         build_x: str | int | None = None,
         build_y: str | int | None = None,
         build_z: str | int | None = None,
+        starters: bool = True,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -442,4 +444,5 @@ class Catalog:
             build_overridden=build_overridden,
             build_warnings=build_warnings,
             compat_warnings=compat_warnings,
+            starters=starters,
         )

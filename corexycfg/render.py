@@ -196,6 +196,11 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         )
     warnings.extend(sel.build_warnings or [])
     warnings.extend(sel.compat_warnings or [])
+    if sel.starters:
+        warnings.append(
+            "Starter PRINT_START/PRINT_END, bed mesh and input-shaper sections are "
+            "templates; tune them for your slicer and machine before printing."
+        )
 
     out: list[str] = [
         "# ===========================================================================",
@@ -484,9 +489,65 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         "    G90",
         f"    G0 X{geometry['park'][0]} Y{geometry['park'][1]} Z20 F6000",
         "",
-        "# Slicer-specific PRINT_START / PRINT_END macros are intentionally omitted.",
-        "# Add your own after the basic commissioning checks in VERIFY.md pass.",
     ])
+    if sel.starters:
+        park_x, park_y = geometry["park"]
+        mesh_x = max(1.0, float(sel.build_x) - 10)
+        mesh_y = max(1.0, float(sel.build_y) - 10)
+        out.extend([
+            "",
+            "# ===== Starter macros and calibration sections - review and tune =====",
+            "[gcode_macro PRINT_START]",
+            "gcode:",
+            "    {% set BED = params.BED|default(60)|int %}",
+            "    {% set EXTRUDER = params.EXTRUDER|default(220)|int %}",
+            "    M140 S{BED}",
+            "    M104 S0",
+            "    G28",
+            f"    {level_command}",
+            f"    G0 X{park_x} Y{park_y} Z20 F6000",
+            "    M190 S{BED}",
+            "    M109 S{EXTRUDER}",
+            "    # Add your slicer purge/prime line here.",
+            "",
+            "[gcode_macro PRINT_END]",
+            "gcode:",
+            "    M400",
+            "    G92 E0",
+            "    G1 E-4 F3600",
+            "    G91",
+            "    G1 Z2 F1200",
+            "    G90",
+            f"    G0 X{park_x} Y{park_y} Z20 F6000",
+            "    M104 S0",
+            "    M140 S0",
+            "    M106 S0",
+            "    M84",
+            "",
+            "[bed_mesh]",
+            "mesh_min: 10,10",
+            f"mesh_max: {mesh_x:g},{mesh_y:g}",
+            "probe_count: 5,5",
+            "algorithm: bicubic",
+            "speed: 200",
+            "horizontal_move_z: 5",
+            "",
+            "[input_shaper]",
+            "# Tune with RESONANCE_TEST / MEASURE_AXES_NOISE after fitting an accelerometer:",
+            "# shaper_type: mzv",
+            "# shaper_freq_x: 0.0",
+            "# shaper_freq_y: 0.0",
+            "",
+            "# Tune pressure advance with PRESSURE_ADVANCE_CALIBRATE, then add",
+            "# pressure_advance to [extruder] in this file.",
+            "# [include mainsail.cfg]  # uncomment if using Mainsail",
+            "# [include fluidd.cfg]    # uncomment if using Fluidd",
+        ])
+    else:
+        out.extend([
+            "# Slicer-specific PRINT_START / PRINT_END macros are intentionally omitted.",
+            "# Add your own after the basic commissioning checks in VERIFY.md pass.",
+        ])
     return "\n".join(out).rstrip() + "\n"
 
 

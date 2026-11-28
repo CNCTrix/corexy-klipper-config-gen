@@ -36,12 +36,14 @@ between board variants. Research and provenance are in [`docs/RESEARCH.md`](docs
    build area independently of the bed. Add `--toolhead` and `--connection can|usb`
    if you are using a toolhead board.
 3. Generate a bundle with `--out <folder>`.
-4. Open the generated `printer.cfg` and fill in the placeholders listed at the top of
+4. Follow [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md) to install Klipper/your UI, flash
+   firmware for each MCU, identify serial/CAN devices and calibrate the machine.
+5. Open the generated `printer.cfg` and fill in the placeholders listed at the top of
    the file and in `manifest.json`.
-5. Open `FIRMWARE.md` and build/flash the correct firmware for the mainboard and,
+6. Open `FIRMWARE.md` and build/flash the correct firmware for the mainboard and,
    if fitted, the toolhead MCU.
-6. Work through `VERIFY.md` on the real printer before homing or heating anything.
-7. To add or change hardware, edit the JSON files in `data/` and regenerate — see
+7. Work through `VERIFY.md` on the real printer before homing or heating anything.
+8. To add or change hardware, edit the JSON files in `data/` and regenerate — see
    [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md).
 
 ## Quick start
@@ -157,6 +159,7 @@ out/                   generated bundles (git-ignored)
 | [`data/toolhead_components.json`](data/toolhead_components.json) | Extruders, hotends, motors, fans and RGB starting values with sources. |
 | [`docs/RESEARCH.md`](docs/RESEARCH.md) | Where every value came from: upstream config URLs, firmware matrix, compatibility risks. Read this before trusting a pin map. |
 | [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) | Field-by-field schema and step-by-step instructions for adding boards, printers and toolheads. |
+| [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md) | End-to-end host, firmware, CAN, calibration and first-print guide for a generated bundle. |
 | [`reference/`](reference/) | Downloaded upstream configs (Klipper, Voron Design, BTT, Mellow, LDO, FYSETC). Reference only — do not hand-edit. |
 | [`tests/`](tests/) | Unit tests that render every supported combination; run with `python -m unittest discover -s tests -v`. |
 | [`LICENSE`](LICENSE) | GPL-3.0 license text for this project. |
@@ -271,6 +274,71 @@ models, BOMs and licence terms. The curated source list is
 Component starting values and their sources are in
 [`data/toolhead_components.json`](data/toolhead_components.json). Verify all values
 against your specific parts and calibrate on the printer.
+
+## Full source and credit index
+
+Every external project, document or designer whose work feeds this generator is
+listed here. Where a project has its own licence, follow its link — this repository
+does not redistribute CAD/STL files or claim authorship of upstream work.
+
+### Firmware, host and documentation
+
+| Project | What was used | Link |
+| --- | --- | --- |
+| Klipper | Firmware reference, `config/` example and sample files, CANBUS/Config_Reference/Config_checks/calibration guides | [klipper3d.org](https://www.klipper3d.org/) · [Klipper3d/klipper config](https://github.com/Klipper3d/klipper/tree/master/config) · [CANBUS](https://www.klipper3d.org/CANBUS.html) · [Config checks](https://www.klipper3d.org/Config_checks.html) · [Installation](https://www.klipper3d.org/Installation.html) · [Rotation distance](https://www.klipper3d.org/Rotation_Distance.html) · [Resonance compensation](https://www.klipper3d.org/Resonance_Compensation.html) · [Pressure advance](https://www.klipper3d.org/Pressure_Advance.html) · [FAQ](https://www.klipper3d.org/FAQ.html) · [Multi-MCU homing](https://www.klipper3d.org/Multi_MCU_Homing.html) · [CAN troubleshooting](https://www.klipper3d.org/CANBUS_Troubleshooting.html) |
+| Katapult | Bootloader reference for toolhead/mainboard flashing | [Arksine/katapult](https://github.com/Arksine/katapult) |
+| Mainsail | Web UI include stub and host setup reference | [docs.mainsail.xyz](https://docs.mainsail.xyz/) |
+| Fluidd | Web UI include stub and host setup reference | [docs.fluidd.xyz](https://docs.fluidd.xyz/) |
+| Obico | Orbiter 2.0 configuration reference | [Obico Klipper config guide](https://www.obico.io/docs/user-guides/klipper-config/) |
+
+### Printer design templates (flying-gantry and moving-bed families)
+
+| Source | What was used | Link |
+| --- | --- | --- |
+| Voron Design | Printer configuration templates, geometry tables, revision data, firmware matrix | [GitHub org](https://github.com/VoronDesign) · [configuration docs](https://docs.vorondesign.com/build/software/configuration.html) · [flying-gantry templates](https://github.com/VoronDesign/Voron-2/tree/Voron2.4/firmware/klipper_configurations) · [moving-bed templates](https://github.com/VoronDesign/Voron-Trident/tree/main/Firmware) · [DownDraft](https://vorondesign.com/voron_downdraft) · [V0 / Afterburner / Stealthburner](https://github.com/VoronDesign/Voron-0) |
+| Voron community members | Boff's early dual-controller reference config and community-derived pin maps | (credited in `reference/` file headers) |
+
+### Toolhead electronics boards
+
+| Source | What was used | Link |
+| --- | --- | --- |
+| BIGTREETECH EBB repository | EBB36/42 CAN v1.0/v1.1/v1.2, SB2209, SB2240/2209, GEN2 and USB board configs | [bigtreetech/EBB](https://github.com/bigtreetech/EBB) |
+| Mellow FLY documentation | SB2040 V1/V2, PRO, PRO V3 and SHT36 V3/PRO/V2/LIS3DH pin maps and firmware notes | [Mellow docs](https://mellow.klipper.cn/en/docs) |
+| LDO Motors | Nitehawk-SB and Nitehawk-36 USB toolboard configs | [Nitehawk-SB](https://docs.ldomotors.com/en/Toolboard/nitehawk-sb) · [Nitehawk-36](https://docs.ldomotors.com/en/Toolboard/nitehawk-36) |
+| FYSETC | SB CAN Toolhead and SB Combo V2 configs | [FYSETC_SB_CAN_TOOLHEAD](https://github.com/FYSETC/FYSETC_SB_CAN_TOOLHEAD) · [SB_Combo_V2](https://github.com/FYSETC/SB_Combo_V2) |
+| Klipper sample configs | Hermit Crab CAN and generic EBB CAN mappings | [Klipper config directory](https://github.com/Klipper3d/klipper/tree/master/config) |
+
+### Mechanical toolhead designs and components
+
+The complete per-design table with designer, project link and licence is in
+[Toolhead design credits](#toolhead-design-credits) above. It covers every design
+from the curated [Awesome-Toolheads](https://github.com/SartorialGrunt0/Awesome-Toolheads)
+list plus the A5T community variant, and includes projects by DW-Tas /
+Armchair-Heavy-Industries, chirpy2605, PrintersForAnts, Voron Design, apdmachine,
+Gr33n5murf, Kizime123, RCI-Nicket, robwaldhauser, Shamoon78, sneakytreesnake,
+The-Duke-96, tristanmcpherson, WV-design, jakub874, lukeslaboratory, Hyperdrive
+Design, LDO/Fabreeko, E3D, Bondtech, and the Printables/MakerWorld designers.
+
+| Source | What was used | Link |
+| --- | --- | --- |
+| SartorialGrunt0 | Curated toolhead design list used as the basis for the 46-design database | [Awesome-Toolheads](https://github.com/SartorialGrunt0/Awesome-Toolheads) |
+| E3D | V6 and Revo hotend references | [V6](https://e3d-online.com/products/v6-hotend) · [Revo](https://e3d-online.com/products/revo-voron) |
+| Bondtech | LGX Lite and BMG extruder references | [LGX Lite](https://www.bondtech.se/product/lgx-lite/) · [BMG](https://www.bondtech.se/product/bmg-extruder/) |
+| PrintersForAnts | AntHead and Mini AfterSherpa extruder/hotend references | [AntHead](https://github.com/PrintersForAnts/AntHead) · [Mini-AfterSherpa](https://github.com/PrintersForAnts/Mini-AfterSherpa) |
+| EVA project | EVA modular toolhead reference | [EVA-3D](https://main.eva-3d.page) |
+| Fabreeko / LDO | Jabberwocky toolhead reference | [Fabreeko listing](https://www.fabreeko.com/collections/ldo/products/jabberwocky-toolhead-and-extruder-designed-for-filament-changers) |
+| Hyperdrive Design | Hypernova toolhead reference | [Hypernova](https://hyperdrivedesign.com/products/Hypernova/hypernova_bedsligers/) |
+
+### Prior generators and reference projects
+
+These projects informed the generator's design but are not copied into it.
+
+| Project | What was learned | Link |
+| --- | --- | --- |
+| Kanrog | Web-based config generator pattern: toggling commented sections, bed-size changes, multi-MCU | [Kanrog/klipper-config-generator](https://github.com/Kanrog/klipper-config-generator) |
+| EduFacturing | Draft-generator approach and its documented limitations | [Klipper Configurator](https://edufacturing.com/en/tools/klipper-configurator/) |
+| mjonuschat | Modular include-based configuration structure | [voron-modular-config](https://github.com/mjonuschat/voron-modular-config) |
+| 3DPrintRef | Combined BOM/configurator concept | [3dprintref.com](https://3dprintref.com/) |
 
 ## License
 

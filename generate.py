@@ -53,6 +53,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--fans", help="part cooling fan configuration id")
     parser.add_argument("--rgb", help="RGB/neopixel configuration id")
     parser.add_argument("--out", default="out", help="output directory (default: out)")
+    parser.add_argument("--no-starters", action="store_true", help="omit starter macros and calibration sections")
     parser.add_argument(
         "--matrix",
         action="store_true",
@@ -122,6 +123,7 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
             "toolhead": selection.toolhead["id"] if selection.toolhead else None,
             "toolhead_variant": selection.toolhead_variant["id"] if selection.toolhead_variant else None,
             "connection": selection.connection,
+            "starters": selection.starters,
             "toolhead_design": selection.design["id"] if selection.design else None,
             "components": {
                 "extruder": selection.extruder["id"] if selection.extruder else None,
@@ -167,6 +169,7 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         args.build_x,
         args.build_y,
         args.build_z,
+        not args.no_starters,
     )
 
 
