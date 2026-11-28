@@ -36,7 +36,7 @@ class ToolheadDesignTests(unittest.TestCase):
     def test_catalog_covers_curated_designs(self):
         designs = self.catalog.design_options()
         self.assertGreaterEqual(len(designs), 45)
-        for expected in ("a4t", "dragon_burner", "stealthburner", "xol", "afterburner"):
+        for expected in ("a4t", "a5t", "dragon_burner", "stealthburner", "xol", "afterburner"):
             self.assertIn(expected, designs)
         for kind in ("extruders", "hotends", "motors", "fans", "rgb"):
             self.assertTrue(self.catalog.component_options(kind))

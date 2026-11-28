@@ -180,6 +180,7 @@ models, BOMs and licence terms. The curated source list is
 | Design | Designer / project | Link | Licence |
 | --- | --- | --- | --- |
 | A4T | DW-Tas / Armchair Heavy Industries | [project](https://github.com/Armchair-Heavy-Industries/A4T) | CC BY-NC-SA 4.0 |
+| A5T (5015 variant) | Community remix (no single canonical upstream); Goliath A5T / MakerWorld remixes | [project](https://makerworld.com/en/models/2599437) | see project |
 | A4T v2 | DW-Tas | [project](https://github.com/DW-Tas/A4Tv2) | see project |
 | Afterburner | Voron Design | [project](https://github.com/VoronDesign/Voron-Afterburner) | GPL-3.0 |
 | Angry | Shamoon78 | [project](https://github.com/Shamoon78/Angry_Tool_Head) | see project |
