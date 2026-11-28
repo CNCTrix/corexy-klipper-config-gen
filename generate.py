@@ -43,6 +43,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--toolhead", help="toolhead board id (default: direct-wired toolhead)")
     parser.add_argument("--toolhead-variant", help="toolhead variant id, e.g. tmc2209 / tmc2240")
     parser.add_argument("--connection", choices=["can", "usb"], help="toolhead connection (default: first supported)")
+    parser.add_argument("--toolhead-design", help="mechanical toolhead design id (Stealthburner, A4T, Dragon Burner, ...)")
+    parser.add_argument("--extruder", help="extruder id (Clockwork 2, Sherpa Mini, ...)")
+    parser.add_argument("--hotend", help="hotend id (Dragon HF, E3D V6, ...)")
+    parser.add_argument("--motor", help="extruder motor id (NEMA 17 1.8/0.9, ...)")
+    parser.add_argument("--fans", help="part cooling fan configuration id")
+    parser.add_argument("--rgb", help="RGB/neopixel configuration id")
     parser.add_argument("--out", default="out", help="output directory (default: out)")
     parser.add_argument(
         "--matrix",
@@ -77,6 +83,12 @@ def show_catalog(catalog: Catalog) -> None:
             f"  {toolhead_id:30} {toolhead['manufacturer']:14} {toolhead['name']:26} "
             f"connections: {', '.join(toolhead['connections'])}{suffix}"
         )
+    print("\nToolhead designs:")
+    for design_id, design in catalog.designs.items():
+        print(f"  {design_id:22} {design['name']:22} by {design['designer']}")
+    print("\nComponents:")
+    for kind in ("extruders", "hotends", "motors", "fans", "rgb"):
+        print(f"  {kind:10}: {', '.join(catalog.component_options(kind))}")
 
 
 def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
@@ -100,6 +112,14 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
             "toolhead": selection.toolhead["id"] if selection.toolhead else None,
             "toolhead_variant": selection.toolhead_variant["id"] if selection.toolhead_variant else None,
             "connection": selection.connection,
+            "toolhead_design": selection.design["id"] if selection.design else None,
+            "components": {
+                "extruder": selection.extruder["id"] if selection.extruder else None,
+                "hotend": selection.hotend["id"] if selection.hotend else None,
+                "motor": selection.motor["id"] if selection.motor else None,
+                "fans": selection.fans["id"] if selection.fans else None,
+                "rgb": selection.rgb["id"] if selection.rgb else None,
+            },
         },
         "pin_data_confidence": selection.board["confidence"],
         "sources": selection.board["sources"],
@@ -128,6 +148,12 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         args.toolhead,
         args.toolhead_variant,
         args.connection,
+        args.toolhead_design,
+        args.extruder,
+        args.hotend,
+        args.motor,
+        args.fans,
+        args.rgb,
     )
 
 

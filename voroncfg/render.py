@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 from datetime import date
 
 from .model import Selection
@@ -82,7 +83,7 @@ def _prefix_pin(pin: str | None, mcu: str) -> str | None:
     return f"{lead}{mcu}:{rest}"
 
 
-def _toolhead_driver_section(driver: dict, pins: dict, mcu: str) -> str:
+def _toolhead_driver_section(driver: dict, pins: dict, mcu: str, run_current: str | None = None) -> str:
     driver_type = driver["type"]
     mode = driver["mode"]
     number = int(str(driver_type).replace("tmc", ""))
@@ -105,7 +106,7 @@ def _toolhead_driver_section(driver: dict, pins: dict, mcu: str) -> str:
 
     for key, value in driver.get("extra", {}).items():
         lines.append(f"{key}: {_prefix_pin(value, mcu)}" if key.endswith("_pin") else f"{key}: {value}")
-    lines.append(f"run_current: {driver['run_current']}")
+    lines.append(f"run_current: {run_current or driver['run_current']}")
     lines.append(f"sense_resistor: {driver['sense_resistor']}")
     return "\n".join(lines) + "\n"
 
@@ -150,6 +151,11 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     mcu = sel.toolhead_mcu
     th = sel.toolhead
     tp = sel.toolhead_pins
+    extruder_cfg = sel.extruder or {}
+    hotend_cfg = sel.hotend or {}
+    motor_cfg = sel.motor or {}
+    fans_cfg = sel.fans or {}
+    rgb_cfg = sel.rgb or {}
 
     warnings = []
     if sel.board["confidence"] != "verified":
@@ -182,6 +188,11 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
                 )
         if th.get("variants") and (not sel.toolhead_variant or sel.toolhead_variant["id"] == "default"):
             warnings.append("Toolhead driver variant must match the driver fitted to the board.")
+    if sel.design:
+        warnings.append(
+            "Mechanical toolhead component values are starting points; calibrate extruder "
+            "rotation_distance and verify hotend thermistor and temperature limits."
+        )
 
     out: list[str] = [
         "# ===========================================================================",
@@ -201,6 +212,20 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             f"({sel.toolhead_variant['label'] if sel.toolhead_variant else 'default'})",
             f"# Toolhead connection: {sel.connection.upper()} (MCU name: [{mcu}])",
             "# Toolhead sources: " + ", ".join(th["sources"]),
+        ])
+    if sel.design:
+        out.extend([
+            f"# Toolhead design: {sel.design['name']} by {sel.design['designer']}",
+            f"#   design link: {sel.design['url']} (license: {sel.design['license']})",
+            "#   components: "
+            + ", ".join(
+                f"{label}={value['name']}"
+                for label, value in (
+                    ("extruder", extruder_cfg), ("hotend", hotend_cfg),
+                    ("motor", motor_cfg), ("fans", fans_cfg), ("rgb", rgb_cfg),
+                )
+                if value
+            ),
         ])
     out.extend([
         "#",
@@ -266,29 +291,39 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
                 f"dir_pin: {e_pins['dir_pin']}",
                 f"enable_pin: {e_pins['enable_pin']}",
                 f"microsteps: {defaults['microsteps']}",
-                f"rotation_distance: {defaults['extruder_rotation_distance']}",
-                f"gear_ratio: {defaults['extruder_gear_ratio']}",
-                f"full_steps_per_rotation: {defaults['full_steps_per_rotation']}",
-                "nozzle_diameter: 0.400",
+                f"rotation_distance: {extruder_cfg.get('rotation_distance', defaults['extruder_rotation_distance'])}",
+                f"gear_ratio: {extruder_cfg.get('gear_ratio', defaults['extruder_gear_ratio'])}",
+                "full_steps_per_rotation: "
+                f"{motor_cfg.get('full_steps_per_rotation', extruder_cfg.get('full_steps_per_rotation', defaults['full_steps_per_rotation']))}",
+                f"nozzle_diameter: {hotend_cfg.get('nozzle_diameter', '0.400')}",
                 "filament_diameter: 1.750",
                 "min_extrude_temp: 170",
                 f"heater_pin: {e_pins['heater_pin']}",
-                f"sensor_type: {THERMISTOR_PLACEHOLDER}",
+                f"sensor_type: {hotend_cfg.get('thermistor', THERMISTOR_PLACEHOLDER)}",
                 f"sensor_pin: {e_pins['sensor_pin']}",
                 "min_temp: 10",
-                "max_temp: 270",
+                f"max_temp: {hotend_cfg.get('max_temp', '270')}",
                 "control: pid",
                 "",
             ])
         else:
             out.append(_stepper_section(name, pins[name], defaults, geometry, sel.printer["leveling"]))
 
+    effective_driver = deepcopy(driver)
+    if motor_cfg.get("run_current"):
+        effective_driver.setdefault("run_current", {})["e"] = motor_cfg["run_current"]
     for name in stepper_names:
         if name == "e" and th:
             continue
-        out.append(_driver_section(name, pins["e" if name == "e" else name], driver))
+        out.append(
+            _driver_section(name, pins["e" if name == "e" else name], effective_driver)
+        )
     if th:
-        out.append(_toolhead_driver_section(sel.toolhead_driver, tp["extruder"], mcu))
+        out.append(
+            _toolhead_driver_section(
+                sel.toolhead_driver, tp["extruder"], mcu, motor_cfg.get("run_current")
+            )
+        )
 
     out.extend([
         "[heater_bed]",
@@ -325,6 +360,13 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     )
     if fan_pin:
         out.extend(["[fan]", f"pin: {fan_pin}", "kick_start_time: 0.5", ""])
+        if fans_cfg.get("count", 1) >= 2:
+            out.extend([
+                f"# Second part-cooling fan ({fans_cfg.get('name', 'extra fan')}) is configured in your slicer.",
+                "# Wire it to a free output and add a [fan_generic part_fan_2] section with its pin.",
+                "# Do not reuse the hotend fan pin.",
+                "",
+            ])
     if hotend_fan_pin:
         out.extend([
             "[heater_fan hotend_fan]",
@@ -344,17 +386,23 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             "",
         ])
     neopixel = _prefix_pin(tp.get("neopixel_pin"), mcu) if th else None
-    if neopixel:
+    if neopixel and rgb_cfg.get("chain_count"):
         out.extend([
             "[neopixel sb_leds]",
             f"pin: {neopixel}",
-            "chain_count: 3",
-            "color_order: GRBW",
+            f"chain_count: {rgb_cfg['chain_count']}",
+            f"color_order: {rgb_cfg.get('color_order') or 'GRB'}",
             "initial_RED: 0.4",
             "initial_GREEN: 0.8",
             "initial_BLUE: 1.0",
             "",
         ])
+    elif sel.design and rgb_cfg.get("chain_count"):
+        out.append(
+            f"# RGB: {rgb_cfg['name']} ({rgb_cfg['chain_count']} LEDs, "
+            f"{rgb_cfg.get('color_order') or 'GRB'}) is selected, but this toolhead board "
+            "has no neopixel pin in its pin map. Add [neopixel sb_leds] manually."
+        )
     if th and tp.get("adxl"):
         adxl = tp["adxl"]
         out.append(f"[{adxl['chip']}]")
@@ -504,6 +552,36 @@ def render_firmware_md(selection: Selection) -> str:
                 "`/dev/serial/by-id/` entry into the generated `[mcu toolhead]` section.",
                 f"Toolhead USB pins: {tfw.get('usb_pins')}.",
             ]
+    if sel.design:
+        lines += [
+            "",
+            f"## Mechanical toolhead: {sel.design['name']}",
+            "",
+            f"- Designer: {sel.design['designer']}",
+            f"- Project: {sel.design['url']}",
+            f"- License: {sel.design['license']}",
+            f"- Suitable for: {sel.design['printers']}",
+            f"- Typical cooling: {sel.design['typical_fans']}",
+            f"- Curated list: {sel.design['source_list']}",
+            f"- Notes: {sel.design['notes']}",
+            "",
+            "### Selected components (starting values)",
+            "",
+            "| Component | Selection | Source |",
+            "| --- | --- | --- |",
+        ]
+        for label, item in (
+            ("Extruder", sel.extruder),
+            ("Hotend", sel.hotend),
+            ("Motor", sel.motor),
+            ("Fans", sel.fans),
+            ("RGB", sel.rgb),
+        ):
+            if item:
+                lines.append(
+                    f"| {label} | {item['name']} | {item.get('source') or 'see project'} |"
+                )
+        lines.append("")
     lines += [
         "",
         "## Flashing",
@@ -550,6 +628,14 @@ def render_verify_md(selection: Selection) -> str:
         ]
         if sel.connection == "can":
             lines.append("- [ ] `can0` is up, two 120-ohm terminators are present, and toolhead UUID is stable")
+    if sel.design:
+        lines += [
+            f"- [ ] Toolhead design matches the selected printer: {sel.design['name']} ({sel.design['printers']})",
+            "- [ ] Extruder `rotation_distance` and `gear_ratio` calibrated for the fitted extruder",
+            "- [ ] Hotend thermistor type and max temperature match the fitted hotend",
+            "- [ ] Part-cooling fan count matches the design; second fan configured if needed",
+            "- [ ] RGB chain count and colour order match the installed LEDs",
+        ]
     lines += [
         "",
         "## Specific warnings for this build",

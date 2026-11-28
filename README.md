@@ -56,6 +56,12 @@ python generate.py --printer voron24 --revision r2_d --bed 300 `
 python generate.py --printer voron24 --bed 300 --board octopus_v1_1 `
   --toolhead btt_ebb36_42_can_v1_2 --connection can --out out/my-can-toolhead
 
+# Generate a bundle with a mechanical toolhead design and components
+python generate.py --printer voron24 --bed 300 --board octopus_v1_1 `
+  --toolhead btt_ebb36_42_can_v1_2 --connection can `
+  --toolhead-design stealthburner --extruder clockwork2 --hotend dragon_hf `
+  --motor nema17_1_8 --fans dual_5015 --rgb sb_3 --out out/my-stealthburner
+
 # Generate a bundle with a USB toolhead
 python generate.py --printer trident --bed 300 --board manta_m8p_v1_1 `
   --toolhead ldo_nitehawk_sb --connection usb --out out/my-usb-toolhead
@@ -139,7 +145,9 @@ out/                   generated bundles (git-ignored)
 | --- | --- |
 | [`data/boards.json`](data/boards.json) | Mainboard pin maps, driver settings, firmware options, variants and CAN capability. Edit this to add a mainboard. |
 | [`data/printers.json`](data/printers.json) | Printer families, revisions and the 250/300/350 mm geometry tables (QGL or Z-tilt). Edit this to add a printer or size. |
-| [`data/toolheads.json`](data/toolheads.json) | Toolhead pin maps, TMC driver variants, firmware notes and CAN/USB modes. Edit this to add a toolhead board. |
+| [`data/toolheads.json`](data/toolheads.json) | Toolhead electronics pin maps, TMC driver variants, firmware notes and CAN/USB modes. Edit this to add a toolhead board. |
+| [`data/toolhead_designs.json`](data/toolhead_designs.json) | Mechanical toolhead designs with designer links, licences and typical BOM notes. |
+| [`data/toolhead_components.json`](data/toolhead_components.json) | Extruders, hotends, motors, fans and RGB starting values with sources. |
 | [`docs/RESEARCH.md`](docs/RESEARCH.md) | Where every value came from: upstream config URLs, firmware matrix, compatibility risks. Read this before trusting a pin map. |
 | [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) | Field-by-field schema and step-by-step instructions for adding boards, printers and toolheads. |
 | [`reference/`](reference/) | Downloaded upstream configs (Klipper, VoronDesign, BTT, Mellow, LDO, FYSETC). Reference only — do not hand-edit. |
@@ -161,6 +169,65 @@ See [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) before adding a board or printer.
   depends on the installed hardware.
 - Structural validation catches malformed/duplicate sections, missing values
   and bed-size mismatches. It cannot replace on-printer checks.
+
+## Toolhead design credits
+
+The mechanical toolhead designs below are credited to their designers and projects.
+This repository does not redistribute their CAD or STL files — follow each link for
+models, BOMs and licence terms. The curated source list is
+[Awesome-Toolheads](https://github.com/SartorialGrunt0/Awesome-Toolheads).
+
+| Design | Designer / project | Link | Licence |
+| --- | --- | --- | --- |
+| A4T | DW-Tas / Armchair Heavy Industries | [project](https://github.com/Armchair-Heavy-Industries/A4T) | CC BY-NC-SA 4.0 |
+| A4T v2 | DW-Tas | [project](https://github.com/DW-Tas/A4Tv2) | see project |
+| Afterburner | Voron Design | [project](https://github.com/VoronDesign/Voron-Afterburner) | GPL-3.0 |
+| Angry | Shamoon78 | [project](https://github.com/Shamoon78/Angry_Tool_Head) | see project |
+| AntHead | PrintersForAnts | [project](https://github.com/PrintersForAnts/AntHead) | see project |
+| Archetype | Armchair Heavy Industries | [project](https://github.com/Armchair-Heavy-Industries/Archetype) | see project |
+| Banantis | jakub874 | [project](https://github.com/jakub874/Banantis) | see project |
+| Burninator | The-Duke-96 | [project](https://github.com/The-Duke-96/Burninator) | see project |
+| Calamity | lukeslaboratory | [project](https://github.com/lukeslaboratory/Calamity-Toolhead) | see project |
+| Crown Cooler | sneakytreesnake | [project](https://github.com/sneakytreesnake/CrownCooler) | see project |
+| DK's Monolith | Kizime123 | [project](https://github.com/Kizime123/DKs-Monolith-Toolhead) | see project |
+| DownDraft | Voron Design | [project](https://vorondesign.com/voron_downdraft) | see project |
+| Dragon Brick | robwaldhauser | [project](https://github.com/robwaldhauser/Dragon-Brick) | see project |
+| Dragon Burner v8 | chirpy2605 (community; credits MapleLeafMakers) | [project](https://github.com/chirpy2605/voron/tree/main/V0/Dragon_Burner) | see project |
+| EVA | EVA-3D project | [project](https://main.eva-3d.page) | see project |
+| Fibre Steam | tristanmcpherson | [project](https://github.com/tristanmcpherson/fibresteam_wiki/tree/main) | see project |
+| Fibre Stream | community remix (Printables) | [project](https://www.printables.com/model/1219174-fiberstream-toolhead) | see project |
+| Gustav | RCI-Nicket | [project](https://github.com/RCI-Nicket/Gustav-Railway-Toolhead) | see project |
+| Hypernova | Hyperdrive Design | [project](https://hyperdrivedesign.com/products/Hypernova/hypernova_bedsligers/) | commercial |
+| Jabberwocky | LDO / Fabreeko listing | [project](https://www.fabreeko.com/collections/ldo/products/jabberwocky-toolhead-and-extruder-designed-for-filament-changers) | commercial |
+| Mailbox | chirpy2605 | [project](https://github.com/chirpy2605/voron/blob/main/V0/Mailbox) | see project |
+| Mantis | Armchair Heavy Industries | [project](https://github.com/Armchair-Heavy-Industries/Mantis-Xol) | see project |
+| Micro Saul2 | community (Printables) | [project](https://www.printables.com/model/524765-micro-saul2) | see project |
+| Mini Afterburner | Voron Design | [project](https://github.com/VoronDesign/Voron-0/tree/Voron0.1) | GPL-3.0 |
+| Mini Aftersherpa | PrintersForAnts | [project](https://github.com/PrintersForAnts/Mini-AfterSherpa) | see project |
+| Mini Stealthburner | Voron Design | [project](https://github.com/VoronDesign/Voron-0/tree/Voron0.2r1) | GPL-3.0 |
+| Mini Stealthdort | community (Printables) | [project](https://www.printables.com/model/252586-mini-stealthdort) | see project |
+| Omniburner | community (Printables) | [project](https://www.printables.com/model/854317-omniburner-universial-mini-stealthburner-for-most) | see project |
+| Rapid Burner | chirpy2605 | [project](https://github.com/chirpy2605/voron/tree/main/V0/Rapid_Burner) | see project |
+| Rainbow Dragon | chirpy2605 | [project](https://github.com/chirpy2605/voron/tree/main/V0/Rainbow_Dragon) | see project |
+| Reaper | APDMachine | [project](https://github.com/APDMachine/Reaper) | see project |
+| Rx | community (MakerWorld) | [project](https://makerworld.com/en/models/2816460-rx-toolhead-v5-using-bambu-h2s-a1-gear-hotend) | see project |
+| Spartacus | community (Printables) | [project](https://www.printables.com/model/745412-spartacus-the-toolhead) | see project |
+| Stealthburner | Voron Design | [project](https://github.com/VoronDesign/Voron-Stealthburner) | GPL-3.0 |
+| StovePipe | chirpy2605 | [project](https://github.com/chirpy2605/voron/blob/main/V0/StovePipe) | see project |
+| Stormbreaker | Gr33n5murf | [project](https://github.com/Gr33n5murf/Stormbreaker-Toolhead) | see project |
+| Takeoff | Kizime123 | [project](https://github.com/Kizime123/Takeoff-Toolhead) | see project |
+| The Yokai | community (Printables) | [project](https://www.printables.com/model/1462701-yokai-v35-toolhead) | see project |
+| Trinity | WV-design | [project](https://github.com/WV-design/Trinity-toolhead/) | see project |
+| UAP | community (Printables) | [project](https://www.printables.com/model/1353685-uap-v6) | see project |
+| V4 | community (Printables) | [project](https://www.printables.com/model/1133951-v4-toolhead-ideal-for-mmu-for-sv08-and-any-voron-g) | see project |
+| V5 | community (MakerWorld) | [project](https://www.printables.com/model/1285962-v5-toolhead-orbiter-v225-bambulab-edition-for-sv08) | see project |
+| Xenomorph | community (Printables) | [project](https://www.printables.com/model/1002270-xenomorph-toolhead-for-sovol-sv08) | see project |
+| Xol | DW-Tas / Armchair Heavy Industries | [project](https://github.com/Armchair-Heavy-Industries/Xol-Toolhead) | see project |
+| Yavoth | chirpy2605 | [project](https://github.com/chirpy2605/voron/blob/main/V0/Yavoth) | see project |
+
+Component starting values and their sources are in
+[`data/toolhead_components.json`](data/toolhead_components.json). Verify all values
+against your specific parts and calibrate on the printer.
 
 ## License
 

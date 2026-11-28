@@ -157,7 +157,22 @@ Mainboard CAN capability is recorded per board in `data/boards.json`. Spider is 
 as having no native CAN; Kraken, M8P v1.0 and M8P v2.0 are marked unknown because the
 downloaded templates do not state it.
 
-## 7. Risks / constraints carried into the design
+## 7. Mechanical toolhead designs
+
+Mechanical toolhead designs are tracked separately from toolhead electronics.
+The curated [Awesome-Toolheads](https://github.com/SartorialGrunt0/Awesome-Toolheads)
+list provides designer links for ~45 community designs. The generator stores its
+own metadata (name, designer, URL, licence, compatible printers and typical BOM)
+in `data/toolhead_designs.json`, and credits every designer in the README.
+
+Component starting values (extruder gear ratios and rotation distances, hotend
+temperature limits and thermistors, motor step angles, fan counts and RGB chain
+counts) are sourced from the linked design/vendor documents where available and
+stored in `data/toolhead_components.json`. They are explicitly marked as tuning
+starting points — the generator does not claim they are authoritative for every
+build.
+
+## 8. Risks / constraints carried into the design
 
 - Wrong pin mapping or inverted homing direction can destroy a printer. Board
   pin data must carry a `source` field and an `confidence` flag.

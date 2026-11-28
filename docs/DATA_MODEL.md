@@ -72,6 +72,28 @@ Klipper's `!`, `^` and `~` modifiers preserved) and emits `[mcu toolhead]` using
 mainboard probe pin; a toolhead fan pin replaces the mainboard fan pin. Endstop
 pins are emitted as commented alternatives.
 
+## `data/toolhead_designs.json` and `data/toolhead_components.json`
+
+`toolhead_designs.json` holds **mechanical** toolhead designs (Stealthburner, A4T,
+Dragon Burner, Xol, etc.) with designer name, project URL, licence, compatible
+printers, typical cooling/RGB notes and suggested component ids. It is derived from
+the curated [Awesome-Toolheads](https://github.com/SartorialGrunt0/Awesome-Toolheads)
+list. This is mechanical metadata only — it does not contain electronics pin maps.
+
+`toolhead_components.json` holds the selectable components:
+
+```
+extruders[]  id, name, gear_ratio, rotation_distance, full_steps_per_rotation, run_current, source
+hotends[]    id, name, max_temp, thermistor, nozzle_diameter, source
+motors[]     id, name, full_steps_per_rotation, run_current, source
+fans[]       id, name, count, source
+rgb[]        id, name, chain_count, color_order, source
+```
+
+Select with `--toolhead-design`, `--extruder`, `--hotend`, `--motor`, `--fans` and
+`--rgb`. Values are editable starting points; the generator warns that they must
+be calibrated and verified on the printer.
+
 ## Adding a board
 
 1. Obtain the official Voron template (or Klipper generic file if no Voron
