@@ -33,6 +33,18 @@ Both families support:
 
 ## Using it from a phone vs a computer
 
+| Task | Phone | Computer |
+| --- | --- | --- |
+| Read the README and docs | Yes | Yes |
+| Generate a bundle with the Actions form | Yes | Yes |
+| Download the bundle artifact | Yes | Yes |
+| Run the Python CLI directly | Only through Codespaces | Yes |
+| Edit `data/*.json` to add hardware | No | Yes |
+| Run tests / `--matrix` | No | Yes |
+| Copy `printer.cfg` to the Klipper host | No | Yes |
+| Flash firmware and find serial/CAN IDs | No | Yes |
+| Calibrate and verify on the printer | No | Yes |
+
 ### What you can do on a mobile device
 
 - Open the repository in the GitHub iOS/Android app or a mobile browser and read
@@ -57,18 +69,40 @@ Both families support:
   all need a terminal on the printer host. An SSH app on a tablet can do some of
   this, but it is awkward.
 
-### What still needs an actual computer
+### Using a PC (the normal full workflow)
 
-1. Unzip the artifact and copy `printer.cfg` into `~/printer_data/config/`.
-2. Build and flash Klipper/Katapult firmware for each MCU using `FIRMWARE.md`.
-3. Fill the remaining placeholders (serial/CAN IDs, thermistors, Z-endstop XY).
-4. Run `FIRMWARE_RESTART`, `STATUS` and the checks in `VERIFY.md`.
-5. Calibrate probe offset, PID, rotation distances, bed mesh, input shaper and
+A computer does everything a phone can, plus the generation and installation
+steps a phone cannot manage comfortably:
+
+1. Open a terminal in the project folder (clone the repo first if needed).
+2. List every option: `python generate.py --list`.
+3. Generate locally with the full CLI, for example:
+
+   ```powershell
+   python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
+     --toolhead btt_ebb36_42_can_v1_2 --connection can `
+     --toolhead-design stealthburner --probe inductive `
+     --xy-homing endstop --z-homing probe --out out/my-printer
+   ```
+
+4. Review the generated `printer.cfg`, `FIRMWARE.md`, `VERIFY.md` and `manifest.json`.
+5. Copy `printer.cfg` into `~/printer_data/config/` on the Klipper host.
+6. Build and flash Klipper/Katapult firmware for each MCU using `FIRMWARE.md`.
+7. Fill the remaining placeholders (serial/CAN IDs, thermistors, Z-endstop XY).
+8. Run `FIRMWARE_RESTART`, `STATUS` and the checks in `VERIFY.md`.
+9. Calibrate probe offset, PID, rotation distances, bed mesh, input shaper and
    pressure advance, then configure your slicer.
+10. Optional on a PC: edit `data/*.json` to add hardware, run
+    `python -m unittest discover -s tests -v`, or generate the full 288-bundle
+    matrix with `python generate.py --matrix`.
+
+You can also trigger the Actions form from a PC, but the local CLI is faster and
+gives access to every option at once.
 
 **In short:** generation is mobile-capable through the GitHub Actions form;
-installation and commissioning are computer work. See
-[Run it from GitHub](#run-it-from-github-no-local-python-needed) for the exact steps.
+editing the generator, running its tests, installing the files and commissioning
+the printer are computer work. See
+[Run it from GitHub](#run-it-from-github-no-local-python-needed) for the phone path.
 
 ## Why a generator
 
