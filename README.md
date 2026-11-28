@@ -12,6 +12,8 @@ Both families currently support:
 - **Bed sizes:** 250, 300, 350 mm
 - **Mainboards:** BTT Octopus V1.1, Octopus Pro V1.0/V1.1, LDO Leviathan v1.2,
   BTT Manta M8P v1.0/v1.1/v2.0, BTT Kraken, Fysetc Spider
+- **Toolhead boards:** 20 variants from BTT, Mellow, LDO and FYSETC, each selectable
+  in CAN or USB mode where the board supports both. See [`data/toolheads.json`](data/toolheads.json).
 
 > **Safety:** output is a *draft*, not a finished configuration. MCU serials,
 > thermistor types, the Z-endstop XY position, probe offset and calibration
@@ -35,7 +37,15 @@ python generate.py --list
 python generate.py --printer voron24 --revision r2_d --bed 300 `
   --board octopus_v1_1 --out out/my-voron
 
-# Generate every valid combination
+# Generate a bundle with a CAN toolhead
+python generate.py --printer voron24 --bed 300 --board octopus_v1_1 `
+  --toolhead btt_ebb36_42_can_v1_2 --connection can --out out/my-can-toolhead
+
+# Generate a bundle with a USB toolhead
+python generate.py --printer trident --bed 300 --board manta_m8p_v1_1 `
+  --toolhead ldo_nitehawk_sb --connection usb --out out/my-usb-toolhead
+
+# Generate every mainboard/geometry combination (direct-wired toolhead)
 python generate.py --matrix --out out/matrix
 
 # Run the test suite
@@ -69,6 +79,20 @@ or `PRINT_END`. Add those after the basic checks pass.
 | Kraken | H723Z6 / 128 KiB / 25 MHz | verified (no Klipper generic file) |
 | Spider 1.0/1.1, 2.2 | F446 / 32 KiB / 12 MHz | verified |
 
+### Toolheads
+
+Every board below is selectable with `--toolhead` and, where supported, `--connection can|usb`.
+
+- **BTT:** EBB36/42 CAN v1.0, v1.1, v1.2; EBB SB2209 CAN (RP2040); EBB SB2240/2209 CAN (TMC2209 or TMC2240); EBB36 GEN2; EBB42 GEN2; EBB SB2209 USB; Hermit Crab CAN
+- **Mellow:** FLY SB2040 V1/V2, SB2040 PRO, SB2040 PRO V3, SHT36 V3, SHT36 PRO, SHT36 V2, SHT36 LIS3DH
+- **LDO:** Nitehawk-SB, Nitehawk-36 (USB)
+- **FYSETC:** SB CAN Toolhead, SB Combo V2
+
+The generator emits a second `[mcu toolhead]` section with either `canbus_uuid` or a USB
+serial placeholder, moves the extruder, fans, probe and accelerometer onto that MCU, and
+adds firmware/CAN setup notes. CAN compatibility warnings are generated when the selected
+mainboard has no native CAN or its CAN support is undocumented.
+
 ## Layout
 
 ```
@@ -78,11 +102,13 @@ voroncfg/
   render.py            config / notes rendering
   validate.py          structural validation of generated configs
 data/
-  boards.json          pin maps, driver settings, firmware options, variants
+  boards.json          mainboard pin maps, firmware options, CAN capability, variants
   printers.json        geometry tables and revision metadata
+  toolheads.json       toolhead pin maps, driver options and connection modes
 reference/             downloaded upstream configs (do not hand-edit)
   _extract.py          development helper to parse reference configs
   parsed/              JSON extracts of the reference configs
+  toolhead/            toolhead board sample configs and summary helper
 docs/
   RESEARCH.md          upstream sources, firmware matrix, findings and risks
 tests/
@@ -94,9 +120,11 @@ See [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) before adding a board or printer.
 
 ## Known limitations
 
-- Only a direct-wired inductive probe is generated. BLTouch, Beacon,
-  Cartographer, Klicky, EBB36/42 and other CAN toolhead boards are not yet
-  supported; emitting guessed pins for those would be unsafe.
+- The probe section supports a direct-wired inductive probe or a probe pin on a
+  toolhead board. BLTouch, Beacon, Cartographer, Klicky and other probe types are
+  not yet emitted; guessed pins for those would be unsafe.
+- Toolhead endstop pins are emitted as commented alternatives because choosing
+  them changes homing behaviour.
 - Revision differences are recorded as metadata plus an override hook. No
   electrical differences are asserted without a source.
 - Thermistor types remain explicit placeholders because the correct value

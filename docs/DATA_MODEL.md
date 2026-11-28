@@ -48,6 +48,30 @@ boards[]
 
 `z0` renders as `[stepper_z]`; `e` renders as `[extruder]`.
 
+## `data/toolheads.json`
+
+```
+toolheads[]
+  id, manufacturer, name, confidence, sources[], notes[]
+  connections[]               ["can", "usb"] - subset selectable with --connection
+  variants[]                  optional driver overrides, e.g. tmc2209 / tmc2240
+  firmware
+    mcu, bootloader, clock, can_pins, usb_pins, can_speed
+  driver
+    type (tmc2209 | tmc2240 | tmc5160), mode (uart | spi_bus | spi_software)
+    driver_pin, spi_bus | spi{miso,mosi,sclk}, sense_resistor, run_current, extra
+  pins
+    extruder                  {step_pin, dir_pin, enable_pin, driver_pin, heater_pin, sensor_pin}
+    fan_pin, hotend_fan_pin, neopixel_pin, probe_pin, endstop_x, endstop_y
+    adxl                      {chip, cs_pin, spi_bus | spi{miso,mosi,sclk}}
+```
+
+Pins are stored **without** an MCU prefix. The renderer adds `toolhead:` (with
+Klipper's `!`, `^` and `~` modifiers preserved) and emits `[mcu toolhead]` using
+`canbus_uuid` for CAN or `serial` for USB. A toolhead probe pin replaces the
+mainboard probe pin; a toolhead fan pin replaces the mainboard fan pin. Endstop
+pins are emitted as commented alternatives.
+
 ## Adding a board
 
 1. Obtain the official Voron template (or Klipper generic file if no Voron

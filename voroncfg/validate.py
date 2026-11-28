@@ -78,6 +78,8 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
     missing = REQUIRED_SECTIONS - set(sections)
     # Multi-line values such as gantry_corners are captured as ("gantry_corners", "")
     if selection is not None:
+        if selection.toolhead and f"mcu {selection.toolhead_mcu}" not in sections:
+            missing.add(f"mcu {selection.toolhead_mcu}")
         leveling_section = (
             "quad_gantry_level"
             if selection.printer["leveling"] == "quad_gantry_level"
@@ -124,6 +126,22 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
             )
         if selection.printer["id"] == "trident" and selection.bed == "350":
             report.warnings.append("350mm Trident is an unusual build size")
+        if selection.toolhead:
+            if selection.toolhead["confidence"] != "verified":
+                report.warnings.append(
+                    f"toolhead pin data for {selection.toolhead['name']} is "
+                    f"{selection.toolhead['confidence']}"
+                )
+            if selection.connection == "can":
+                if selection.board["can"]["native"] is False:
+                    report.warnings.append(
+                        f"{selection.board['name']} has no native CAN bus; "
+                        "a USB-to-CAN adapter is required"
+                    )
+                elif selection.board["can"]["native"] == "unknown":
+                    report.warnings.append(
+                        f"CAN support on {selection.board['name']} is undocumented; verify the board"
+                    )
         if selection.firmware["id"].startswith("h723_8k"):
             report.warnings.append(
                 "M8P V2.0 clock source is not documented in the Voron template; confirm against the board"
