@@ -275,6 +275,17 @@ jobs:
       - name: Run tests
         run: python -m unittest discover -s tests -q
 
+      - name: Validate printer/revision pair
+        env:
+          PRINTER: ${{ inputs.printer }}
+          REVISION: ${{ inputs.revision }}
+        run: |
+          case "$PRINTER:$REVISION" in
+            flying_gantry:r2_a|flying_gantry:r2_b|flying_gantry:r2_c|flying_gantry:r2_d|flying_gantry:r2_d_plus) ;;
+            moving_bed:original|moving_bed:r1|moving_bed:r2) ;;
+            *) echo "::error::Revision '$REVISION' is not valid for printer family '$PRINTER'. Use the guided form or Advanced workflow."; exit 1 ;;
+          esac
+
       - name: Generate bundle
         env:
           PRINTER: ${{ inputs.printer }}
