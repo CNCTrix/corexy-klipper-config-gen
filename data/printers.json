@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "description": "Voron printer geometry and leveling tables from official VoronDesign templates. See docs/RESEARCH.md for provenance.",
+  "description": "CoreXY printer geometry and leveling tables derived from the official Voron Design templates. See docs/RESEARCH.md for provenance.",
   "printers": [
     {
-      "id": "voron24",
-      "name": "Voron 2.4",
+      "id": "flying_gantry",
+      "name": "flying-gantry CoreXY",
       "kinematics": "corexy",
       "leveling": "quad_gantry_level",
       "z_motors": 4,
@@ -69,8 +69,8 @@
       }
     },
     {
-      "id": "trident",
-      "name": "Voron Trident",
+      "id": "moving_bed",
+      "name": "moving-bed CoreXY",
       "kinematics": "corexy",
       "leveling": "z_tilt",
       "z_motors": 3,

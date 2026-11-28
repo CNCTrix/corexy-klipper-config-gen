@@ -3,7 +3,7 @@
 
 Examples:
     python generate.py --list
-    python generate.py --printer voron24 --revision r2_d --bed 300 \
+    python generate.py --printer flying_gantry --revision r2_d --bed 300 \
         --board octopus_v1_1 --out out/my-printer
     python generate.py --matrix --out out/matrix
 """
@@ -16,14 +16,14 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from voroncfg import __version__
-from voroncfg.model import Catalog, ConfigError
-from voroncfg.render import (
+from corexycfg import __version__
+from corexycfg.model import Catalog, ConfigError
+from corexycfg.render import (
     render_firmware_md,
     render_printer_cfg,
     render_verify_md,
 )
-from voroncfg.validate import validate_config
+from corexycfg.validate import validate_config
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -32,7 +32,7 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
     )
-    parser.add_argument("--version", action="version", version=f"voron-config-gen {__version__}")
+    parser.add_argument("--version", action="version", version=f"corexy-config-gen {__version__}")
     parser.add_argument("--list", action="store_true", help="list available printers, boards and options")
     parser.add_argument("--printer", help="printer id (see --list)")
     parser.add_argument("--revision", help="revision id (default: first for the printer)")

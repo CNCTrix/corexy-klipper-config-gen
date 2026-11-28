@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "Mainboard pin maps derived from VoronDesign templates and Klipper generic configs. See docs/RESEARCH.md for provenance.",
+  "description": "Mainboard pin maps derived from Voron Design templates and Klipper generic configs. See docs/RESEARCH.md for provenance.",
   "boards": [
     {
       "id": "octopus_v1_1",
@@ -8,8 +8,8 @@
       "confidence": "verified",
       "sources": [
         "reference/klipper-octopus-v1.1.cfg",
-        "reference/voron2-octopus.cfg",
-        "reference/trident-octopus.cfg"
+        "reference/corexy2-octopus.cfg",
+        "reference/moving_bed-octopus.cfg"
       ],
       "firmware_options": [
         {
@@ -126,7 +126,7 @@
       "confidence": "verified",
       "sources": [
         "reference/klipper-octopus-pro-v1.0.cfg",
-        "reference/voron2-octopus.cfg"
+        "reference/corexy2-octopus.cfg"
       ],
       "firmware_options": [
         {
@@ -250,8 +250,8 @@
       "confidence": "verified",
       "sources": [
         "reference/klipper-octopus-pro-v1.1.cfg",
-        "reference/voron2-octopus.cfg",
-        "reference/trident-octopus.cfg"
+        "reference/corexy2-octopus.cfg",
+        "reference/moving_bed-octopus.cfg"
       ],
       "firmware_options": [
         {
@@ -469,7 +469,7 @@
         }
       ],
       "notes": [
-        "NO official Voron template exists for this board. Pin data is derived from the Klipper generic cartesian config and is UNVERIFIED on a Voron.",
+        "NO official Voron Design template exists for this board. Pin data is derived from the Klipper generic cartesian config and is UNVERIFIED on a Voron-style CoreXY.",
         "The generic config leaves Z1-Z3 commented out; those entries here are taken from its commented examples and need hardware verification.",
         "The generic config declares [tmc2209 stepper_z] twice (the second is actually the extruder); this generator emits [tmc2209 extruder] instead.",
         "Verify every motor direction and endstop before powering axes."
@@ -485,8 +485,8 @@
       "confidence": "verified",
       "sources": [
         "reference/klipper-m8p-v1.0.cfg",
-        "reference/voron2-m8p-v1.0.cfg",
-        "reference/trident-m8p-v2.0.cfg"
+        "reference/corexy2-m8p-v1.0.cfg",
+        "reference/moving_bed-m8p-v2.0.cfg"
       ],
       "host": "CB1 / CM4 module runs Klipper host; STM32 is the secondary MCU",
       "firmware_options": [
@@ -595,7 +595,7 @@
       "confidence": "verified",
       "sources": [
         "reference/klipper-m8p-v1.1.cfg",
-        "reference/voron2-m8p-v1.1.cfg"
+        "reference/corexy2-m8p-v1.1.cfg"
       ],
       "host": "CB1 / CM4 module runs Klipper host; STM32 is the secondary MCU",
       "firmware_options": [
@@ -691,7 +691,7 @@
         }
       ],
       "notes": [
-        "Conflicting sources: Klipper generic v1.1 uses !PD6 for Z direction while the official Voron V1.1 template uses PD6. The Voron value is emitted; verify Z direction on hardware.",
+        "Conflicting sources: Klipper generic v1.1 uses !PD6 for Z direction while the official upstream V1.1 template uses PD6. The upstream value is emitted; verify Z direction on hardware.",
         "M8P v1.x uses STM32G0B1; M8P v2.0 uses STM32H723. Make sure the board version matches the generated firmware notes."
       ],
       "can": {
@@ -704,8 +704,8 @@
       "name": "BigTreeTech Manta M8P V2.0",
       "confidence": "verified",
       "sources": [
-        "reference/voron2-m8p-v2.0.cfg",
-        "reference/trident-m8p-v2.0.cfg"
+        "reference/corexy2-m8p-v2.0.cfg",
+        "reference/moving_bed-m8p-v2.0.cfg"
       ],
       "host": "CB1 / CM4 module runs Klipper host; STM32 is the secondary MCU",
       "firmware_options": [
@@ -805,7 +805,7 @@
       ],
       "can": {
         "native": "unknown",
-        "note": "CAN capability not stated in the downloaded Voron templates; verify against your board."
+        "note": "CAN capability not stated in the downloaded upstream templates; verify against your board."
       }
     },
     {
@@ -813,8 +813,8 @@
       "name": "BigTreeTech Kraken",
       "confidence": "verified",
       "sources": [
-        "reference/voron2-kraken.cfg",
-        "reference/trident-kraken.cfg"
+        "reference/corexy2-kraken.cfg",
+        "reference/moving_bed-kraken.cfg"
       ],
       "firmware_options": [
         {
@@ -916,12 +916,12 @@
         }
       ],
       "notes": [
-        "No generic-bigtreetech-kraken.cfg exists in Klipper's config directory; pin data comes from the official Voron templates.",
+        "No generic-bigtreetech-kraken.cfg exists in Klipper's config directory; pin data comes from the official upstream templates.",
         "Bed heater alternative BED_OUT wiring is PF5."
       ],
       "can": {
         "native": "unknown",
-        "note": "CAN capability not stated in the downloaded Voron templates; verify against your board."
+        "note": "CAN capability not stated in the downloaded upstream templates; verify against your board."
       }
     },
     {
@@ -930,7 +930,7 @@
       "confidence": "verified",
       "sources": [
         "reference/klipper-spider.cfg",
-        "reference/voron2-spider.cfg"
+        "reference/corexy2-spider.cfg"
       ],
       "firmware_options": [
         {

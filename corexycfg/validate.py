@@ -118,14 +118,14 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
         if selection.board["confidence"] != "verified":
             report.warnings.append(
                 f"pin data for {selection.board['name']} is "
-                f"{selection.board['confidence']}, not verified against an official Voron template"
+                f"{selection.board['confidence']}, not verified against an official upstream template"
             )
         if selection.board["id"] == "octopus_pro_v1_0":
             report.warnings.append(
                 "Octopus Pro V1.0 MCU variant must be confirmed against the chip marking"
             )
-        if selection.printer["id"] == "trident" and selection.bed == "350":
-            report.warnings.append("350mm Trident is an unusual build size")
+        if selection.printer["id"] == "moving_bed" and selection.bed == "350":
+            report.warnings.append("350mm moving-bed CoreXY is an unusual build size")
         if selection.toolhead:
             if selection.toolhead["confidence"] != "verified":
                 report.warnings.append(
@@ -144,7 +144,7 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
                     )
         if selection.firmware["id"].startswith("h723_8k"):
             report.warnings.append(
-                "M8P V2.0 clock source is not documented in the Voron template; confirm against the board"
+                "M8P V2.0 clock source is not documented in the upstream template; confirm against the board"
             )
         # Bed-size consistency checks.
         x_section = dict(sections.get("stepper_x", []))

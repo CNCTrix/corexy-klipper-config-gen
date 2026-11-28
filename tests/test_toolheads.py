@@ -5,9 +5,9 @@ from __future__ import annotations
 import unittest
 
 from generate import build_parser, resolve_args
-from voroncfg.model import Catalog, ConfigError
-from voroncfg.render import render_firmware_md, render_printer_cfg, render_verify_md
-from voroncfg.validate import validate_config
+from corexycfg.model import Catalog, ConfigError
+from corexycfg.render import render_firmware_md, render_printer_cfg, render_verify_md
+from corexycfg.validate import validate_config
 
 
 class ToolheadTests(unittest.TestCase):
@@ -19,7 +19,7 @@ class ToolheadTests(unittest.TestCase):
     def select(self, toolhead, connection=None, variant=None, board="octopus_v1_1"):
         args = build_parser().parse_args(
             [
-                "--printer", "voron24",
+                "--printer", "flying_gantry",
                 "--bed", "300",
                 "--board", board,
                 "--toolhead", toolhead,
@@ -137,7 +137,7 @@ class ToolheadTests(unittest.TestCase):
             for variant in variants:
                 for connection in toolhead["connections"]:
                     selection = self.catalog.resolve(
-                        "voron24", "r2_d", "300", "octopus_v1_1", "default",
+                        "flying_gantry", "r2_d", "300", "octopus_v1_1", "default",
                         "f446_12mhz", toolhead_id, variant, connection,
                     )
                     config = render_printer_cfg(selection, self.today)

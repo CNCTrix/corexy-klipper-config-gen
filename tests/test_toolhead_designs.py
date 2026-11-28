@@ -5,9 +5,9 @@ from __future__ import annotations
 import unittest
 
 from generate import build_parser, resolve_args
-from voroncfg.model import Catalog, ConfigError
-from voroncfg.render import render_firmware_md, render_printer_cfg, render_verify_md
-from voroncfg.validate import validate_config
+from corexycfg.model import Catalog, ConfigError
+from corexycfg.render import render_firmware_md, render_printer_cfg, render_verify_md
+from corexycfg.validate import validate_config
 
 
 class ToolheadDesignTests(unittest.TestCase):
@@ -19,7 +19,7 @@ class ToolheadDesignTests(unittest.TestCase):
     def select(self, design=None, board="octopus_v1_1", toolhead="btt_ebb36_42_can_v1_2", connection="can", **overrides):
         args = build_parser().parse_args(
             [
-                "--printer", "voron24",
+                "--printer", "flying_gantry",
                 "--bed", "300",
                 "--board", board,
                 "--toolhead", toolhead,
