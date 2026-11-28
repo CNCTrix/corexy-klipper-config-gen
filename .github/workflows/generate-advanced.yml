@@ -1,0 +1,36 @@
+name: Generate Advanced Bundle
+
+on:
+  workflow_dispatch:
+    inputs:
+      cli_args:
+        description: 'Full CLI arguments, e.g. --printer moving_bed --bed 400 --probe bltouch --probe-pin ^PF5'
+        type: string
+        required: true
+      output_name:
+        description: 'Artifact / folder name'
+        type: string
+        default: 'advanced'
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Generate
+        env:
+          CLI_ARGS: ${{ inputs.cli_args }}
+          OUTPUT: ${{ inputs.output_name }}
+        run: |
+          set -euo pipefail
+          safe=$(echo "$OUTPUT" | tr -cd 'A-Za-z0-9_-')
+          read -r -a args <<< "$CLI_ARGS"
+          python generate.py "${args[@]}" --out "out/$safe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.output_name }}
+          path: out/*
+          if-no-files-found: error

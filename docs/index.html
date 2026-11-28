@@ -30,6 +30,13 @@
         <input id="chat-input" type="text" placeholder="e.g. What does sensorless homing do?">
         <button type="button" id="chat-send">Ask</button>
       </div>
+      <div class="chat-form ai-form">
+        <input id="chat-key" type="password" placeholder="Optional OpenAI API key (stored in this tab only)">
+        <button type="button" id="chat-ai">Ask AI</button>
+      </div>
+      <p class="hint">Without a key, answers come from the built-in field guide. With a key,
+        your question and the field guide are sent directly to OpenAI from your browser —
+        never through this project's servers.</p>
     </section>
 
     <form id="wizard" hidden>

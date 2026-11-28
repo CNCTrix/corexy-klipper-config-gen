@@ -8,6 +8,7 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({
 let data = {};
 let code = {};
 let knowledge = [];
+let fieldGuide = '';
 let pyodide = null;
 let step = 0;
 
@@ -78,6 +79,7 @@ async function boot() {
     data.designs = data.designs.designs;
     data.probes = data.probes.probes;
     knowledge = await (await fetch('./chat-knowledge.json')).json();
+    fieldGuide = await fetchText('./FIELD_GUIDE.md');
 
     const sources = [
       '../generate.py',
@@ -422,6 +424,36 @@ function sendChat() {
   input.value = '';
 }
 
+async function askAI() {
+  const input = $('chat-input');
+  const question = input.value.trim();
+  if (!question) return;
+  addMessage(question, 'user');
+  const key = sessionStorage.getItem('openai_key') || '';
+  if (!key) {
+    addMessage('Add an OpenAI API key in the field below to enable real AI answers. Without it, use the Ask button for built-in explanations.', 'bot');
+    return;
+  }
+  try {
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+      body: JSON.stringify({
+        model: 'gpt-4o-mini',
+        messages: [
+          { role: 'system', content: 'Answer questions about this Klipper configuration generator using only this field guide. Be concise.\n\n' + fieldGuide.slice(0, 12000) },
+          { role: 'user', content: question },
+        ],
+      }),
+    });
+    if (!response.ok) throw new Error(`OpenAI returned ${response.status}`);
+    const result = await response.json();
+    addMessage(result.choices[0].message.content, 'bot');
+  } catch (error) {
+    addMessage(`AI request failed: ${error.message}`, 'bot');
+  }
+}
+
 function initChat() {
   $('chat-topics').innerHTML = knowledge.slice(0, 8).map((entry) =>
     `<button type="button" data-topic="${escapeHtml(entry.title)}">${escapeHtml(entry.title)}</button>`
@@ -433,6 +465,12 @@ function initChat() {
     });
   });
   $('chat-send').addEventListener('click', sendChat);
+  $('chat-ai').addEventListener('click', askAI);
+  const keyInput = $('chat-key');
+  keyInput.value = sessionStorage.getItem('openai_key') || '';
+  keyInput.addEventListener('change', () => {
+    sessionStorage.setItem('openai_key', keyInput.value.trim());
+  });
   $('chat-input').addEventListener('keydown', (event) => {
     if (event.key === 'Enter') sendChat();
   });

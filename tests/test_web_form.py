@@ -30,7 +30,7 @@ class WebFormTests(unittest.TestCase):
             "printer.cfg", "FIRMWARE.md", "VERIFY.md", "manifest.json",
             "Machine and size", "Probe and homing",
             "chat-knowledge.json", "helpLink", "target=\"_blank\"",
-            "chatAnswer", "initChat", "assistant",
+            "chatAnswer", "initChat", "assistant", "askAI", "chat-key", "sessionStorage",
         ):
             self.assertIn(token, app)
 

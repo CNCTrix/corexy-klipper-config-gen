@@ -1,0 +1,44 @@
+import { test, expect } from '@playwright/test';
+
+test('form loads on this device', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await expect(page.locator('#assistant')).toBeVisible();
+  await expect(page.locator('#progress')).toContainText('Machine and size');
+});
+
+test('chat helper explains a concept', async ({ page }) => {
+  await page.goto('/index.html');
+  await page.locator('#chat-input').fill('What does sensorless homing do?');
+  await page.locator('#chat-send').click();
+  await expect(page.locator('#chat-log')).toContainText('StallGuard');
+});
+
+test('help link opens a new tab and keeps progress', async ({ page, context }) => {
+  await page.goto('/index.html');
+  const before = await page.locator('#progress').textContent();
+  const popupPromise = context.waitForEvent('page');
+  await page.locator('.help').first().click();
+  const popup = await popupPromise;
+  await expect(popup).toHaveURL(/github\.com/);
+  expect(await page.locator('#progress').textContent()).toBe(before);
+  await popup.close();
+});
+
+test('all six steps can be navigated', async ({ page }) => {
+  await page.goto('/index.html');
+  for (let i = 0; i < 5; i++) {
+    await page.locator('#next').click();
+  }
+  await expect(page.locator('#generate')).toBeVisible();
+  await expect(page.locator('#progress')).toContainText('Review and download');
+});
+
+test('generation produces four downloads', async ({ page }) => {
+  test.skip(test.info().project.name !== 'desktop-chromium', 'generation checked on desktop only');
+  await page.goto('/index.html');
+  for (let i = 0; i < 5; i++) await page.locator('#next').click();
+  await page.locator('#generate').click();
+  await expect(page.locator('#downloads a')).toHaveCount(4);
+  await expect(page.locator('#result')).toBeVisible();
+});

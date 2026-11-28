@@ -127,9 +127,11 @@ generated `printer.cfg` are Klipper values for the **printer's Linux host**, not
 paths used by the generator itself.
 
 Automated CI runs the full test suite and a smoke generation on **Ubuntu,
-macOS and Windows** with Python 3.11 and 3.12, plus Python 3.10 on Linux, via
-[`.github/workflows/test.yml`](.github/workflows/test.yml). Raspberry Pi uses the
-same Linux code path. The browser form requires a modern browser with JavaScript
+Ubuntu ARM, macOS and Windows** with Python 3.11 and 3.12, plus Python 3.10 on
+Linux, via [`.github/workflows/test.yml`](.github/workflows/test.yml). Raspberry
+Pi uses the same Linux/ARM code path. A Playwright workflow runs the browser
+form under **Chromium desktop, iPhone/WebKit emulation and Android/Pixel
+emulation**. The browser form requires a modern browser with JavaScript
 and WebAssembly (current Safari, Chrome, Edge or Firefox); very old browsers are
 not supported.
 
@@ -188,7 +190,10 @@ mechanical toolhead and components → probe and homing → review → download.
 field has a **?** link to [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md) that opens
 in a new tab, and a chat-style helper answers questions from
 [`docs/chat-knowledge.json`](docs/chat-knowledge.json) without sending anything
-off your device. Neither action loses your place in the form.
+off your device. Neither action loses your place in the form. An optional
+**Ask AI** mode accepts your own OpenAI API key, stored only in the browser tab,
+and sends your question plus the field guide directly to OpenAI for a real
+conversational answer. Without a key, the built-in offline helper is used.
 
 **Hosting:** the repository is public and GitHub Pages is configured from the
 `/docs` folder. Open `https://cnctrix.github.io/corexy-klipper-config-gen/`.
@@ -229,6 +234,7 @@ These are real links that work on iOS and Android:
 
 - **[Open the guided generator](https://cnctrix.github.io/corexy-klipper-config-gen/)** — a step-by-step form that runs the generator in your browser and gives you four files to download.
 - **[Run the GitHub Actions form](https://github.com/CNCTrix/corexy-klipper-config-gen/actions/workflows/generate.yml)** — choose every option in GitHub's form and download the finished bundle.
+- **[Advanced generator workflow](https://github.com/CNCTrix/corexy-klipper-config-gen/actions/workflows/generate-advanced.yml)** — paste any full CLI argument string for options the simple form omits (probe pin/offset overrides, unusual revision/bed pairs).
 - **[Field guide](https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md)** — plain-language explanation of every option.
 - **[Host setup guide](https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/HOST_SETUP.md)** — what to do with the files after you download them.
 

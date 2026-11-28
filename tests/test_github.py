@@ -40,9 +40,23 @@ class GitHubTests(unittest.TestCase):
 
     def test_cross_platform_ci_exists(self):
         workflow = (self.root / ".github/workflows/test.yml").read_text(encoding="utf-8")
-        for token in ("ubuntu-latest", "macos-latest", "windows-latest",
-                      "python -m unittest discover", "python generate.py"):
+        for token in ("ubuntu-latest", "ubuntu-24.04-arm", "macos-latest",
+                      "windows-latest", "python -m unittest discover", "python generate.py"):
             self.assertIn(token, workflow)
+
+    def test_advanced_and_browser_workflows_exist(self):
+        advanced = (self.root / ".github/workflows/generate-advanced.yml").read_text(encoding="utf-8")
+        self.assertIn("cli_args", advanced)
+        self.assertIn("python generate.py", advanced)
+        browser = (self.root / ".github/workflows/browser-tests.yml").read_text(encoding="utf-8")
+        self.assertIn("npx playwright install", browser)
+        self.assertIn("npm run test:browser", browser)
+        config = (self.root / "playwright.config.js").read_text(encoding="utf-8")
+        for token in ("iphone-webkit", "android-chromium", "iPhone 13", "Pixel 5"):
+            self.assertIn(token, config)
+        spec = (self.root / "tests/browser/form.spec.js").read_text(encoding="utf-8")
+        for token in ("chat-log", "downloads a", "help"):
+            self.assertIn(token, spec)
 
     def test_devcontainer_exists(self):
         config = json.loads(

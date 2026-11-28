@@ -132,3 +132,4 @@ label .help {
 .chips button { min-height: 34px; padding: 6px 10px; font-size: 13px; background: #334155; color: var(--text); }
 .chat-form { display: flex; gap: 8px; }
 .chat-form input { flex: 1; }
+.ai-form { margin-top: 8px; }
