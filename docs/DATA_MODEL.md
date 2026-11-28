@@ -12,8 +12,8 @@ printers[]
   defaults         speeds, distances, microsteps, homing and leveling settings
   sizes            "250" | "300" | "350":
                      xy_max, z_max,
-                     gantry_corners + points   (Voron 2.4)
-                     z_positions + points      (Trident)
+                     gantry_corners + points   (flying-gantry CoreXY)
+                     z_positions + points      (moving-bed CoreXY)
                      park                      (derived rear-park coordinates)
 ```
 
@@ -96,14 +96,14 @@ be calibrated and verified on the printer.
 
 ## Adding a board
 
-1. Obtain the official Voron template (or Klipper generic file if no Voron
+1. Obtain the official upstream template (or Klipper generic file if no upstream
    template exists) and place it in `reference/`. Record the URL and commit or
    date in `docs/RESEARCH.md`.
 2. Extract pin values. The helpers `reference/_extract.py` and
    `reference/_summary.py` produce a compact view of every section.
 3. Add a `boards.json` entry. Use `variants` for board revisions whose pins or
    MCU differ (Octopus Pro V1.0 MCU variants, Spider 2.2, Octopus Pro V1.1).
-4. Set `confidence: "derived"` if no official Voron template backs the data.
+4. Set `confidence: "derived"` if no official upstream template backs the data.
    The renderer and validator will then warn users automatically.
 5. Add a test that asserts a few distinctive pins and the firmware option.
 
@@ -116,7 +116,7 @@ source — do not silently change defaults.
 
 ## Validation rules
 
-`voroncfg/validate.py` checks:
+`corexycfg/validate.py` checks:
 
 - duplicate or missing sections, malformed entries and unresolved `None` values
 - bed-size consistency (`position_max` matches the selected size table)

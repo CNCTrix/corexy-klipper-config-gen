@@ -161,13 +161,13 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     if sel.board["confidence"] != "verified":
         warnings.append(
             f"BOARD DATA IS {sel.board['confidence'].upper()}: {sel.board['name']} "
-            "has no official Voron template. Verify every pin on hardware."
+            "has no official upstream template. Verify every pin on hardware."
         )
-    if sel.printer["id"] == "trident" and sel.bed == "350":
-        warnings.append("A 350mm Trident is unusual; confirm the frame and bed support are suitable.")
-    if sel.printer["id"] == "trident":
+    if sel.printer["id"] == "moving_bed" and sel.bed == "350":
+        warnings.append("A 350mm moving-bed CoreXY is unusual; confirm the frame and bed support are suitable.")
+    if sel.printer["id"] == "moving_bed":
         warnings.append(
-            "Trident Z rotation_distance defaults to 8 (TR8x8). Use 4 for TR8x4 or 2 for TR8x2."
+            "moving-bed CoreXY Z rotation_distance defaults to 8 (TR8x8). Use 4 for TR8x4 or 2 for TR8x2."
         )
     if sel.board["id"] == "octopus_pro_v1_0":
         warnings.append(
@@ -644,7 +644,7 @@ def render_verify_md(selection: Selection) -> str:
     if sel.board["confidence"] != "verified":
         lines.append(
             f"- **{sel.board['confidence'].upper()} PIN DATA** - {sel.board['name']} "
-            "has no official Voron template. Verify every pin before enabling motors."
+            "has no official upstream template. Verify every pin before enabling motors."
         )
     for note in sel.board.get("notes", []):
         lines.append(f"- {note}")
@@ -660,13 +660,13 @@ def render_verify_md(selection: Selection) -> str:
             lines.append(f"- {sel.board['name']} has no native CAN: a USB-to-CAN adapter is required.")
         if sel.connection == "can" and sel.board["can"]["native"] == "unknown":
             lines.append(f"- CAN support on {sel.board['name']} is unverified; check the board.")
-    if sel.printer["id"] == "trident":
-        lines.append("- Trident Z `rotation_distance` assumes TR8x8 (8). TR8x4 = 4, TR8x2 = 2.")
-    if sel.printer["id"] == "voron24":
+    if sel.printer["id"] == "moving_bed":
+        lines.append("- moving-bed CoreXY Z `rotation_distance` assumes TR8x8 (8). TR8x4 = 4, TR8x2 = 2.")
+    if sel.printer["id"] == "flying_gantry":
         lines.append(
             "- QGL gantry corners are measured values; confirm them against your frame if leveling behaves oddly."
         )
-    if sel.printer["id"] == "trident" and sel.bed == "350":
-        lines.append("- 350mm Trident: confirm the frame and bed support are actually suitable.")
+    if sel.printer["id"] == "moving_bed" and sel.bed == "350":
+        lines.append("- 350mm moving-bed CoreXY: confirm the frame and bed support are actually suitable.")
     lines.append("")
     return "\n".join(lines)

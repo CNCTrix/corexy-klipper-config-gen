@@ -4,8 +4,8 @@ A dependency-free Python generator that produces **Klipper `printer.cfg` bundles
 
 The data model handles two quite different CoreXY layouts through one pipeline:
 
-- **Flying gantry** — 4 Z motors, `QUAD_GANTRY_LEVEL`: Voron 2.4 R2 (REV A, B, C, D, D+)
-- **Stationary gantry with a rising bed** — 3 Z motors, `Z_TILT_ADJUST`: Voron Trident (original, R1, R2)
+- **Flying gantry** — 4 Z motors, `QUAD_GANTRY_LEVEL`: flying-gantry CoreXY (REV A, B, C, D, D+)
+- **Stationary gantry with a rising bed** — 3 Z motors, `Z_TILT_ADJUST`: moving-bed CoreXY (original, R1, R2)
 
 Both families currently support:
 
@@ -22,7 +22,7 @@ Both families currently support:
 
 ## Why a generator
 
-The official Voron templates encode 250/300/350 as commented-out alternatives in
+The official [Voron Design](https://github.com/VoronDesign) templates encode 250/300/350 as commented-out alternatives in
 a single file. This project extracts those values into data files and renders
 only the selected combination, while adding the firmware settings that differ
 between board variants. Research and provenance are in [`docs/RESEARCH.md`](docs/RESEARCH.md).
@@ -49,21 +49,21 @@ between board variants. Research and provenance are in [`docs/RESEARCH.md`](docs
 python generate.py --list
 
 # Generate one bundle
-python generate.py --printer voron24 --revision r2_d --bed 300 `
-  --board octopus_v1_1 --out out/my-voron
+python generate.py --printer flying_gantry --revision r2_d --bed 300 `
+  --board octopus_v1_1 --out out/my-corexy
 
 # Generate a bundle with a CAN toolhead
-python generate.py --printer voron24 --bed 300 --board octopus_v1_1 `
+python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
   --toolhead btt_ebb36_42_can_v1_2 --connection can --out out/my-can-toolhead
 
 # Generate a bundle with a mechanical toolhead design and components
-python generate.py --printer voron24 --bed 300 --board octopus_v1_1 `
+python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
   --toolhead btt_ebb36_42_can_v1_2 --connection can `
   --toolhead-design stealthburner --extruder clockwork2 --hotend dragon_hf `
   --motor nema17_1_8 --fans dual_5015 --rgb sb_3 --out out/my-stealthburner
 
 # Generate a bundle with a USB toolhead
-python generate.py --printer trident --bed 300 --board manta_m8p_v1_1 `
+python generate.py --printer moving_bed --bed 300 --board manta_m8p_v1_1 `
   --toolhead ldo_nitehawk_sb --connection usb --out out/my-usb-toolhead
 
 # Generate every mainboard/geometry combination (direct-wired toolhead)
@@ -94,7 +94,7 @@ or `PRINT_END`. Add those after the basic checks pass.
 | Octopus V1.1 | F446 / 32 KiB / 12 MHz (F429 / 32 KiB / 8 MHz variant) | verified |
 | Octopus Pro V1.0 | F446 or F429 / 32 KiB / 12 or 8 MHz, or H723 / 128 KiB / 25 MHz | verified, user must pick MCU |
 | Octopus Pro V1.1 | H723 / 128 KiB / 25 MHz | verified |
-| Leviathan v1.2 | F446 / 32 KiB / 12 MHz | **derived**, no official Voron template |
+| Leviathan v1.2 | F446 / 32 KiB / 12 MHz | **derived**, no official Voron Design template |
 | Manta M8P v1.0 / v1.1 | G0B1 / 8 KiB / 8 MHz | verified |
 | Manta M8P v2.0 | H723 / 8 KiB | verified, clock not documented upstream |
 | Kraken | H723Z6 / 128 KiB / 25 MHz | verified (no Klipper generic file) |
@@ -118,7 +118,7 @@ mainboard has no native CAN or its CAN support is undocumented.
 
 ```
 generate.py            CLI
-voroncfg/
+corexycfg/
   model.py             data loading and selection resolution
   render.py            config / notes rendering
   validate.py          structural validation of generated configs
@@ -150,7 +150,7 @@ out/                   generated bundles (git-ignored)
 | [`data/toolhead_components.json`](data/toolhead_components.json) | Extruders, hotends, motors, fans and RGB starting values with sources. |
 | [`docs/RESEARCH.md`](docs/RESEARCH.md) | Where every value came from: upstream config URLs, firmware matrix, compatibility risks. Read this before trusting a pin map. |
 | [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) | Field-by-field schema and step-by-step instructions for adding boards, printers and toolheads. |
-| [`reference/`](reference/) | Downloaded upstream configs (Klipper, VoronDesign, BTT, Mellow, LDO, FYSETC). Reference only — do not hand-edit. |
+| [`reference/`](reference/) | Downloaded upstream configs (Klipper, Voron Design, BTT, Mellow, LDO, FYSETC). Reference only — do not hand-edit. |
 | [`tests/`](tests/) | Unit tests that render every supported combination; run with `python -m unittest discover -s tests -v`. |
 | [`LICENSE`](LICENSE) | GPL-3.0 license text for this project. |
 
@@ -169,6 +169,22 @@ See [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) before adding a board or printer.
   depends on the installed hardware.
 - Structural validation catches malformed/duplicate sections, missing values
   and bed-size mismatches. It cannot replace on-printer checks.
+
+## Recognition
+
+This project stands on the work of others. Credit and thanks go to:
+
+- [Voron Design](https://github.com/VoronDesign) for the original CoreXY printer
+  designs, configuration templates and mechanical toolheads that underpin the
+  flying-gantry and moving-bed families supported here.
+- [Klipper](https://www.klipper3d.org/) for the firmware and its example/sample
+  configuration files.
+- Every toolhead designer linked in the credits table below, and
+  [Awesome-Toolheads](https://github.com/SartorialGrunt0/Awesome-Toolheads) for
+  the curated design list.
+
+This project does not redistribute their CAD or STL files. Follow each link for
+models, BOMs and licence terms.
 
 ## Toolhead design credits
 
@@ -232,6 +248,6 @@ against your specific parts and calibrate on the printer.
 
 ## License
 
-GPL-3.0 — see [`LICENSE`](LICENSE). The upstream Klipper and VoronDesign
+GPL-3.0 — see [`LICENSE`](LICENSE). The upstream Klipper and Voron Design
 configuration files kept in `reference/` are also GPL-3.0; their sources and
 provenance are documented in [`docs/RESEARCH.md`](docs/RESEARCH.md).

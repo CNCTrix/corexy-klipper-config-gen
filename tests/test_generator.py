@@ -5,9 +5,9 @@ from __future__ import annotations
 import unittest
 
 from generate import build_parser, resolve_args
-from voroncfg.model import Catalog, ConfigError
-from voroncfg.render import render_firmware_md, render_printer_cfg, render_verify_md
-from voroncfg.validate import validate_config
+from corexycfg.model import Catalog, ConfigError
+from corexycfg.render import render_firmware_md, render_printer_cfg, render_verify_md
+from corexycfg.validate import validate_config
 
 
 class GeneratorTests(unittest.TestCase):
@@ -19,7 +19,7 @@ class GeneratorTests(unittest.TestCase):
     def select(self, **overrides):
         args = build_parser().parse_args(
             [
-                "--printer", overrides.get("printer", "voron24"),
+                "--printer", overrides.get("printer", "flying_gantry"),
                 "--bed", str(overrides.get("bed", 300)),
                 "--board", overrides.get("board", "octopus_v1_1"),
             ]
@@ -32,7 +32,7 @@ class GeneratorTests(unittest.TestCase):
             args.firmware = overrides["firmware"]
         return resolve_args(self.catalog, args)
 
-    def test_voron24_300_octopus_geometry(self):
+    def test_flying_gantry_300_octopus_geometry(self):
         selection = self.select()
         config = render_printer_cfg(selection, self.today)
         self.assertIn("kinematics: corexy", config)
@@ -47,8 +47,8 @@ class GeneratorTests(unittest.TestCase):
         self.assertIn("[tmc2209 extruder]", config)
         self.assertEqual(validate_config(config, selection).errors, [])
 
-    def test_trident_350_z_tilt_geometry(self):
-        selection = self.select(printer="trident", bed=350, board="kraken")
+    def test_moving_bed_350_z_tilt_geometry(self):
+        selection = self.select(printer="moving_bed", bed=350, board="kraken")
         config = render_printer_cfg(selection, self.today)
         self.assertIn("[z_tilt]", config)
         self.assertIn("z_positions:", config)
@@ -91,9 +91,9 @@ class GeneratorTests(unittest.TestCase):
 
     def test_bad_selection_raises(self):
         with self.assertRaises(ConfigError):
-            self.catalog.resolve("voron24", "r2_d", "500", "octopus_v1_1", None, None)
+            self.catalog.resolve("flying_gantry", "r2_d", "500", "octopus_v1_1", None, None)
         with self.assertRaises(ConfigError):
-            self.catalog.resolve("voron24", "r2_d", "300", "nonexistent", None, None)
+            self.catalog.resolve("flying_gantry", "r2_d", "300", "nonexistent", None, None)
 
     def test_notes_are_generated(self):
         selection = self.select(bed=300)
