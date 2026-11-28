@@ -36,6 +36,7 @@ class WebFormTests(unittest.TestCase):
         self.assertIn("### Guided web form (GitHub Pages)", readme)
         self.assertIn("site/", readme)
         self.assertIn("Pyodide", readme)
+        self.assertIn("Hosting status", readme)
 
 
 if __name__ == "__main__":

@@ -154,12 +154,16 @@ uses Pyodide to run the **same Python generator** in your browser — nothing is
 uploaded, and custom bed/build-area values work. The first load downloads the
 Pyodide runtime, so it needs an internet connection once.
 
-To enable it in this repository, set GitHub Pages to **Source: Deploy from a
-branch → main → /site** in Settings → Pages, then open
-`https://cnctrix.github.io/corexy-klipper-config-gen/`.
-
 The form walks through: machine and size → mainboard → toolhead electronics →
 mechanical toolhead and components → probe and homing → review → download.
+
+**Hosting status:** GitHub Pages is not available for this private repository on
+the current GitHub plan, so the URL is not live yet. When the repository is made
+public, enable Pages under **Settings → Pages → Source: Deploy from a branch →
+main → /site** and open `https://cnctrix.github.io/corexy-klipper-config-gen/`.
+Until then, the `/site/` folder can be hosted on any static host (Netlify,
+Cloudflare Pages, Vercel, or a local `python -m http.server` for testing).
+The Actions form remains available now from a phone.
 
 ## How to use it
 
