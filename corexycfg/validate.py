@@ -115,6 +115,7 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
             report.warnings.append(f"pin {pin} is used by multiple entries: {', '.join(owners)}")
 
     if selection is not None:
+        report.warnings.extend(selection.build_warnings or [])
         if selection.board["confidence"] != "verified":
             report.warnings.append(
                 f"pin data for {selection.board['name']} is "
@@ -150,11 +151,12 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
         x_section = dict(sections.get("stepper_x", []))
         y_section = dict(sections.get("stepper_y", []))
         z_section = dict(sections.get("stepper_z", []))
-        expected_xy = selection.geometry["xy_max"]
+        expected_x = selection.geometry.get("x_max", selection.geometry["xy_max"])
+        expected_y = selection.geometry.get("y_max", selection.geometry["xy_max"])
         expected_z = selection.geometry["z_max"]
         for name, section, expected in (
-            ("stepper_x", x_section, expected_xy),
-            ("stepper_y", y_section, expected_xy),
+            ("stepper_x", x_section, expected_x),
+            ("stepper_y", y_section, expected_y),
             ("stepper_z", z_section, expected_z),
         ):
             actual = section.get("position_max")

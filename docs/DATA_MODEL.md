@@ -11,11 +11,17 @@ printers[]
   revisions[]      id, label, notes
   defaults         speeds, distances, microsteps, homing and leveling settings
   sizes            "250" | "300" | "350":
-                     xy_max, z_max,
+                     xy_max, x_max, y_max, z_max,
                      gantry_corners + points   (flying-gantry CoreXY)
                      z_positions + points      (moving-bed CoreXY)
                      park                      (derived rear-park coordinates)
 ```
+
+`xy_max` is the preset square-bed limit; `x_max` and `y_max` are the per-axis
+travel limits used by `[stepper_x]` and `[stepper_y]`, and `z_max` is the Z
+travel limit. The CLI `--build-x/y/z` overrides these at generation time and
+`--bed` accepts non-preset values, in which case the nearest preset supplies
+placeholder leveling points with a warning.
 
 `leveling` selects both the emitted Klipper section and the command used in the
 `G32` macro. `z_motors` determines how many `stepper_*` sections are rendered;

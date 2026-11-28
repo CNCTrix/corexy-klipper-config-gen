@@ -121,8 +121,9 @@ def _stepper_section(name: str, pins: dict, defaults: dict, geometry: dict, leve
         lines.append(f"rotation_distance: {defaults['xy_rotation_distance']}")
         lines.append(f"endstop_pin: {pins['endstop_pin']}")
         lines.append("position_min: 0")
-        lines.append(f"position_endstop: {geometry['xy_max']}")
-        lines.append(f"position_max: {geometry['xy_max']}")
+        limit = geometry.get(f"{name}_max", geometry["xy_max"])
+        lines.append(f"position_endstop: {limit}")
+        lines.append(f"position_max: {limit}")
         lines.append(f"homing_speed: {defaults['xy_homing_speed']}")
         lines.append(f"homing_retract_dist: {defaults['homing_retract_dist']}")
         lines.append(f"homing_positive_dir: {defaults['homing_positive_dir']}")
@@ -193,6 +194,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             "Mechanical toolhead component values are starting points; calibrate extruder "
             "rotation_distance and verify hotend thermistor and temperature limits."
         )
+    warnings.extend(sel.build_warnings or [])
 
     out: list[str] = [
         "# ===========================================================================",
@@ -200,7 +202,8 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         "# ===========================================================================",
         f"# Generated: {generated_on} by corexy-klipper-config-gen",
         f"# Machine: {sel.name}",
-        f"# Bed: {sel.bed}mm | Leveling: {sel.printer['leveling']} | Z motors: {sel.z_motors}",
+        f"# Bed: {sel.bed}mm | Build area: {sel.build_x} x {sel.build_y} x {sel.build_z} mm",
+        f"# Leveling: {sel.printer['leveling']} | Z motors: {sel.z_motors}",
         f"# Mainboard: {sel.board['name']} / {sel.variant['label']}",
         f"# Firmware: {sel.firmware['label']}",
         f"# Pin data confidence: {sel.board['confidence']}",
@@ -416,7 +419,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             "",
             "[resonance_tester]",
             f"accel_chip: {adxl['chip']}",
-            f"probe_points: {sel.bed}, {sel.bed}, 20",
+            f"probe_points: {float(sel.build_x) / 2:g}, {float(sel.build_y) / 2:g}, 20",
             "",
         ])
     if not th and pins.get("caselight_pin"):
@@ -499,8 +502,11 @@ def render_firmware_md(selection: Selection) -> str:
         f"| Clock reference | {fw['clock']} |",
         f"| Driver | {sel.driver['type']} ({sel.driver['mode']}) |",
         f"| Pin data confidence | {sel.board['confidence']} |",
+        f"| Bed | {sel.bed} mm |",
+        f"| Build area (X x Y x Z) | {sel.build_x} x {sel.build_y} x {sel.build_z} mm |",
         "",
     ]
+    lines += [f"> {warning}" for warning in (sel.build_warnings or [])]
     if fw.get("note"):
         lines += [f"> {fw['note']}", ""]
     if sel.board.get("host"):
@@ -598,6 +604,7 @@ def render_verify_md(selection: Selection) -> str:
     sel = selection
     lines = [
         f"# Commissioning checklist: {sel.name}",
+        f"Bed: {sel.bed} mm | Build area: {sel.build_x} x {sel.build_y} x {sel.build_z} mm",
         "",
         "Derived from Klipper's Configuration checks: "
         "https://www.klipper3d.org/Config_checks.html",
@@ -615,6 +622,7 @@ def render_verify_md(selection: Selection) -> str:
         "- [ ] PID tune hotend and bed",
         "- [ ] Extruder `rotation_distance` calibrated; Z `rotation_distance` matches the installed leadscrew",
         "- [ ] `FIRMWARE_RESTART` reports Klipper Ready and `STATUS` shows no errors",
+        f"- [ ] Software endstops / position_max match the {sel.build_x} x {sel.build_y} x {sel.build_z} mm build area",
     ]
     if sel.toolhead:
         lines += [
@@ -641,6 +649,8 @@ def render_verify_md(selection: Selection) -> str:
         "## Specific warnings for this build",
         "",
     ]
+    for warning in sel.build_warnings or []:
+        lines.append(f"- {warning}")
     if sel.board["confidence"] != "verified":
         lines.append(
             f"- **{sel.board['confidence'].upper()} PIN DATA** - {sel.board['name']} "
