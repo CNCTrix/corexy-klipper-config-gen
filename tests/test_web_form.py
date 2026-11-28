@@ -9,7 +9,7 @@ from pathlib import Path
 class WebFormTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.site = Path(__file__).resolve().parent.parent / "site"
+        cls.site = Path(__file__).resolve().parent.parent / "docs"
 
     def test_site_files_exist(self):
         for name in ("index.html", "app.js", "styles.css"):
@@ -34,9 +34,9 @@ class WebFormTests(unittest.TestCase):
     def test_readme_documents_pages_form(self):
         readme = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
         self.assertIn("### Guided web form (GitHub Pages)", readme)
-        self.assertIn("site/", readme)
+        self.assertIn("docs/index.html", readme)
         self.assertIn("Pyodide", readme)
-        self.assertIn("Hosting status", readme)
+        self.assertIn("**Hosting:**", readme)
 
 
 if __name__ == "__main__":
