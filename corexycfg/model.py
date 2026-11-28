@@ -68,6 +68,11 @@ class Selection:
     build_warnings: list[str] | None = None
     compat_warnings: list[str] | None = None
     starters: bool = True
+    probe: dict[str, Any] | None = None
+    probe_pin: str | None = None
+    probe_control_pin: str | None = None
+    probe_x_offset: str = "0"
+    probe_y_offset: str = "25.0"
 
     @property
     def defaults(self) -> dict[str, Any]:
@@ -126,6 +131,7 @@ class Catalog:
             _load("toolhead_designs.json")["designs"], "toolhead design"
         )
         self.components = _load("toolhead_components.json")
+        self.probes = index_by_id(_load("probes.json")["probes"], "probe")
 
     def printer_options(self) -> list[str]:
         return list(self.printers)
@@ -161,6 +167,9 @@ class Catalog:
     def component_options(self, kind: str) -> list[str]:
         return [item["id"] for item in self.components[kind]]
 
+    def probe_options(self) -> list[str]:
+        return list(self.probes)
+
     def resolve(
         self,
         printer_id: str,
@@ -182,6 +191,11 @@ class Catalog:
         build_y: str | int | None = None,
         build_z: str | int | None = None,
         starters: bool = True,
+        probe_id: str | None = None,
+        probe_pin: str | None = None,
+        probe_control_pin: str | None = None,
+        probe_x_offset: str | None = None,
+        probe_y_offset: str | None = None,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -404,6 +418,32 @@ class Catalog:
                         "verified; check carriage and board mounting."
                     )
 
+        if probe_id and probe_id not in self.probes:
+            raise ConfigError(
+                f"unknown probe {probe_id!r}; choose from {', '.join(self.probe_options())}"
+            )
+        probe = self.probes[probe_id or "inductive"]
+
+        default_probe_pin = None
+        if probe["section"] == "bltouch" and toolhead and toolhead_pins.get("bltouch"):
+            default_probe_pin = toolhead_pins["bltouch"]["sensor_pin"]
+        elif toolhead and toolhead_pins.get("probe_pin"):
+            default_probe_pin = toolhead_pins["probe_pin"]
+        elif pins.get("probe_pin"):
+            default_probe_pin = pins["probe_pin"]
+        resolved_probe_pin = deep_merge(
+            {"pin": default_probe_pin}, {"pin": probe_pin} if probe_pin else {}
+        )["pin"]
+
+        default_control = None
+        if toolhead and toolhead_pins.get("bltouch"):
+            default_control = toolhead_pins["bltouch"]["control_pin"]
+        if probe.get("needs_control_pin"):
+            default_control = default_control or "REPLACE_WITH_YOUR_BLTOUCH_CONTROL_PIN"
+        resolved_control = deep_merge(
+            {"pin": default_control}, {"pin": probe_control_pin} if probe_control_pin else {}
+        )["pin"]
+
         needed = ["x", "y", "z0", "e", "bed"]
         for key in needed:
             if key not in pins:
@@ -445,4 +485,9 @@ class Catalog:
             build_warnings=build_warnings,
             compat_warnings=compat_warnings,
             starters=starters,
+            probe=probe,
+            probe_pin=resolved_probe_pin,
+            probe_control_pin=resolved_control,
+            probe_x_offset=str(probe_x_offset or probe["x_offset"]),
+            probe_y_offset=str(probe_y_offset or probe["y_offset"]),
         )

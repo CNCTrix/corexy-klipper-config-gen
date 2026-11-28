@@ -46,6 +46,9 @@ between board variants. Research and provenance are in [`docs/RESEARCH.md`](docs
 8. To add or change hardware, edit the JSON files in `data/` and regenerate — see
    [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md).
 
+Use `--probe` to select the sensing hardware; `--probe-pin`, `--probe-control-pin`
+and `--probe-x/y-offset` override the defaults.
+
 ## Quick start
 
 ```powershell
@@ -64,6 +67,12 @@ python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
 python generate.py --printer flying_gantry --bed 400 `
   --build-x 420 --build-y 400 --build-z 300 `
   --board octopus_v1_1 --out out/custom-build
+
+# Use a BLTouch or an eddy-current probe
+python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
+  --toolhead mellow_sht36_v3 --connection can --probe bltouch --out out/bltouch
+python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
+  --probe beacon --out out/beacon
 
 # Generate a bundle with a mechanical toolhead design and components
 python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
@@ -88,7 +97,7 @@ Requires Python 3.10+. No third-party packages.
 
 | File | Contents |
 | --- | --- |
-| `printer.cfg` | Klipper config with the selected pins, bed/build-area limits and leveling method |
+| `printer.cfg` | Klipper config with the selected pins, probe/sensor section, bed/build-area limits and leveling method |
 | `FIRMWARE.md` | MCU, bootloader and clock reference, driver type, pin-data sources and confidence |
 | `VERIFY.md` | Commissioning checklist based on Klipper's Configuration checks |
 | `manifest.json` | Selection, validation results and values that still need user input |
@@ -122,6 +131,25 @@ The generator emits a second `[mcu toolhead]` section with either `canbus_uuid` 
 serial placeholder, moves the extruder, fans, probe and accelerometer onto that MCU, and
 adds firmware/CAN setup notes. CAN compatibility warnings are generated when the selected
 mainboard has no native CAN or its CAN support is undocumented.
+
+## Probe / sensing options
+
+`--probe` selects one of seven types. Leveling remains `QUAD_GANTRY_LEVEL` for
+`flying_gantry` and `Z_TILT_ADJUST` for `moving_bed`; the probe is the sensor used
+to measure and home Z.
+
+| `--probe` | Klipper section | Notes |
+| --- | --- | --- |
+| `inductive` (default) | `[probe]` | Digital switch on a mainboard or toolhead-board pin |
+| `klicky` | `[probe]` | Mechanical switch probe; offsets depend on the mount |
+| `tap` | `[probe]` | Nozzle-contact switch; offsets usually near zero |
+| `bltouch` | `[bltouch]` | Needs sensor and control pins; uses Z virtual endstop |
+| `beacon` | `[beacon]` | USB serial device; no MCU pin; Z virtual endstop |
+| `cartographer` | `[mcu cartographer]` + `[cartographer]` | USB serial or CAN; Z virtual endstop and zero homing retract |
+| `sensorless` | commented TMC StallGuard example | Requires real diag pins and SGTHRS tuning |
+
+`--probe-pin`, `--probe-control-pin`, `--probe-x-offset` and `--probe-y-offset`
+override the defaults. Offsets are always starting values — run `PROBE_CALIBRATE`.
 
 ## Layout
 
@@ -157,6 +185,7 @@ out/                   generated bundles (git-ignored)
 | [`data/toolheads.json`](data/toolheads.json) | Toolhead electronics pin maps, TMC driver variants, firmware notes and CAN/USB modes. Edit this to add a toolhead board. |
 | [`data/toolhead_designs.json`](data/toolhead_designs.json) | Mechanical toolhead designs with designer links, licences and typical BOM notes. |
 | [`data/toolhead_components.json`](data/toolhead_components.json) | Extruders, hotends, motors, fans and RGB starting values with sources. |
+| [`data/probes.json`](data/probes.json) | Probe/sensor definitions, Klipper section names, offsets and source links. |
 | [`docs/RESEARCH.md`](docs/RESEARCH.md) | Where every value came from: upstream config URLs, firmware matrix, compatibility risks. Read this before trusting a pin map. |
 | [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) | Field-by-field schema and step-by-step instructions for adding boards, printers and toolheads. |
 | [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md) | End-to-end host, firmware, CAN, calibration and first-print guide for a generated bundle. |
@@ -184,11 +213,10 @@ component × design, rather than a cartesian product of every option.
 
 ## Known limitations
 
-- The probe section supports a direct-wired inductive probe or a probe pin on a
-  toolhead board. BLTouch, Beacon, Cartographer, Klicky and other probe types are
-  not yet emitted; guessed pins for those would be unsafe.
 - Toolhead endstop pins are emitted as commented alternatives because choosing
   them changes homing behaviour.
+- Serial-based probes (Beacon, Cartographer) and sensorless homing contain
+  placeholders that must be filled from your hardware before use.
 - A custom bed or build area changes travel limits only. QGL/Z-tilt points and
   gantry corners remain at the nearest preset values and are flagged for review;
   a non-square X/Y build area also needs manual plate/mesh tuning.
@@ -290,6 +318,11 @@ does not redistribute CAD/STL files or claim authorship of upstream work.
 | Mainsail | Web UI include stub and host setup reference | [docs.mainsail.xyz](https://docs.mainsail.xyz/) |
 | Fluidd | Web UI include stub and host setup reference | [docs.fluidd.xyz](https://docs.fluidd.xyz/) |
 | Obico | Orbiter 2.0 configuration reference | [Obico Klipper config guide](https://www.obico.io/docs/user-guides/klipper-config/) |
+| BLTouch documentation | `[bltouch]` section, wiring and calibration reference | [Klipper BLTouch](https://www.klipper3d.org/BLTouch.html) |
+| Beacon documentation | `[beacon]` section, offsets and homing reference | [Beacon config](https://docs.beacon3d.com/config) |
+| Cartographer documentation | `[cartographer]` section, MCU/serial and mesh reference | [Cartographer Klipper setup](https://docs.cartographer3d.com/cartographer-probe/installation-and-setup/software-configuration/klipper-setup/) |
+| jlas1 | Klicky probe project | [Klicky-Probe](https://github.com/jlas1/Klicky-Probe) |
+| Voron Design | TAP nozzle-contact probe | [Voron-Tap](https://github.com/VoronDesign/Voron-Tap) |
 
 ### Printer design templates (flying-gantry and moving-bed families)
 

@@ -172,7 +172,7 @@ stored in `data/toolhead_components.json`. They are explicitly marked as tuning
 starting points — the generator does not claim they are authoritative for every
 build.
 
-## 8. Risks / constraints carried into the design
+## 9. Risks / constraints carried into the design
 
 - Wrong pin mapping or inverted homing direction can destroy a printer. Board
   pin data must carry a `source` field and an `confidence` flag.
@@ -183,6 +183,18 @@ build.
 - A 350 mm moving-bed CoreXY is unusual; config support is not structural endorsement.
 - Klipper configs drift. Generated bundles must record the source revision /
   date and a `klipper_version` note.
+
+## 8. Probe / sensing sources
+
+Probe sections were derived from Klipper's
+[configuration reference](https://www.klipper3d.org/Config_Reference.html#bed-probing-hardware)
+and [BLTouch guide](https://www.klipper3d.org/BLTouch.html), the
+[Beacon config](https://docs.beacon3d.com/config) and
+[Cartographer Klipper setup](https://docs.cartographer3d.com/cartographer-probe/installation-and-setup/software-configuration/klipper-setup/)
+documentation, plus the [Klicky](https://github.com/jlas1/Klicky-Probe) and
+[Voron TAP](https://github.com/VoronDesign/Voron-Tap) projects. Blade pins for
+BLTouch on toolhead boards came from the BTT and Mellow sample configs in
+`reference/toolhead/`.
 
 ## Credits
 
