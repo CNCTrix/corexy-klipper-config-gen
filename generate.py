@@ -52,6 +52,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--motor", help="extruder motor id (NEMA 17 1.8/0.9, ...)")
     parser.add_argument("--fans", help="part cooling fan configuration id")
     parser.add_argument("--rgb", help="RGB/neopixel configuration id")
+    parser.add_argument("--probe", help="probe/sensor type: inductive, klicky, tap, bltouch, beacon, cartographer, sensorless")
+    parser.add_argument("--probe-pin", help="override the probe sensor pin")
+    parser.add_argument("--probe-control-pin", help="override the BLTouch control pin")
+    parser.add_argument("--probe-x-offset", help="override probe X offset in mm")
+    parser.add_argument("--probe-y-offset", help="override probe Y offset in mm")
     parser.add_argument("--out", default="out", help="output directory (default: out)")
     parser.add_argument("--no-starters", action="store_true", help="omit starter macros and calibration sections")
     parser.add_argument(
@@ -93,6 +98,7 @@ def show_catalog(catalog: Catalog) -> None:
     print("\nComponents:")
     for kind in ("extruders", "hotends", "motors", "fans", "rgb"):
         print(f"  {kind:10}: {', '.join(catalog.component_options(kind))}")
+    print("\nProbes: " + ", ".join(catalog.probe_options()))
 
 
 def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
@@ -124,6 +130,11 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
             "toolhead_variant": selection.toolhead_variant["id"] if selection.toolhead_variant else None,
             "connection": selection.connection,
             "starters": selection.starters,
+            "probe": selection.probe["id"] if selection.probe else None,
+            "probe_pins": {
+                "sensor": selection.probe_pin,
+                "control": selection.probe_control_pin,
+            },
             "toolhead_design": selection.design["id"] if selection.design else None,
             "components": {
                 "extruder": selection.extruder["id"] if selection.extruder else None,
@@ -170,6 +181,11 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         args.build_y,
         args.build_z,
         not args.no_starters,
+        args.probe,
+        args.probe_pin,
+        args.probe_control_pin,
+        args.probe_x_offset,
+        args.probe_y_offset,
     )
 
 

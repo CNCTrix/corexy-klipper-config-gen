@@ -19,7 +19,6 @@ REQUIRED_SECTIONS = {
     "stepper_z",
     "extruder",
     "heater_bed",
-    "probe",
     "fan",
     "safe_z_home",
     "gcode_macro G32",
@@ -80,6 +79,12 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
     if selection is not None:
         if selection.toolhead and f"mcu {selection.toolhead_mcu}" not in sections:
             missing.add(f"mcu {selection.toolhead_mcu}")
+        if (
+            selection.probe
+            and selection.probe["section"] != "sensorless"
+            and selection.probe["section"] not in sections
+        ):
+            missing.add(selection.probe["section"])
         leveling_section = (
             "quad_gantry_level"
             if selection.printer["leveling"] == "quad_gantry_level"
@@ -117,6 +122,20 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
     if selection is not None:
         report.warnings.extend(selection.build_warnings or [])
         report.warnings.extend(selection.compat_warnings or [])
+        if selection.probe:
+            probe = selection.probe
+            if probe.get("serial_placeholder"):
+                report.warnings.append(
+                    f"{probe['name']} serial/UUID is a placeholder; fill it from your hardware"
+                )
+            if probe.get("needs_control_pin") and "REPLACE_WITH" in (
+                selection.probe_control_pin or ""
+            ):
+                report.warnings.append("BLTouch control pin is a placeholder")
+            if probe.get("id") == "sensorless":
+                report.warnings.append(
+                    "Sensorless homing requires real diag pins and SGTHRS tuning"
+                )
         if selection.board["confidence"] != "verified":
             report.warnings.append(
                 f"pin data for {selection.board['name']} is "

@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "description": "Probe/sensor definitions used by the generator. Offsets are starting values; measure them on the printer.",
+  "probes": [
+    {
+      "id": "inductive",
+      "name": "Inductive / proximity switch",
+      "section": "probe",
+      "uses_pin": true,
+      "virtual_endstop": false,
+      "x_offset": "0",
+      "y_offset": "25.0",
+      "source": "https://www.klipper3d.org/Config_Reference.html#probe",
+      "notes": ["Digital switch probe on a mainboard or toolhead-board pin."]
+    },
+    {
+      "id": "klicky",
+      "name": "Klicky mechanical probe",
+      "section": "probe",
+      "uses_pin": true,
+      "virtual_endstop": false,
+      "x_offset": "0",
+      "y_offset": "25.0",
+      "source": "https://github.com/jlas1/Klicky-Probe",
+      "notes": ["Same Klipper section as an inductive probe; offsets depend on the mount."]
+    },
+    {
+      "id": "tap",
+      "name": "TAP nozzle-contact probe",
+      "section": "probe",
+      "uses_pin": true,
+      "virtual_endstop": false,
+      "x_offset": "0",
+      "y_offset": "0",
+      "source": "https://github.com/VoronDesign/Voron-Tap",
+      "notes": ["Nozzle-contact switch; offsets are usually near zero but must be measured."]
+    },
+    {
+      "id": "bltouch",
+      "name": "BLTouch / CR Touch",
+      "section": "bltouch",
+      "uses_pin": true,
+      "needs_control_pin": true,
+      "virtual_endstop": true,
+      "x_offset": "0",
+      "y_offset": "25.0",
+      "source": "https://www.klipper3d.org/BLTouch.html",
+      "notes": ["Requires a sensor pin (with pull-up) and a control pin."]
+    },
+    {
+      "id": "beacon",
+      "name": "Beacon eddy-current probe",
+      "section": "beacon",
+      "uses_pin": false,
+      "virtual_endstop": true,
+      "x_offset": "0",
+      "y_offset": "0",
+      "serial_placeholder": "/dev/serial/by-id/REPLACE_WITH_YOUR_BEACON_ID",
+      "source": "https://docs.beacon3d.com/config",
+      "notes": ["Connects by USB serial; no MCU pin. Measure offsets and trigger distance."]
+    },
+    {
+      "id": "cartographer",
+      "name": "Cartographer eddy-current probe",
+      "section": "cartographer",
+      "uses_pin": false,
+      "virtual_endstop": true,
+      "x_offset": "0",
+      "y_offset": "21.1",
+      "serial_placeholder": "/dev/serial/by-id/REPLACE_WITH_YOUR_CARTOGRAPHER_ID",
+      "source": "https://docs.cartographer3d.com/cartographer-probe/installation-and-setup/software-configuration/klipper-setup/",
+      "notes": ["Connects by USB serial or CAN. Set homing_retract_dist to 0 on Z."]
+    },
+    {
+      "id": "sensorless",
+      "name": "TMC sensorless homing (X/Y virtual endstops)",
+      "section": "sensorless",
+      "uses_pin": false,
+      "virtual_endstop": false,
+      "x_offset": "0",
+      "y_offset": "25.0",
+      "source": "https://www.klipper3d.org/TMC_Drivers.html#sensorless-homing",
+      "notes": ["Uses TMC StallGuard diag pins. Requires real diag pin values and SGTHRS tuning."]
+    }
+  ]
+}

@@ -78,6 +78,19 @@ Klipper's `!`, `^` and `~` modifiers preserved) and emits `[mcu toolhead]` using
 mainboard probe pin; a toolhead fan pin replaces the mainboard fan pin. Endstop
 pins are emitted as commented alternatives.
 
+## `data/probes.json`
+
+```
+probes[]
+  id, name, section (probe | bltouch | beacon | cartographer | sensorless)
+  uses_pin, needs_control_pin, virtual_endstop
+  x_offset, y_offset, serial_placeholder (serial probes), source, notes
+```
+
+Select with `--probe`; override pins/offsets with `--probe-pin`,
+`--probe-control-pin`, `--probe-x-offset` and `--probe-y-offset`. Sensorless
+homing emits a commented TMC StallGuard example rather than active settings.
+
 ## `data/toolhead_designs.json` and `data/toolhead_components.json`
 
 `toolhead_designs.json` holds **mechanical** toolhead designs (Stealthburner, A4T,

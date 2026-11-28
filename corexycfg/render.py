@@ -111,7 +111,10 @@ def _toolhead_driver_section(driver: dict, pins: dict, mcu: str, run_current: st
     return "\n".join(lines) + "\n"
 
 
-def _stepper_section(name: str, pins: dict, defaults: dict, geometry: dict, leveling: str) -> str:
+def _stepper_section(
+    name: str, pins: dict, defaults: dict, geometry: dict, leveling: str,
+    virtual_endstop: bool = False, zero_homing_retract: bool = False,
+) -> str:
     lines = [f"[stepper_{_klipper_name(name)}]"]
     for key in ("step_pin", "dir_pin", "enable_pin"):
         lines.append(f"{key}: {pins[key]}")
@@ -132,13 +135,19 @@ def _stepper_section(name: str, pins: dict, defaults: dict, geometry: dict, leve
         if defaults.get("z_gear_ratio"):
             lines.append(f"gear_ratio: {defaults['z_gear_ratio']}")
         if name == "z0":
-            lines.append(f"endstop_pin: {pins['endstop_pin']}")
-            lines.append(f"position_endstop: {defaults['z_endstop_position']}")
+            if virtual_endstop:
+                lines.append("endstop_pin: probe:z_virtual_endstop")
+                if zero_homing_retract:
+                    lines.append("homing_retract_dist: 0")
+            else:
+                lines.append(f"endstop_pin: {pins['endstop_pin']}")
+                lines.append(f"position_endstop: {defaults['z_endstop_position']}")
             lines.append(f"position_max: {geometry['z_max']}")
             lines.append(f"position_min: {defaults['z_position_min']}")
             lines.append(f"homing_speed: {defaults['z_homing_speed']}")
             lines.append(f"second_homing_speed: {defaults['z_second_homing_speed']}")
-            lines.append(f"homing_retract_dist: {defaults['z_homing_retract_dist']}")
+            if not zero_homing_retract:
+                lines.append(f"homing_retract_dist: {defaults['z_homing_retract_dist']}")
     return "\n".join(lines) + "\n"
 
 
@@ -157,6 +166,9 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     motor_cfg = sel.motor or {}
     fans_cfg = sel.fans or {}
     rgb_cfg = sel.rgb or {}
+    probe_cfg = sel.probe or {}
+    virtual_probe = bool(probe_cfg.get("virtual_endstop"))
+    zero_homing_retract = probe_cfg.get("id") in ("cartographer", "beacon")
 
     warnings = []
     if sel.board["confidence"] != "verified":
@@ -201,6 +213,16 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             "Starter PRINT_START/PRINT_END, bed mesh and input-shaper sections are "
             "templates; tune them for your slicer and machine before printing."
         )
+    probe_id = probe_cfg.get("id", "inductive")
+    if "REPLACE_WITH" in (sel.probe_control_pin or ""):
+        warnings.append("BLTouch control pin is a placeholder; supply it with --probe-control-pin.")
+    if probe_id in ("beacon", "cartographer"):
+        warnings.append(
+            f"{probe_cfg['name']} serial/UUID is a placeholder; fill it from "
+            "ls /dev/serial/by-id/ or canbus_query.py."
+        )
+    if probe_id == "sensorless":
+        warnings.append("Sensorless homing requires real diag pins and SGTHRS tuning before use.")
 
     out: list[str] = [
         "# ===========================================================================",
@@ -274,6 +296,14 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             out.append(f"# [{mcu}] endstop alternative for X: endstop_pin: {_prefix_pin(tp['endstop_x'], mcu)}")
         if tp.get("endstop_y"):
             out.append(f"# [{mcu}] endstop alternative for Y: endstop_pin: {_prefix_pin(tp['endstop_y'], mcu)}")
+    if probe_cfg.get("id") == "cartographer":
+        out.extend([
+            "",
+            "[mcu cartographer]",
+            f"serial: {probe_cfg['serial_placeholder']}",
+            "# For CAN variants replace serial with canbus_uuid.",
+            "restart_method: command",
+        ])
     out.extend([
         "",
         "[printer]",
@@ -316,7 +346,13 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
                 "",
             ])
         else:
-            out.append(_stepper_section(name, pins[name], defaults, geometry, sel.printer["leveling"]))
+            out.append(
+                _stepper_section(
+                    name, pins[name], defaults, geometry, sel.printer["leveling"],
+                    virtual_endstop=virtual_probe and name == "z0",
+                    zero_homing_retract=zero_homing_retract and name == "z0",
+                )
+            )
 
     effective_driver = deepcopy(driver)
     if motor_cfg.get("run_current"):
@@ -346,21 +382,85 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         "",
     ])
 
-    probe_pin = _prefix_pin(tp.get("probe_pin"), mcu) if th and tp.get("probe_pin") else pins["probe_pin"]
-    out.extend([
-        "[probe]",
-        f"pin: {probe_pin}",
-        "x_offset: 0",
-        "y_offset: 25.0",
-        "z_offset: 0",
-        "speed: 10.0",
-        "samples: 3",
-        "samples_result: median",
-        "sample_retract_dist: 3.0",
-        "samples_tolerance: 0.006",
-        "samples_tolerance_retries: 3",
-        "",
-    ])
+    probe_id = probe_cfg.get("id", "inductive")
+    probe_pin = sel.probe_pin
+    if probe_pin and th and not probe_pin.startswith(("^", "~", "!")):
+        probe_pin = _prefix_pin(probe_pin, mcu)
+    elif probe_pin and th and ":" not in probe_pin:
+        # Preserve modifiers while adding the MCU name.
+        lead = ""
+        rest = probe_pin
+        while rest and rest[0] in "!^~":
+            lead += rest[0]
+            rest = rest[1:]
+        probe_pin = f"{lead}{mcu}:{rest}"
+
+    if probe_id == "bltouch":
+        control_pin = sel.probe_control_pin
+        if th and control_pin and ":" not in control_pin and "REPLACE_WITH" not in control_pin:
+            control_pin = _prefix_pin(control_pin, mcu)
+        sensor = probe_pin or "REPLACE_WITH_YOUR_BLTOUCH_SENSOR_PIN"
+        if not sensor.startswith("^"):
+            sensor = "^" + sensor
+        out.extend([
+            "[bltouch]",
+            f"sensor_pin: {sensor}",
+            f"control_pin: {control_pin or 'REPLACE_WITH_YOUR_BLTOUCH_CONTROL_PIN'}",
+            f"x_offset: {sel.probe_x_offset}",
+            f"y_offset: {sel.probe_y_offset}",
+            "z_offset: 0",
+            "speed: 10.0",
+            "samples: 3",
+            "sample_retract_dist: 3.0",
+            "",
+        ])
+    elif probe_id == "beacon":
+        out.extend([
+            "[beacon]",
+            f"serial: {probe_cfg['serial_placeholder']}",
+            f"x_offset: {sel.probe_x_offset}",
+            f"y_offset: {sel.probe_y_offset}",
+            "trigger_distance: 2",
+            "# Calibrate with BEACON_CALIBRATE; set home_xy_position in [safe_z_home].",
+            "",
+        ])
+    elif probe_id == "cartographer":
+        out.extend([
+            "[cartographer]",
+            "mcu: cartographer",
+            f"x_offset: {sel.probe_x_offset}",
+            f"y_offset: {sel.probe_y_offset}",
+            "verbose: no",
+            "# Calibrate with CARTOGRAPHER_CALIBRATE.",
+            "",
+        ])
+    elif probe_id == "sensorless":
+        out.extend([
+            "# Sensorless X/Y homing: fill in the real diag pins and SGTHRS values.",
+            "# [tmc2209 stepper_x]",
+            "# diag0_pin: ^REPLACE_WITH_X_DIAG_PIN",
+            "# driver_SGTHRS: 0  # tune with TMC_DEBUG / STEPPER_BUZZ",
+            "# [tmc2209 stepper_y]",
+            "# diag0_pin: ^REPLACE_WITH_Y_DIAG_PIN",
+            "# driver_SGTHRS: 0",
+            "# Then set stepper_x/stepper_y endstop_pin to tmc2209_x:virtual_endstop / tmc2209_y:virtual_endstop.",
+            "",
+        ])
+    else:
+        out.extend([
+            "[probe]",
+            f"pin: {probe_pin}",
+            f"x_offset: {sel.probe_x_offset}",
+            f"y_offset: {sel.probe_y_offset}",
+            "z_offset: 0",
+            "speed: 10.0",
+            "samples: 3",
+            "samples_result: median",
+            "sample_retract_dist: 3.0",
+            "samples_tolerance: 0.006",
+            "samples_tolerance_retries: 3",
+            "",
+        ])
 
     fan_pin = _prefix_pin(tp.get("fan_pin"), mcu) if th and tp.get("fan_pin") else pins.get("fan_pin")
     hotend_fan_pin = (
@@ -621,6 +721,17 @@ def render_firmware_md(selection: Selection) -> str:
                 "`/dev/serial/by-id/` entry into the generated `[mcu toolhead]` section.",
                 f"Toolhead USB pins: {tfw.get('usb_pins')}.",
             ]
+    if sel.probe:
+        lines += [
+            "",
+            "## Probe / sensing",
+            "",
+            f"- Type: {sel.probe['name']}",
+            f"- Klipper section: [{sel.probe['section']}]",
+            f"- X/Y offsets: {sel.probe_x_offset}, {sel.probe_y_offset} mm (measure with PROBE_CALIBRATE)",
+            f"- Source: {sel.probe['source']}",
+        ]
+        lines += [f"- {note}" for note in sel.probe.get("notes", [])]
     if sel.design:
         lines += [
             "",
@@ -681,6 +792,7 @@ def render_verify_md(selection: Selection) -> str:
         "- [ ] Z endstop triggers at the expected height",
         "- [ ] `home_xy_position` in `[safe_z_home]` points at the real Z endstop location",
         "- [ ] Probe triggers reliably; run `PROBE_CALIBRATE` and save `z_offset`",
+        f"- [ ] Probe type is {sel.probe['name'] if sel.probe else 'inductive'}; section and pins match the installed hardware",
         f"- [ ] {'QGL' if sel.printer['leveling'] == 'quad_gantry_level' else 'Z_TILT_ADJUST'} points are inside the bed and ports are reachable",
         "- [ ] PID tune hotend and bed",
         "- [ ] Extruder `rotation_distance` calibrated; Z `rotation_distance` matches the installed leadscrew",

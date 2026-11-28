@@ -7,104 +7,332 @@
       "manufacturer": "BigTreeTech",
       "name": "EBB36/42 CAN V1.0",
       "confidence": "verified",
-      "sources": ["reference/toolhead/btt-ebb-can-v1.0.cfg", "reference/toolhead/klipper-ebb-can-v1.0.cfg"],
-      "connections": ["can", "usb"],
-      "firmware": {"mcu": "STM32F072", "bootloader": "8KiB with CanBoot, otherwise none", "clock": "8MHz", "can_pins": "PB8/PB9", "usb_pins": "PA11/PA12", "can_speed": 1000000},
-      "driver": {"type": "tmc2209", "mode": "uart", "sense_resistor": "0.110", "run_current": "0.650"},
-      "pins": {
-        "extruder": {"step_pin": "PA9", "dir_pin": "!PA8", "enable_pin": "!PA10", "driver_pin": "PA13", "heater_pin": "PB1", "sensor_pin": "PA0"},
-        "fan_pin": "PA1", "hotend_fan_pin": "PA2", "neopixel_pin": null,
-        "probe_pin": null, "endstop_x": null, "endstop_y": null,
-        "adxl": {"chip": "adxl345", "cs_pin": "PB12", "spi_bus": "spi2"}
+      "sources": [
+        "reference/toolhead/btt-ebb-can-v1.0.cfg",
+        "reference/toolhead/klipper-ebb-can-v1.0.cfg"
+      ],
+      "connections": [
+        "can",
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "STM32F072",
+        "bootloader": "8KiB with CanBoot, otherwise none",
+        "clock": "8MHz",
+        "can_pins": "PB8/PB9",
+        "usb_pins": "PA11/PA12",
+        "can_speed": 1000000
       },
-      "notes": ["V1.0 uses STM32F072; V1.1/V1.2 use STM32G0B1 and are not firmware-compatible."]
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": "0.110",
+        "run_current": "0.650"
+      },
+      "pins": {
+        "extruder": {
+          "step_pin": "PA9",
+          "dir_pin": "!PA8",
+          "enable_pin": "!PA10",
+          "driver_pin": "PA13",
+          "heater_pin": "PB1",
+          "sensor_pin": "PA0"
+        },
+        "fan_pin": "PA1",
+        "hotend_fan_pin": "PA2",
+        "neopixel_pin": null,
+        "probe_pin": null,
+        "endstop_x": null,
+        "endstop_y": null,
+        "adxl": {
+          "chip": "adxl345",
+          "cs_pin": "PB12",
+          "spi_bus": "spi2"
+        }
+      },
+      "notes": [
+        "V1.0 uses STM32F072; V1.1/V1.2 use STM32G0B1 and are not firmware-compatible."
+      ]
     },
     {
       "id": "btt_ebb36_42_can_v1_1",
       "manufacturer": "BigTreeTech",
       "name": "EBB36/42 CAN V1.1",
       "confidence": "verified",
-      "sources": ["reference/toolhead/btt-ebb-can-v1.1.cfg", "reference/toolhead/klipper-ebb-can-v1.1.cfg"],
-      "connections": ["can", "usb"],
-      "firmware": {"mcu": "STM32G0B1", "bootloader": "8KiB with CanBoot, otherwise none", "clock": "8MHz", "can_pins": "PB0/PB1", "usb_pins": "PA11/PA12", "can_speed": 1000000},
-      "driver": {"type": "tmc2209", "mode": "uart", "sense_resistor": "0.110", "run_current": "0.650"},
-      "pins": {
-        "extruder": {"step_pin": "PD0", "dir_pin": "!PD1", "enable_pin": "!PD2", "driver_pin": "PA15", "heater_pin": "PA2", "sensor_pin": "PA3"},
-        "fan_pin": "PA0", "hotend_fan_pin": "PA1", "neopixel_pin": null,
-        "probe_pin": null, "endstop_x": null, "endstop_y": null,
-        "adxl": {"chip": "adxl345", "cs_pin": "PB12", "spi_bus": "spi2_PB2_PB11_PB10"}
+      "sources": [
+        "reference/toolhead/btt-ebb-can-v1.1.cfg",
+        "reference/toolhead/klipper-ebb-can-v1.1.cfg"
+      ],
+      "connections": [
+        "can",
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "STM32G0B1",
+        "bootloader": "8KiB with CanBoot, otherwise none",
+        "clock": "8MHz",
+        "can_pins": "PB0/PB1",
+        "usb_pins": "PA11/PA12",
+        "can_speed": 1000000
       },
-      "notes": ["V1.1 hotend heater is PA2; V1.2 moved it to PB13.", "BTT warns that DFU on V1.1 can drive PA2 high and heat the hotend: disconnect hotend power while in DFU."]
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": "0.110",
+        "run_current": "0.650"
+      },
+      "pins": {
+        "extruder": {
+          "step_pin": "PD0",
+          "dir_pin": "!PD1",
+          "enable_pin": "!PD2",
+          "driver_pin": "PA15",
+          "heater_pin": "PA2",
+          "sensor_pin": "PA3"
+        },
+        "fan_pin": "PA0",
+        "hotend_fan_pin": "PA1",
+        "neopixel_pin": null,
+        "probe_pin": null,
+        "endstop_x": null,
+        "endstop_y": null,
+        "adxl": {
+          "chip": "adxl345",
+          "cs_pin": "PB12",
+          "spi_bus": "spi2_PB2_PB11_PB10"
+        }
+      },
+      "notes": [
+        "V1.1 hotend heater is PA2; V1.2 moved it to PB13.",
+        "BTT warns that DFU on V1.1 can drive PA2 high and heat the hotend: disconnect hotend power while in DFU."
+      ]
     },
     {
       "id": "btt_ebb36_42_can_v1_2",
       "manufacturer": "BigTreeTech",
       "name": "EBB36/42 CAN V1.2",
       "confidence": "verified",
-      "sources": ["reference/toolhead/btt-ebb-can-v1.2.cfg", "reference/toolhead/klipper-ebb-can-v1.2.cfg"],
-      "connections": ["can", "usb"],
-      "firmware": {"mcu": "STM32G0B1", "bootloader": "8KiB with CanBoot, otherwise none", "clock": "8MHz", "can_pins": "PB0/PB1", "usb_pins": "PA11/PA12", "can_speed": 1000000},
-      "driver": {"type": "tmc2209", "mode": "uart", "sense_resistor": "0.110", "run_current": "0.650"},
-      "pins": {
-        "extruder": {"step_pin": "PD0", "dir_pin": "!PD1", "enable_pin": "!PD2", "driver_pin": "PA15", "heater_pin": "PB13", "sensor_pin": "PA3"},
-        "fan_pin": "PA0", "hotend_fan_pin": "PA1", "neopixel_pin": null,
-        "probe_pin": null, "endstop_x": null, "endstop_y": null,
-        "adxl": {"chip": "adxl345", "cs_pin": "PB12", "spi_bus": "spi2_PB2_PB11_PB10"}
+      "sources": [
+        "reference/toolhead/btt-ebb-can-v1.2.cfg",
+        "reference/toolhead/klipper-ebb-can-v1.2.cfg"
+      ],
+      "connections": [
+        "can",
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "STM32G0B1",
+        "bootloader": "8KiB with CanBoot, otherwise none",
+        "clock": "8MHz",
+        "can_pins": "PB0/PB1",
+        "usb_pins": "PA11/PA12",
+        "can_speed": 1000000
       },
-      "notes": ["V1.2 differs from V1.1 only by the hotend heater pin (PB13 instead of PA2)."]
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": "0.110",
+        "run_current": "0.650"
+      },
+      "pins": {
+        "extruder": {
+          "step_pin": "PD0",
+          "dir_pin": "!PD1",
+          "enable_pin": "!PD2",
+          "driver_pin": "PA15",
+          "heater_pin": "PB13",
+          "sensor_pin": "PA3"
+        },
+        "fan_pin": "PA0",
+        "hotend_fan_pin": "PA1",
+        "neopixel_pin": null,
+        "probe_pin": null,
+        "endstop_x": null,
+        "endstop_y": null,
+        "adxl": {
+          "chip": "adxl345",
+          "cs_pin": "PB12",
+          "spi_bus": "spi2_PB2_PB11_PB10"
+        }
+      },
+      "notes": [
+        "V1.2 differs from V1.1 only by the hotend heater pin (PB13 instead of PA2)."
+      ]
     },
     {
       "id": "btt_ebb_sb2209_can_rp2040",
       "manufacturer": "BigTreeTech",
       "name": "EBB SB2209 CAN (RP2040)",
       "confidence": "verified",
-      "sources": ["reference/toolhead/btt-ebb-sb2209-rp2040-can.cfg"],
-      "connections": ["can", "usb"],
-      "firmware": {"mcu": "RP2040", "bootloader": "see board documentation", "clock": "not applicable", "can_pins": "gpio4/gpio5", "usb_pins": "USB", "can_speed": 1000000},
-      "driver": {"type": "tmc2209", "mode": "uart", "sense_resistor": "0.110", "run_current": "0.650"},
-      "pins": {
-        "extruder": {"step_pin": "gpio18", "dir_pin": "!gpio19", "enable_pin": "!gpio17", "driver_pin": "gpio20", "heater_pin": "gpio7", "sensor_pin": "gpio27"},
-        "fan_pin": "gpio13", "hotend_fan_pin": "gpio14", "neopixel_pin": null,
-        "probe_pin": null, "endstop_x": null, "endstop_y": null,
-        "adxl": {"chip": "adxl345", "cs_pin": "gpio1"},
-        "bltouch": {"sensor_pin": "^gpio21", "control_pin": "gpio22"}
+      "sources": [
+        "reference/toolhead/btt-ebb-sb2209-rp2040-can.cfg"
+      ],
+      "connections": [
+        "can",
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "RP2040",
+        "bootloader": "see board documentation",
+        "clock": "not applicable",
+        "can_pins": "gpio4/gpio5",
+        "usb_pins": "USB",
+        "can_speed": 1000000
       },
-      "notes": ["BLTouch pins are available on this board but are emitted as commented alternatives."]
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": "0.110",
+        "run_current": "0.650"
+      },
+      "pins": {
+        "extruder": {
+          "step_pin": "gpio18",
+          "dir_pin": "!gpio19",
+          "enable_pin": "!gpio17",
+          "driver_pin": "gpio20",
+          "heater_pin": "gpio7",
+          "sensor_pin": "gpio27"
+        },
+        "fan_pin": "gpio13",
+        "hotend_fan_pin": "gpio14",
+        "neopixel_pin": null,
+        "probe_pin": null,
+        "endstop_x": null,
+        "endstop_y": null,
+        "adxl": {
+          "chip": "adxl345",
+          "cs_pin": "gpio1"
+        },
+        "bltouch": {
+          "sensor_pin": "^gpio21",
+          "control_pin": "gpio22"
+        }
+      },
+      "notes": [
+        "BLTouch pins are available on this board but are emitted as commented alternatives."
+      ]
     },
     {
       "id": "btt_ebb_sb2240_2209_can",
       "manufacturer": "BigTreeTech",
       "name": "EBB SB2240/SB2209 CAN V1.0",
       "confidence": "verified",
-      "sources": ["reference/toolhead/btt-ebb-sb2240-2209-can.cfg", "reference/toolhead/klipper-ebb-sb-can-v1.0.cfg"],
-      "connections": ["can", "usb"],
-      "variants": [
-        {"id": "tmc2209", "label": "TMC2209 version", "driver": {"type": "tmc2209", "mode": "uart", "sense_resistor": "0.110", "run_current": "0.650"}},
-        {"id": "tmc2240", "label": "TMC2240 version", "driver": {"type": "tmc2240", "mode": "spi_bus", "driver_pin": "PA15", "spi_bus": "spi2_PB2_PB11_PB10", "sense_resistor": "0.110", "run_current": "0.650", "extra": {"driver_TPFD": "0"}}}
+      "sources": [
+        "reference/toolhead/btt-ebb-sb2240-2209-can.cfg",
+        "reference/toolhead/klipper-ebb-sb-can-v1.0.cfg"
       ],
-      "firmware": {"mcu": "STM32G0B1", "bootloader": "8KiB with CanBoot, otherwise none", "clock": "8MHz", "can_pins": "PB0/PB1", "usb_pins": "PA11/PA12", "can_speed": 1000000},
-      "driver": {"type": "tmc2209", "mode": "uart", "sense_resistor": "0.110", "run_current": "0.650"},
-      "pins": {
-        "extruder": {"step_pin": "PD0", "dir_pin": "!PD1", "enable_pin": "!PD2", "driver_pin": "PA15", "heater_pin": "PB13", "sensor_pin": "PA3"},
-        "fan_pin": "PA1", "hotend_fan_pin": "PA0", "neopixel_pin": null,
-        "probe_pin": null, "endstop_x": null, "endstop_y": null,
-        "adxl": {"chip": "adxl345", "cs_pin": "PB12", "spi_bus": "spi2_PB2_PB11_PB10"}
+      "connections": [
+        "can",
+        "usb"
+      ],
+      "variants": [
+        {
+          "id": "tmc2209",
+          "label": "TMC2209 version",
+          "driver": {
+            "type": "tmc2209",
+            "mode": "uart",
+            "sense_resistor": "0.110",
+            "run_current": "0.650"
+          }
+        },
+        {
+          "id": "tmc2240",
+          "label": "TMC2240 version",
+          "driver": {
+            "type": "tmc2240",
+            "mode": "spi_bus",
+            "driver_pin": "PA15",
+            "spi_bus": "spi2_PB2_PB11_PB10",
+            "sense_resistor": "0.110",
+            "run_current": "0.650",
+            "extra": {
+              "driver_TPFD": "0"
+            }
+          }
+        }
+      ],
+      "firmware": {
+        "mcu": "STM32G0B1",
+        "bootloader": "8KiB with CanBoot, otherwise none",
+        "clock": "8MHz",
+        "can_pins": "PB0/PB1",
+        "usb_pins": "PA11/PA12",
+        "can_speed": 1000000
       },
-      "notes": ["Select the TMC2209 or TMC2240 variant to match the driver fitted to the board."]
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": "0.110",
+        "run_current": "0.650"
+      },
+      "pins": {
+        "extruder": {
+          "step_pin": "PD0",
+          "dir_pin": "!PD1",
+          "enable_pin": "!PD2",
+          "driver_pin": "PA15",
+          "heater_pin": "PB13",
+          "sensor_pin": "PA3"
+        },
+        "fan_pin": "PA1",
+        "hotend_fan_pin": "PA0",
+        "neopixel_pin": null,
+        "probe_pin": null,
+        "endstop_x": null,
+        "endstop_y": null,
+        "adxl": {
+          "chip": "adxl345",
+          "cs_pin": "PB12",
+          "spi_bus": "spi2_PB2_PB11_PB10"
+        }
+      },
+      "notes": [
+        "Select the TMC2209 or TMC2240 variant to match the driver fitted to the board."
+      ]
     },
     {
       "id": "btt_ebb36_gen2",
       "manufacturer": "BigTreeTech",
       "name": "EBB36 GEN2 V1.0",
       "confidence": "verified",
-      "sources": ["reference/toolhead/btt-ebb36-gen2.cfg"],
-      "connections": ["can", "usb"],
-      "firmware": {"mcu": "STM32G0B1", "bootloader": "8KiB with CanBoot, otherwise none", "clock": "8MHz", "can_pins": "PB12/PB13", "usb_pins": "PA11/PA12", "can_speed": 1000000},
-      "driver": {"type": "tmc2209", "mode": "uart", "sense_resistor": "0.110", "run_current": "0.650"},
+      "sources": [
+        "reference/toolhead/btt-ebb36-gen2.cfg"
+      ],
+      "connections": [
+        "can",
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "STM32G0B1",
+        "bootloader": "8KiB with CanBoot, otherwise none",
+        "clock": "8MHz",
+        "can_pins": "PB12/PB13",
+        "usb_pins": "PA11/PA12",
+        "can_speed": 1000000
+      },
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": "0.110",
+        "run_current": "0.650"
+      },
       "pins": {
-        "extruder": {"step_pin": "PB14", "dir_pin": "!PA8", "enable_pin": "!PB6", "driver_pin": "PB3", "heater_pin": "PB4", "sensor_pin": "PA3"},
-        "fan_pin": "PD3", "hotend_fan_pin": "PA5", "neopixel_pin": null,
-        "probe_pin": null, "endstop_x": null, "endstop_y": null,
+        "extruder": {
+          "step_pin": "PB14",
+          "dir_pin": "!PA8",
+          "enable_pin": "!PB6",
+          "driver_pin": "PB3",
+          "heater_pin": "PB4",
+          "sensor_pin": "PA3"
+        },
+        "fan_pin": "PD3",
+        "hotend_fan_pin": "PA5",
+        "neopixel_pin": null,
+        "probe_pin": null,
+        "endstop_x": null,
+        "endstop_y": null,
         "adxl": null
       },
       "notes": []
@@ -114,14 +342,42 @@
       "manufacturer": "BigTreeTech",
       "name": "EBB42 GEN2 V1.0",
       "confidence": "verified",
-      "sources": ["reference/toolhead/btt-ebb42-gen2.cfg"],
-      "connections": ["can", "usb"],
-      "firmware": {"mcu": "STM32G0B1", "bootloader": "8KiB with CanBoot, otherwise none", "clock": "8MHz", "can_pins": "PB12/PB13", "usb_pins": "PA11/PA12", "can_speed": 1000000},
-      "driver": {"type": "tmc2209", "mode": "uart", "sense_resistor": "0.110", "run_current": "0.650"},
+      "sources": [
+        "reference/toolhead/btt-ebb42-gen2.cfg"
+      ],
+      "connections": [
+        "can",
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "STM32G0B1",
+        "bootloader": "8KiB with CanBoot, otherwise none",
+        "clock": "8MHz",
+        "can_pins": "PB12/PB13",
+        "usb_pins": "PA11/PA12",
+        "can_speed": 1000000
+      },
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": "0.110",
+        "run_current": "0.650"
+      },
       "pins": {
-        "extruder": {"step_pin": "PD3", "dir_pin": "!PD2", "enable_pin": "!PB6", "driver_pin": "PB3", "heater_pin": "PB0", "sensor_pin": "PA1"},
-        "fan_pin": "PB8", "hotend_fan_pin": "PB15", "neopixel_pin": null,
-        "probe_pin": null, "endstop_x": null, "endstop_y": null,
+        "extruder": {
+          "step_pin": "PD3",
+          "dir_pin": "!PD2",
+          "enable_pin": "!PB6",
+          "driver_pin": "PB3",
+          "heater_pin": "PB0",
+          "sensor_pin": "PA1"
+        },
+        "fan_pin": "PB8",
+        "hotend_fan_pin": "PB15",
+        "neopixel_pin": null,
+        "probe_pin": null,
+        "endstop_x": null,
+        "endstop_y": null,
         "adxl": null
       },
       "notes": []
@@ -131,32 +387,94 @@
       "manufacturer": "BigTreeTech",
       "name": "EBB SB2209 USB V1.0",
       "confidence": "verified",
-      "sources": ["reference/toolhead/btt-ebb-sb2209-usb.cfg"],
-      "connections": ["usb"],
-      "firmware": {"mcu": "RP2040", "bootloader": "see board documentation", "clock": "not applicable", "can_pins": null, "usb_pins": "USB", "can_speed": null},
-      "driver": {"type": "tmc2209", "mode": "uart", "sense_resistor": "0.110", "run_current": "0.650"},
+      "sources": [
+        "reference/toolhead/btt-ebb-sb2209-usb.cfg"
+      ],
+      "connections": [
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "RP2040",
+        "bootloader": "see board documentation",
+        "clock": "not applicable",
+        "can_pins": null,
+        "usb_pins": "USB",
+        "can_speed": null
+      },
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": "0.110",
+        "run_current": "0.650"
+      },
       "pins": {
-        "extruder": {"step_pin": "gpio18", "dir_pin": "!gpio19", "enable_pin": "!gpio17", "driver_pin": "gpio20", "heater_pin": "gpio7", "sensor_pin": "gpio26"},
-        "fan_pin": null, "hotend_fan_pin": null, "neopixel_pin": null,
-        "probe_pin": null, "endstop_x": null, "endstop_y": null,
+        "extruder": {
+          "step_pin": "gpio18",
+          "dir_pin": "!gpio19",
+          "enable_pin": "!gpio17",
+          "driver_pin": "gpio20",
+          "heater_pin": "gpio7",
+          "sensor_pin": "gpio26"
+        },
+        "fan_pin": null,
+        "hotend_fan_pin": null,
+        "neopixel_pin": null,
+        "probe_pin": null,
+        "endstop_x": null,
+        "endstop_y": null,
         "adxl": null
       },
-      "notes": ["USB-only board; no CAN mode.", "The sample config does not define fans — add them manually from the board pinout."]
+      "notes": [
+        "USB-only board; no CAN mode.",
+        "The sample config does not define fans \u2014 add them manually from the board pinout."
+      ]
     },
     {
       "id": "btt_hermit_crab_can",
       "manufacturer": "BigTreeTech",
       "name": "Hermit Crab CAN",
       "confidence": "verified",
-      "sources": ["reference/toolhead/klipper-hermit-crab-canbus.cfg"],
-      "connections": ["can", "usb"],
-      "firmware": {"mcu": "STM32F072", "bootloader": "8KiB with CanBoot, otherwise none", "clock": "8MHz", "can_pins": "PB8/PB9", "usb_pins": "PA11/PA12", "can_speed": 1000000},
-      "driver": {"type": "tmc2209", "mode": "uart", "sense_resistor": "0.110", "run_current": "0.650"},
+      "sources": [
+        "reference/toolhead/klipper-hermit-crab-canbus.cfg"
+      ],
+      "connections": [
+        "can",
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "STM32F072",
+        "bootloader": "8KiB with CanBoot, otherwise none",
+        "clock": "8MHz",
+        "can_pins": "PB8/PB9",
+        "usb_pins": "PA11/PA12",
+        "can_speed": 1000000
+      },
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": "0.110",
+        "run_current": "0.650"
+      },
       "pins": {
-        "extruder": {"step_pin": "PA6", "dir_pin": "!PA7", "enable_pin": "!PA5", "driver_pin": "PB0", "heater_pin": "PA2", "sensor_pin": "PA1"},
-        "fan_pin": "PA4", "hotend_fan_pin": "PA3", "neopixel_pin": null,
-        "probe_pin": null, "endstop_x": null, "endstop_y": null,
-        "adxl": {"chip": "adxl345", "cs_pin": "PB12", "spi_bus": "spi2"}
+        "extruder": {
+          "step_pin": "PA6",
+          "dir_pin": "!PA7",
+          "enable_pin": "!PA5",
+          "driver_pin": "PB0",
+          "heater_pin": "PA2",
+          "sensor_pin": "PA1"
+        },
+        "fan_pin": "PA4",
+        "hotend_fan_pin": "PA3",
+        "neopixel_pin": null,
+        "probe_pin": null,
+        "endstop_x": null,
+        "endstop_y": null,
+        "adxl": {
+          "chip": "adxl345",
+          "cs_pin": "PB12",
+          "spi_bus": "spi2"
+        }
       },
       "notes": []
     },
@@ -165,168 +483,559 @@
       "manufacturer": "Mellow",
       "name": "FLY SB2040 V1/V2",
       "confidence": "verified",
-      "sources": ["https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sb2040/sb2040/cfg"],
-      "connections": ["can", "usb"],
-      "firmware": {"mcu": "RP2040", "bootloader": "see board documentation", "clock": "not applicable", "can_pins": "see board documentation", "usb_pins": "USB", "can_speed": 1000000},
-      "driver": {"type": "tmc2209", "mode": "uart", "sense_resistor": "0.110", "run_current": "0.6"},
-      "pins": {
-        "extruder": {"step_pin": "gpio9", "dir_pin": "gpio10", "enable_pin": "!gpio7", "driver_pin": "gpio8", "heater_pin": "gpio6", "sensor_pin": "gpio27"},
-        "fan_pin": "gpio13", "hotend_fan_pin": "gpio14", "neopixel_pin": "gpio12",
-        "probe_pin": "^gpio25", "endstop_x": "!gpio29", "endstop_y": null,
-        "adxl": {"chip": "adxl345", "cs_pin": "gpio1", "spi": {"sclk": "gpio0", "mosi": "gpio3", "miso": "gpio2"}}
+      "sources": [
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sb2040/sb2040/cfg"
+      ],
+      "connections": [
+        "can",
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "RP2040",
+        "bootloader": "see board documentation",
+        "clock": "not applicable",
+        "can_pins": "see board documentation",
+        "usb_pins": "USB",
+        "can_speed": 1000000
       },
-      "notes": ["Endstop and probe pins are alternatives in the Mellow docs; endstop_x is emitted commented.", "V2 additionally supports MAX31865 PT100 on gpio22."]
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": "0.110",
+        "run_current": "0.6"
+      },
+      "pins": {
+        "extruder": {
+          "step_pin": "gpio9",
+          "dir_pin": "gpio10",
+          "enable_pin": "!gpio7",
+          "driver_pin": "gpio8",
+          "heater_pin": "gpio6",
+          "sensor_pin": "gpio27"
+        },
+        "fan_pin": "gpio13",
+        "hotend_fan_pin": "gpio14",
+        "neopixel_pin": "gpio12",
+        "probe_pin": "^gpio25",
+        "endstop_x": "!gpio29",
+        "endstop_y": null,
+        "adxl": {
+          "chip": "adxl345",
+          "cs_pin": "gpio1",
+          "spi": {
+            "sclk": "gpio0",
+            "mosi": "gpio3",
+            "miso": "gpio2"
+          }
+        },
+        "bltouch": {
+          "sensor_pin": "^gpio29",
+          "control_pin": "gpio28"
+        }
+      },
+      "notes": [
+        "Endstop and probe pins are alternatives in the Mellow docs; endstop_x is emitted commented.",
+        "V2 additionally supports MAX31865 PT100 on gpio22."
+      ]
     },
     {
       "id": "mellow_sb2040_pro",
       "manufacturer": "Mellow",
       "name": "FLY SB2040 PRO",
       "confidence": "verified",
-      "sources": ["https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sb2040/sb2040-pro/cfg"],
-      "connections": ["can", "usb"],
-      "firmware": {"mcu": "RP2040", "bootloader": "see board documentation", "clock": "not applicable", "can_pins": "see board documentation", "usb_pins": "USB", "can_speed": 1000000},
-      "driver": {"type": "tmc2240", "mode": "spi_software", "driver_pin": "gpio11", "spi": {"sclk": "gpio0", "mosi": "gpio3", "miso": "gpio2"}, "sense_resistor": "0.110", "run_current": "0.65", "extra": {"rref": "12300", "driver_TPFD": "0"}},
-      "pins": {
-        "extruder": {"step_pin": "gpio9", "dir_pin": "gpio10", "enable_pin": "!gpio7", "driver_pin": "gpio11", "heater_pin": "gpio6", "sensor_pin": "gpio27"},
-        "fan_pin": "gpio13", "hotend_fan_pin": "gpio14", "neopixel_pin": "gpio12",
-        "probe_pin": "^gpio25", "endstop_x": "!gpio29", "endstop_y": null,
-        "adxl": {"chip": "adxl345", "cs_pin": "gpio1", "spi": {"sclk": "gpio0", "mosi": "gpio3", "miso": "gpio2"}}
+      "sources": [
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sb2040/sb2040-pro/cfg"
+      ],
+      "connections": [
+        "can",
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "RP2040",
+        "bootloader": "see board documentation",
+        "clock": "not applicable",
+        "can_pins": "see board documentation",
+        "usb_pins": "USB",
+        "can_speed": 1000000
       },
-      "notes": ["TMC2240 driver on software SPI."]
+      "driver": {
+        "type": "tmc2240",
+        "mode": "spi_software",
+        "driver_pin": "gpio11",
+        "spi": {
+          "sclk": "gpio0",
+          "mosi": "gpio3",
+          "miso": "gpio2"
+        },
+        "sense_resistor": "0.110",
+        "run_current": "0.65",
+        "extra": {
+          "rref": "12300",
+          "driver_TPFD": "0"
+        }
+      },
+      "pins": {
+        "extruder": {
+          "step_pin": "gpio9",
+          "dir_pin": "gpio10",
+          "enable_pin": "!gpio7",
+          "driver_pin": "gpio11",
+          "heater_pin": "gpio6",
+          "sensor_pin": "gpio27"
+        },
+        "fan_pin": "gpio13",
+        "hotend_fan_pin": "gpio14",
+        "neopixel_pin": "gpio12",
+        "probe_pin": "^gpio25",
+        "endstop_x": "!gpio29",
+        "endstop_y": null,
+        "adxl": {
+          "chip": "adxl345",
+          "cs_pin": "gpio1",
+          "spi": {
+            "sclk": "gpio0",
+            "mosi": "gpio3",
+            "miso": "gpio2"
+          }
+        },
+        "bltouch": {
+          "sensor_pin": "^gpio29",
+          "control_pin": "gpio28"
+        }
+      },
+      "notes": [
+        "TMC2240 driver on software SPI."
+      ]
     },
     {
       "id": "mellow_sb2040_pro_v3",
       "manufacturer": "Mellow",
       "name": "FLY SB2040 PRO V3",
       "confidence": "verified",
-      "sources": ["https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sb2040/sb2040-pro-v3/cfg"],
-      "connections": ["can", "usb"],
-      "firmware": {"mcu": "see board documentation", "bootloader": "see board documentation", "clock": "not applicable", "can_pins": "CAN or RS232", "usb_pins": "USB", "can_speed": 1000000},
-      "driver": {"type": "tmc2240", "mode": "uart", "sense_resistor": "0.110", "run_current": "0.65", "extra": {"rref": "12300", "driver_TPFD": "0"}},
-      "pins": {
-        "extruder": {"step_pin": "gpio14", "dir_pin": "gpio13", "enable_pin": "!gpio16", "driver_pin": "gpio15", "heater_pin": "gpio23", "sensor_pin": "gpio27"},
-        "fan_pin": "gpio24", "hotend_fan_pin": "gpio19", "neopixel_pin": "gpio26",
-        "probe_pin": "^gpio22", "endstop_x": "^!gpio18", "endstop_y": null,
-        "adxl": {"chip": "lis2dw", "cs_pin": "gpio12", "spi_bus": "spi0_gpio4_gpio3_gpio2"}
+      "sources": [
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sb2040/sb2040-pro-v3/cfg"
+      ],
+      "connections": [
+        "can",
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "see board documentation",
+        "bootloader": "see board documentation",
+        "clock": "not applicable",
+        "can_pins": "CAN or RS232",
+        "usb_pins": "USB",
+        "can_speed": 1000000
       },
-      "notes": ["The Mellow sample uses a TMC2240 with uart_pin, plus LIS2DW on hardware SPI."]
+      "driver": {
+        "type": "tmc2240",
+        "mode": "uart",
+        "sense_resistor": "0.110",
+        "run_current": "0.65",
+        "extra": {
+          "rref": "12300",
+          "driver_TPFD": "0"
+        }
+      },
+      "pins": {
+        "extruder": {
+          "step_pin": "gpio14",
+          "dir_pin": "gpio13",
+          "enable_pin": "!gpio16",
+          "driver_pin": "gpio15",
+          "heater_pin": "gpio23",
+          "sensor_pin": "gpio27"
+        },
+        "fan_pin": "gpio24",
+        "hotend_fan_pin": "gpio19",
+        "neopixel_pin": "gpio26",
+        "probe_pin": "^gpio22",
+        "endstop_x": "^!gpio18",
+        "endstop_y": null,
+        "adxl": {
+          "chip": "lis2dw",
+          "cs_pin": "gpio12",
+          "spi_bus": "spi0_gpio4_gpio3_gpio2"
+        }
+      },
+      "notes": [
+        "The Mellow sample uses a TMC2240 with uart_pin, plus LIS2DW on hardware SPI."
+      ]
     },
     {
       "id": "mellow_sht36_v3",
       "manufacturer": "Mellow",
       "name": "FLY SHT36 V3",
       "confidence": "verified",
-      "sources": ["https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_v3/cfg"],
-      "connections": ["can", "usb"],
-      "firmware": {"mcu": "see board documentation", "bootloader": "see board documentation", "clock": "not applicable", "can_pins": "CAN or RS232", "usb_pins": "USB", "can_speed": 1000000},
-      "driver": {"type": "tmc2209", "mode": "uart", "sense_resistor": "0.110", "run_current": "0.8"},
-      "pins": {
-        "extruder": {"step_pin": "gpio7", "dir_pin": "gpio6", "enable_pin": "!gpio14", "driver_pin": "gpio15", "heater_pin": "gpio23", "sensor_pin": "gpio27"},
-        "fan_pin": "gpio21", "hotend_fan_pin": "gpio13", "neopixel_pin": "gpio26",
-        "probe_pin": "^gpio22", "endstop_x": "^!gpio16", "endstop_y": null,
-        "adxl": {"chip": "lis2dw", "cs_pin": "gpio12", "spi_bus": "spi0_gpio4_gpio3_gpio2"}
+      "sources": [
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_v3/cfg"
+      ],
+      "connections": [
+        "can",
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "see board documentation",
+        "bootloader": "see board documentation",
+        "clock": "not applicable",
+        "can_pins": "CAN or RS232",
+        "usb_pins": "USB",
+        "can_speed": 1000000
       },
-      "notes": ["Probe and endstop pins are commented alternatives in the Mellow sample."]
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": "0.110",
+        "run_current": "0.8"
+      },
+      "pins": {
+        "extruder": {
+          "step_pin": "gpio7",
+          "dir_pin": "gpio6",
+          "enable_pin": "!gpio14",
+          "driver_pin": "gpio15",
+          "heater_pin": "gpio23",
+          "sensor_pin": "gpio27"
+        },
+        "fan_pin": "gpio21",
+        "hotend_fan_pin": "gpio13",
+        "neopixel_pin": "gpio26",
+        "probe_pin": "^gpio22",
+        "endstop_x": "^!gpio16",
+        "endstop_y": null,
+        "adxl": {
+          "chip": "lis2dw",
+          "cs_pin": "gpio12",
+          "spi_bus": "spi0_gpio4_gpio3_gpio2"
+        },
+        "bltouch": {
+          "sensor_pin": "^gpio22",
+          "control_pin": "gpio24"
+        }
+      },
+      "notes": [
+        "Probe and endstop pins are commented alternatives in the Mellow sample."
+      ]
     },
     {
       "id": "mellow_sht36_pro",
       "manufacturer": "Mellow",
       "name": "FLY SHT36 PRO",
       "confidence": "verified",
-      "sources": ["https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_pro/cfg"],
-      "connections": ["can", "usb"],
-      "firmware": {"mcu": "see board documentation", "bootloader": "see board documentation", "clock": "not applicable", "can_pins": "see board documentation", "usb_pins": "USB", "can_speed": 1000000},
-      "driver": {"type": "tmc5160", "mode": "spi_software", "driver_pin": "gpio20", "spi": {"sclk": "gpio10", "mosi": "gpio11", "miso": "gpio12"}, "sense_resistor": "0.075", "run_current": "0.8"},
-      "pins": {
-        "extruder": {"step_pin": "gpio23", "dir_pin": "gpio24", "enable_pin": "!gpio25", "driver_pin": "gpio20", "heater_pin": "gpio8", "sensor_pin": "gpio26"},
-        "fan_pin": "gpio15", "hotend_fan_pin": "gpio14", "neopixel_pin": "gpio6",
-        "probe_pin": "^gpio3", "endstop_x": "!gpio21", "endstop_y": null,
-        "adxl": {"chip": "adxl345", "cs_pin": "gpio9", "spi": {"sclk": "gpio10", "mosi": "gpio11", "miso": "gpio12"}}
+      "sources": [
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_pro/cfg"
+      ],
+      "connections": [
+        "can",
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "see board documentation",
+        "bootloader": "see board documentation",
+        "clock": "not applicable",
+        "can_pins": "see board documentation",
+        "usb_pins": "USB",
+        "can_speed": 1000000
       },
-      "notes": ["TMC5160 on software SPI; gpio21 is the high-voltage-capable endstop input."]
+      "driver": {
+        "type": "tmc5160",
+        "mode": "spi_software",
+        "driver_pin": "gpio20",
+        "spi": {
+          "sclk": "gpio10",
+          "mosi": "gpio11",
+          "miso": "gpio12"
+        },
+        "sense_resistor": "0.075",
+        "run_current": "0.8"
+      },
+      "pins": {
+        "extruder": {
+          "step_pin": "gpio23",
+          "dir_pin": "gpio24",
+          "enable_pin": "!gpio25",
+          "driver_pin": "gpio20",
+          "heater_pin": "gpio8",
+          "sensor_pin": "gpio26"
+        },
+        "fan_pin": "gpio15",
+        "hotend_fan_pin": "gpio14",
+        "neopixel_pin": "gpio6",
+        "probe_pin": "^gpio3",
+        "endstop_x": "!gpio21",
+        "endstop_y": null,
+        "adxl": {
+          "chip": "adxl345",
+          "cs_pin": "gpio9",
+          "spi": {
+            "sclk": "gpio10",
+            "mosi": "gpio11",
+            "miso": "gpio12"
+          }
+        },
+        "bltouch": {
+          "sensor_pin": "^gpio3",
+          "control_pin": "gpio7"
+        }
+      },
+      "notes": [
+        "TMC5160 on software SPI; gpio21 is the high-voltage-capable endstop input."
+      ]
     },
     {
       "id": "mellow_sht36_v2",
       "manufacturer": "Mellow",
       "name": "FLY SHT36 V2",
       "confidence": "verified",
-      "sources": ["https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_v2/cfg"],
-      "connections": ["can", "usb"],
-      "firmware": {"mcu": "see board documentation", "bootloader": "see board documentation", "clock": "not applicable", "can_pins": "see board documentation", "usb_pins": "USB", "can_speed": 1000000},
-      "driver": {"type": "tmc2209", "mode": "uart", "sense_resistor": "0.110", "run_current": "0.8"},
-      "pins": {
-        "extruder": {"step_pin": "PB4", "dir_pin": "PB3", "enable_pin": "!PA15", "driver_pin": "PB5", "heater_pin": "PA8", "sensor_pin": "PA3"},
-        "fan_pin": "PB11", "hotend_fan_pin": "PB10", "neopixel_pin": "PB0",
-        "probe_pin": "^PA1", "endstop_x": "!PA2", "endstop_y": null,
-        "adxl": {"chip": "adxl345", "cs_pin": "PA9", "spi_bus": "spi2"}
+      "sources": [
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_v2/cfg"
+      ],
+      "connections": [
+        "can",
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "see board documentation",
+        "bootloader": "see board documentation",
+        "clock": "not applicable",
+        "can_pins": "see board documentation",
+        "usb_pins": "USB",
+        "can_speed": 1000000
       },
-      "notes": ["PA1 and PA2 are the two available endstop inputs; PA1 supports high-voltage proximity sensors."]
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": "0.110",
+        "run_current": "0.8"
+      },
+      "pins": {
+        "extruder": {
+          "step_pin": "PB4",
+          "dir_pin": "PB3",
+          "enable_pin": "!PA15",
+          "driver_pin": "PB5",
+          "heater_pin": "PA8",
+          "sensor_pin": "PA3"
+        },
+        "fan_pin": "PB11",
+        "hotend_fan_pin": "PB10",
+        "neopixel_pin": "PB0",
+        "probe_pin": "^PA1",
+        "endstop_x": "!PA2",
+        "endstop_y": null,
+        "adxl": {
+          "chip": "adxl345",
+          "cs_pin": "PA9",
+          "spi_bus": "spi2"
+        },
+        "bltouch": {
+          "sensor_pin": "^PC15",
+          "control_pin": "PB1"
+        }
+      },
+      "notes": [
+        "PA1 and PA2 are the two available endstop inputs; PA1 supports high-voltage proximity sensors."
+      ]
     },
     {
       "id": "mellow_sht36_lis3dh",
       "manufacturer": "Mellow",
       "name": "FLY SHT36 LIS3DH",
       "confidence": "verified",
-      "sources": ["https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_lis3dh/cfg"],
-      "connections": ["can", "usb"],
-      "firmware": {"mcu": "see board documentation", "bootloader": "see board documentation", "clock": "not applicable", "can_pins": "see board documentation", "usb_pins": "USB", "can_speed": 1000000},
-      "driver": {"type": "tmc2209", "mode": "uart", "sense_resistor": "0.110", "run_current": "0.8", "extra": {"tx_pin": "gpio0"}},
-      "pins": {
-        "extruder": {"step_pin": "gpio24", "dir_pin": "gpio23", "enable_pin": "!gpio25", "driver_pin": "gpio1", "heater_pin": "gpio8", "sensor_pin": "gpio26"},
-        "fan_pin": "gpio14", "hotend_fan_pin": "gpio15", "neopixel_pin": "gpio6",
-        "probe_pin": "^gpio3", "endstop_x": "!gpio21", "endstop_y": null,
-        "adxl": null
+      "sources": [
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_lis3dh/cfg"
+      ],
+      "connections": [
+        "can",
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "see board documentation",
+        "bootloader": "see board documentation",
+        "clock": "not applicable",
+        "can_pins": "see board documentation",
+        "usb_pins": "USB",
+        "can_speed": 1000000
       },
-      "notes": ["The Mellow sample enables the probe by default and uses a separate tx_pin for the TMC2209."]
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": "0.110",
+        "run_current": "0.8",
+        "extra": {
+          "tx_pin": "gpio0"
+        }
+      },
+      "pins": {
+        "extruder": {
+          "step_pin": "gpio24",
+          "dir_pin": "gpio23",
+          "enable_pin": "!gpio25",
+          "driver_pin": "gpio1",
+          "heater_pin": "gpio8",
+          "sensor_pin": "gpio26"
+        },
+        "fan_pin": "gpio14",
+        "hotend_fan_pin": "gpio15",
+        "neopixel_pin": "gpio6",
+        "probe_pin": "^gpio3",
+        "endstop_x": "!gpio21",
+        "endstop_y": null,
+        "adxl": null,
+        "bltouch": {
+          "sensor_pin": "^gpio3",
+          "control_pin": "gpio7"
+        }
+      },
+      "notes": [
+        "The Mellow sample enables the probe by default and uses a separate tx_pin for the TMC2209."
+      ]
     },
     {
       "id": "ldo_nitehawk_sb",
       "manufacturer": "LDO",
       "name": "Nitehawk-SB",
       "confidence": "verified",
-      "sources": ["reference/toolhead/ldo-nitehawk-sb.cfg", "https://docs.ldomotors.com/en/Toolboard/nitehawk-sb"],
-      "connections": ["usb"],
-      "firmware": {"mcu": "RP2040 (V2 may be STM32G0B1)", "bootloader": "Katapult", "clock": "not applicable", "can_pins": null, "usb_pins": "USB", "can_speed": null},
-      "driver": {"type": "tmc2209", "mode": "uart", "sense_resistor": "0.100", "run_current": "0.8"},
-      "pins": {
-        "extruder": {"step_pin": "gpio23", "dir_pin": "gpio24", "enable_pin": "!gpio25", "driver_pin": "gpio0", "heater_pin": "gpio9", "sensor_pin": "gpio29"},
-        "fan_pin": "gpio6", "hotend_fan_pin": "gpio5", "neopixel_pin": "gpio7",
-        "probe_pin": "gpio10", "endstop_x": "gpio13", "endstop_y": "gpio12",
-        "adxl": {"chip": "adxl345", "cs_pin": "gpio21"}
+      "sources": [
+        "reference/toolhead/ldo-nitehawk-sb.cfg",
+        "https://docs.ldomotors.com/en/Toolboard/nitehawk-sb"
+      ],
+      "connections": [
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "RP2040 (V2 may be STM32G0B1)",
+        "bootloader": "Katapult",
+        "clock": "not applicable",
+        "can_pins": null,
+        "usb_pins": "USB",
+        "can_speed": null
       },
-      "notes": ["USB-only toolboard; LDO docs say to include their config at the end of printer.cfg to override sections.", "Nitehawk-SB V2 may use an STM32G0B1; confirm against the board."]
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": "0.100",
+        "run_current": "0.8"
+      },
+      "pins": {
+        "extruder": {
+          "step_pin": "gpio23",
+          "dir_pin": "gpio24",
+          "enable_pin": "!gpio25",
+          "driver_pin": "gpio0",
+          "heater_pin": "gpio9",
+          "sensor_pin": "gpio29"
+        },
+        "fan_pin": "gpio6",
+        "hotend_fan_pin": "gpio5",
+        "neopixel_pin": "gpio7",
+        "probe_pin": "gpio10",
+        "endstop_x": "gpio13",
+        "endstop_y": "gpio12",
+        "adxl": {
+          "chip": "adxl345",
+          "cs_pin": "gpio21"
+        }
+      },
+      "notes": [
+        "USB-only toolboard; LDO docs say to include their config at the end of printer.cfg to override sections.",
+        "Nitehawk-SB V2 may use an STM32G0B1; confirm against the board."
+      ]
     },
     {
       "id": "ldo_nitehawk_36",
       "manufacturer": "LDO",
       "name": "Nitehawk-36",
       "confidence": "verified",
-      "sources": ["reference/toolhead/ldo-nitehawk-36.cfg", "https://docs.ldomotors.com/en/Toolboard/nitehawk-36"],
-      "connections": ["usb"],
-      "firmware": {"mcu": "RP2040", "bootloader": "Katapult", "clock": "not applicable", "can_pins": null, "usb_pins": "USB", "can_speed": null},
-      "driver": {"type": "tmc2209", "mode": "uart", "sense_resistor": "0.100", "run_current": "0.8"},
-      "pins": {
-        "extruder": {"step_pin": "gpio23", "dir_pin": "gpio24", "enable_pin": "!gpio25", "driver_pin": "gpio0", "heater_pin": "gpio9", "sensor_pin": "gpio29"},
-        "fan_pin": "gpio6", "hotend_fan_pin": "gpio5", "neopixel_pin": "gpio7",
-        "probe_pin": "gpio10", "endstop_x": "gpio13", "endstop_y": null,
-        "adxl": {"chip": "adxl345", "cs_pin": "gpio27"}
+      "sources": [
+        "reference/toolhead/ldo-nitehawk-36.cfg",
+        "https://docs.ldomotors.com/en/Toolboard/nitehawk-36"
+      ],
+      "connections": [
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "RP2040",
+        "bootloader": "Katapult",
+        "clock": "not applicable",
+        "can_pins": null,
+        "usb_pins": "USB",
+        "can_speed": null
       },
-      "notes": ["Has a secondary USB port for a nozzle camera or eddy probe."]
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": "0.100",
+        "run_current": "0.8"
+      },
+      "pins": {
+        "extruder": {
+          "step_pin": "gpio23",
+          "dir_pin": "gpio24",
+          "enable_pin": "!gpio25",
+          "driver_pin": "gpio0",
+          "heater_pin": "gpio9",
+          "sensor_pin": "gpio29"
+        },
+        "fan_pin": "gpio6",
+        "hotend_fan_pin": "gpio5",
+        "neopixel_pin": "gpio7",
+        "probe_pin": "gpio10",
+        "endstop_x": "gpio13",
+        "endstop_y": null,
+        "adxl": {
+          "chip": "adxl345",
+          "cs_pin": "gpio27"
+        }
+      },
+      "notes": [
+        "Has a secondary USB port for a nozzle camera or eddy probe."
+      ]
     },
     {
       "id": "fysetc_sb_can_toolhead",
       "manufacturer": "FYSETC",
       "name": "FYSETC SB CAN Toolhead",
       "confidence": "verified",
-      "sources": ["reference/toolhead/fysetc-sb-can-toolhead.cfg"],
-      "connections": ["can"],
-      "firmware": {"mcu": "STM32F072", "bootloader": "see board documentation", "clock": "8MHz", "can_pins": "see board documentation", "usb_pins": null, "can_speed": 1000000},
-      "driver": {"type": "tmc2209", "mode": "uart", "sense_resistor": "0.110", "run_current": "0.5"},
+      "sources": [
+        "reference/toolhead/fysetc-sb-can-toolhead.cfg"
+      ],
+      "connections": [
+        "can"
+      ],
+      "firmware": {
+        "mcu": "STM32F072",
+        "bootloader": "see board documentation",
+        "clock": "8MHz",
+        "can_pins": "see board documentation",
+        "usb_pins": null,
+        "can_speed": 1000000
+      },
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": "0.110",
+        "run_current": "0.5"
+      },
       "pins": {
-        "extruder": {"step_pin": "PA7", "dir_pin": "PA5", "enable_pin": "!PB4", "driver_pin": "PA10", "heater_pin": "PA8", "sensor_pin": "PA0"},
-        "fan_pin": "PA2", "hotend_fan_pin": "PA3", "neopixel_pin": "PB1",
-        "probe_pin": "PB6", "endstop_x": null, "endstop_y": null,
-        "adxl": {"chip": "adxl345", "cs_pin": "PB12"}
+        "extruder": {
+          "step_pin": "PA7",
+          "dir_pin": "PA5",
+          "enable_pin": "!PB4",
+          "driver_pin": "PA10",
+          "heater_pin": "PA8",
+          "sensor_pin": "PA0"
+        },
+        "fan_pin": "PA2",
+        "hotend_fan_pin": "PA3",
+        "neopixel_pin": "PB1",
+        "probe_pin": "PB6",
+        "endstop_x": null,
+        "endstop_y": null,
+        "adxl": {
+          "chip": "adxl345",
+          "cs_pin": "PB12"
+        }
       },
       "notes": []
     },
@@ -335,17 +1044,50 @@
       "manufacturer": "FYSETC",
       "name": "FYSETC SB Combo V2",
       "confidence": "verified",
-      "sources": ["reference/toolhead/fysetc-sb-combo-v2.cfg"],
-      "connections": ["can", "usb"],
-      "firmware": {"mcu": "STM32F072", "bootloader": "see board documentation", "clock": "8MHz", "can_pins": "see board documentation", "usb_pins": "USB", "can_speed": 1000000},
-      "driver": {"type": "tmc2209", "mode": "uart", "sense_resistor": "0.110", "run_current": "0.7"},
-      "pins": {
-        "extruder": {"step_pin": "PB3", "dir_pin": "PA8", "enable_pin": "!PA15", "driver_pin": "PA10", "heater_pin": "PC15", "sensor_pin": "PA6"},
-        "fan_pin": null, "hotend_fan_pin": null, "neopixel_pin": "PB11",
-        "probe_pin": null, "endstop_x": null, "endstop_y": null,
-        "adxl": {"chip": "adxl345", "cs_pin": "PB12"}
+      "sources": [
+        "reference/toolhead/fysetc-sb-combo-v2.cfg"
+      ],
+      "connections": [
+        "can",
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "STM32F072",
+        "bootloader": "see board documentation",
+        "clock": "8MHz",
+        "can_pins": "see board documentation",
+        "usb_pins": "USB",
+        "can_speed": 1000000
       },
-      "notes": ["Supports both CAN and USB; the sample config does not define fan pins."]
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": "0.110",
+        "run_current": "0.7"
+      },
+      "pins": {
+        "extruder": {
+          "step_pin": "PB3",
+          "dir_pin": "PA8",
+          "enable_pin": "!PA15",
+          "driver_pin": "PA10",
+          "heater_pin": "PC15",
+          "sensor_pin": "PA6"
+        },
+        "fan_pin": null,
+        "hotend_fan_pin": null,
+        "neopixel_pin": "PB11",
+        "probe_pin": null,
+        "endstop_x": null,
+        "endstop_y": null,
+        "adxl": {
+          "chip": "adxl345",
+          "cs_pin": "PB12"
+        }
+      },
+      "notes": [
+        "Supports both CAN and USB; the sample config does not define fan pins."
+      ]
     }
   ]
 }
