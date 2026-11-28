@@ -147,6 +147,20 @@ or the GitHub iOS app:
 The workflow definition is [`.github/workflows/generate.yml`](.github/workflows/generate.yml)
 and the Codespaces environment is [`.devcontainer/devcontainer.json`](.devcontainer/devcontainer.json).
 
+### Guided web form (GitHub Pages)
+
+The [`/site/`](site/) folder contains a phone-friendly step-by-step form. It
+uses Pyodide to run the **same Python generator** in your browser — nothing is
+uploaded, and custom bed/build-area values work. The first load downloads the
+Pyodide runtime, so it needs an internet connection once.
+
+To enable it in this repository, set GitHub Pages to **Source: Deploy from a
+branch → main → /site** in Settings → Pages, then open
+`https://cnctrix.github.io/corexy-klipper-config-gen/`.
+
+The form walks through: machine and size → mainboard → toolhead electronics →
+mechanical toolhead and components → probe and homing → review → download.
+
 ## How to use it
 
 1. Run `python generate.py --list` to see every printer, revision, bed preset,
@@ -352,6 +366,10 @@ tests/                   unit, pairwise-compatibility, probe and homing tests
   generate.yml           browser/iOS form that runs the generator and uploads a bundle
 .devcontainer/
   devcontainer.json      Python Codespaces environment
+site/
+  index.html             guided phone-friendly form
+  app.js                 Pyodide runner and step logic
+  styles.css             mobile layout
 out/                     generated bundles (git-ignored)
 README.md, LICENSE, .gitignore
 ```
@@ -373,6 +391,7 @@ README.md, LICENSE, .gitignore
 | [`tests/`](tests/) | Unit, compatibility, probe and homing tests; run with `python -m unittest discover -s tests -v`. |
 | [`.github/workflows/generate.yml`](.github/workflows/generate.yml) | GitHub Actions form that runs the generator from a browser/iOS and uploads the bundle as an artifact. |
 | [`.devcontainer/devcontainer.json`](.devcontainer/devcontainer.json) | Codespaces Python environment for running the CLI interactively in a browser. |
+| [`site/`](site/) | Guided step-by-step web form that runs the generator in your browser with Pyodide. |
 | [`LICENSE`](LICENSE) | GPL-3.0 licence for this repository. |
 
 ## Things to confirm on your machine

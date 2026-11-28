@@ -1,0 +1,360 @@
+import { loadPyodide } from 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.mjs';
+
+const $ = (id) => document.getElementById(id);
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[c]));
+
+let data = {};
+let code = {};
+let pyodide = null;
+let step = 0;
+
+const state = {
+  printer: '', revision: '', bed: '300',
+  build_x: '', build_y: '', build_z: '',
+  board: '', variant: '', firmware: '',
+  toolhead: 'none', toolhead_variant: '', connection: 'auto',
+  design: 'none', extruder: 'default', hotend: 'default',
+  motor: 'default', fans: 'default', rgb: 'default',
+  probe: 'inductive', probe_pin: '', probe_control_pin: '',
+  probe_x_offset: '', probe_y_offset: '',
+  xy_homing: 'endstop', z_homing: 'probe',
+  xy_diag_x: '', xy_diag_y: '',
+  starters: 'yes', output_name: 'configuration',
+};
+
+const steps = [
+  { title: 'Machine and size', render: renderMachine },
+  { title: 'Mainboard', render: renderBoard },
+  { title: 'Toolhead electronics', render: renderToolheadBoard },
+  { title: 'Toolhead hardware', render: renderDesign },
+  { title: 'Probe and homing', render: renderProbe },
+  { title: 'Review and download', render: renderReview },
+];
+
+async function fetchText(path) {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error(`Could not load ${path} (${response.status})`);
+  return response.text();
+}
+
+async function boot() {
+  try {
+    const names = {
+      printers: '../data/printers.json',
+      boards: '../data/boards.json',
+      toolheads: '../data/toolheads.json',
+      designs: '../data/toolhead_designs.json',
+      components: '../data/toolhead_components.json',
+      probes: '../data/probes.json',
+    };
+    const entries = await Promise.all(Object.entries(names).map(async ([key, path]) => [
+      key, JSON.parse(await fetchText(path)),
+    ]));
+    data = Object.fromEntries(entries);
+    data.printers = data.printers.printers;
+    data.boards = data.boards.boards;
+    data.toolheads = data.toolheads.toolheads;
+    data.designs = data.designs.designs;
+    data.probes = data.probes.probes;
+
+    const sources = [
+      '../generate.py',
+      '../corexycfg/__init__.py',
+      '../corexycfg/model.py',
+      '../corexycfg/render.py',
+      '../corexycfg/validate.py',
+    ];
+    const loaded = await Promise.all(sources.map(fetchText));
+    code = Object.fromEntries(sources.map((path, i) => [path.split('/').pop(), loaded[i]]));
+
+    state.printer = data.printers[0].id;
+    state.revision = data.printers[0].revisions[0].id;
+    state.board = data.boards[0].id;
+    state.probe = data.probes[0].id;
+
+    $('loading').hidden = true;
+    $('wizard').hidden = false;
+    renderStep();
+  } catch (error) {
+    $('loading').hidden = true;
+    showError(error);
+  }
+}
+
+function field(id, label, control, hint) {
+  return `<div><label for="${id}">${escapeHtml(label)}</label>${control}` +
+    (hint ? `<p class="hint">${escapeHtml(hint)}</p>` : '') + '</div>';
+}
+
+function select(id, label, options, value, hint) {
+  const html = options.map(([v, text]) =>
+    `<option value="${escapeHtml(v)}"${v === value ? ' selected' : ''}>${escapeHtml(text)}</option>`
+  ).join('');
+  return field(id, label, `<select id="${id}">${html}</select>`, hint);
+}
+
+function text(id, label, value, hint, type = 'text') {
+  return field(id, label,
+    `<input id="${id}" type="${type}" value="${escapeHtml(value)}">`, hint);
+}
+
+function bind(id, key, after) {
+  const element = $(id);
+  if (!element) return;
+  element.addEventListener('change', () => {
+    state[key] = element.value;
+    if (after) after();
+    renderStep();
+  });
+}
+
+function revisionsFor(printerId) {
+  const printer = data.printers.find((p) => p.id === printerId) || data.printers[0];
+  return printer.revisions.map((r) => [r.id, r.label]);
+}
+
+function renderMachine() {
+  const bedOptions = [['250', '250 mm'], ['300', '300 mm'], ['350', '350 mm']];
+  const customBed = ['250', '300', '350'].includes(state.bed) ? '' : state.bed;
+  $('step').innerHTML = `
+    <div class="card">
+      <h2>1. Machine and size</h2>
+      ${select('printer', 'Printer family', data.printers.map((p) => [p.id, p.name]), state.printer)}
+      ${select('revision', 'Revision', revisionsFor(state.printer), state.revision)}
+      ${select('bed', 'Bed size', bedOptions.concat(customBed ? [[customBed, `${customBed} mm (custom)`]] : []), state.bed,
+        'Choose a preset, or type any millimetre value in the custom field below.')}
+      ${text('custom_bed', 'Custom bed size (mm)', customBed, 'Leave blank to use the selected preset.')}
+      ${text('build_x', 'Build area X (mm)', state.build_x, 'Blank = bed size.')}
+      ${text('build_y', 'Build area Y (mm)', state.build_y, 'Blank = bed size.')}
+      ${text('build_z', 'Build area Z (mm)', state.build_z, 'Blank = family default.')}
+    </div>`;
+  bind('printer', 'printer', () => {
+    state.revision = revisionsFor(state.printer)[0][0];
+  });
+  bind('revision', 'revision');
+  bind('bed', 'bed');
+  bind('custom_bed', 'bed', () => {
+    if ($('custom_bed').value) state.bed = $('custom_bed').value;
+  });
+  ['build_x', 'build_y', 'build_z'].forEach((key) => bind(key, key));
+}
+
+function renderBoard() {
+  const board = data.boards.find((b) => b.id === state.board) || data.boards[0];
+  const variants = board.variants.map((v) => [v.id, v.label]);
+  const firmware = board.firmware_options.map((f) => [f.id, f.label]);
+  $('step').innerHTML = `
+    <div class="card">
+      <h2>2. Mainboard</h2>
+      ${select('board', 'Mainboard', data.boards.map((b) => [b.id, b.name]), state.board)}
+      ${select('variant', 'Board variant', [['', 'Default (first)']].concat(variants), state.variant)}
+      ${select('firmware', 'Firmware option', [['', 'Variant default']].concat(firmware), state.firmware,
+        'Pick the MCU/bootloader/clock that matches the chip on your board.')}
+    </div>`;
+  bind('board', 'board', () => { state.variant = ''; state.firmware = ''; });
+  bind('variant', 'variant');
+  bind('firmware', 'firmware');
+}
+
+function renderToolheadBoard() {
+  const board = data.toolheads.find((t) => t.id === state.toolhead);
+  const variants = board ? (board.variants || []).map((v) => [v.id, v.label]) : [];
+  const connections = board ? board.connections : [];
+  $('step').innerHTML = `
+    <div class="card">
+      <h2>3. Toolhead electronics (optional)</h2>
+      ${select('toolhead', 'Toolhead board',
+        [['none', 'None — direct wired']].concat(data.toolheads.map((t) => [t.id, `${t.manufacturer} ${t.name}`])),
+        state.toolhead)}
+      ${variants.length ? select('toolhead_variant', 'Board variant', [['', 'Default']].concat(variants), state.toolhead_variant) : ''}
+      ${connections.length ? select('connection', 'Connection',
+        [['auto', 'Auto (first supported)']].concat(connections.map((c) => [c, c.toUpperCase()])), state.connection) : ''}
+      <p class="hint">A toolhead board adds a second MCU and moves the extruder, fans and probe onto it.</p>
+    </div>`;
+  bind('toolhead', 'toolhead', () => { state.toolhead_variant = ''; state.connection = 'auto'; });
+  bind('toolhead_variant', 'toolhead_variant');
+  bind('connection', 'connection');
+}
+
+function renderDesign() {
+  const options = (key) => (data.components[key] || []).map((c) => [c.id, c.name]);
+  $('step').innerHTML = `
+    <div class="card">
+      <h2>4. Mechanical toolhead (optional)</h2>
+      ${select('design', 'Toolhead design',
+        [['none', 'None / not specified']].concat(data.designs.map((d) => [d.id, `${d.name} — ${d.designer}`])),
+        state.design)}
+      ${select('extruder', 'Extruder', [['default', 'Default for design']].concat(options('extruders')), state.extruder)}
+      ${select('hotend', 'Hotend', [['default', 'Default for design']].concat(options('hotends')), state.hotend)}
+      ${select('motor', 'Extruder motor', [['default', 'Default (1.8°)']].concat(options('motors')), state.motor)}
+      ${select('fans', 'Part cooling', [['default', 'Default for design']].concat(options('fans')), state.fans)}
+      ${select('rgb', 'RGB / LEDs', [['default', 'Default for design']].concat(options('rgb')), state.rgb)}
+    </div>`;
+  ['design', 'extruder', 'hotend', 'motor', 'fans', 'rgb'].forEach((key) => bind(key, key));
+}
+
+function renderProbe() {
+  $('step').innerHTML = `
+    <div class="card">
+      <h2>5. Probe and homing</h2>
+      ${select('probe', 'Probe / sensor', data.probes.map((p) => [p.id, p.name]), state.probe)}
+      ${text('probe_pin', 'Override probe sensor pin', state.probe_pin, 'Blank = pin from the board data.')}
+      ${text('probe_control_pin', 'Override BLTouch control pin', state.probe_control_pin)}
+      ${text('probe_x_offset', 'Probe X offset (mm)', state.probe_x_offset)}
+      ${text('probe_y_offset', 'Probe Y offset (mm)', state.probe_y_offset)}
+      ${select('xy_homing', 'X/Y homing', [['endstop', 'Physical endstops'], ['sensorless', 'TMC stall homing']], state.xy_homing)}
+      ${text('xy_diag_x', 'X DIAG pin (sensorless)', state.xy_diag_x)}
+      ${text('xy_diag_y', 'Y DIAG pin (sensorless)', state.xy_diag_y)}
+      ${select('z_homing', 'Z homing', [['probe', 'Use selected probe'], ['endstop', 'Physical Z endstop']], state.z_homing)}
+      ${select('starters', 'Starter macros and calibration sections', [['yes', 'Include'], ['no', 'Omit']], state.starters)}
+      ${text('output_name', 'Bundle name', state.output_name)}
+    </div>`;
+  ['probe', 'probe_pin', 'probe_control_pin', 'probe_x_offset', 'probe_y_offset',
+    'xy_homing', 'xy_diag_x', 'xy_diag_y', 'z_homing', 'starters', 'output_name']
+    .forEach((key) => bind(key, key));
+}
+
+function renderReview() {
+  const rows = Object.entries({
+    'Printer': state.printer,
+    'Revision': state.revision,
+    'Bed': state.bed,
+    'Build area': [state.build_x, state.build_y, state.build_z].filter(Boolean).join(' x ') || 'presets',
+    'Mainboard': [state.board, state.variant, state.firmware].filter(Boolean).join(' / '),
+    'Toolhead board': state.toolhead,
+    'Connection': state.toolhead === 'none' ? 'n/a' : state.connection,
+    'Toolhead design': state.design,
+    'Probe': state.probe,
+    'XY homing': state.xy_homing,
+    'Z homing': state.z_homing,
+  }).map(([key, value]) => `<div><strong>${escapeHtml(key)}:</strong> ${escapeHtml(value || '—')}</div>`).join('');
+  $('step').innerHTML = `<div class="card"><h2>6. Review</h2><div class="review">${rows}</div>
+    <p class="hint">Generation runs locally in this browser. You still need a computer to install
+    the files, flash firmware and calibrate the printer.</p></div>`;
+}
+
+function renderStep() {
+  const current = steps[step];
+  current.render();
+  $('progress').textContent = `${step + 1} / ${steps.length} — ${current.title}`;
+  $('back').disabled = step === 0;
+  const last = step === steps.length - 1;
+  $('next').hidden = last;
+  $('generate').hidden = !last;
+}
+
+function buildArgs() {
+  const safeName = state.output_name.replace(/[^A-Za-z0-9_-]/g, '_') || 'configuration';
+  const args = [
+    '--printer', state.printer,
+    '--revision', state.revision,
+    '--bed', state.bed,
+    '--board', state.board,
+    '--out', `out/${safeName}`,
+  ];
+  const add = (flag, value) => { if (value !== '' && value !== null && value !== undefined) args.push(flag, String(value)); };
+  add('--build-x', state.build_x);
+  add('--build-y', state.build_y);
+  add('--build-z', state.build_z);
+  add('--variant', state.variant);
+  add('--firmware', state.firmware);
+  if (state.toolhead !== 'none') {
+    args.push('--toolhead', state.toolhead);
+    add('--toolhead-variant', state.toolhead_variant);
+    if (state.connection !== 'auto') args.push('--connection', state.connection);
+  }
+  if (state.design !== 'none') args.push('--toolhead-design', state.design);
+  ['extruder', 'hotend', 'motor', 'fans', 'rgb'].forEach((key) => {
+    if (state[key] !== 'default') args.push(`--${key}`, state[key]);
+  });
+  args.push('--probe', state.probe);
+  add('--probe-pin', state.probe_pin);
+  add('--probe-control-pin', state.probe_control_pin);
+  add('--probe-x-offset', state.probe_x_offset);
+  add('--probe-y-offset', state.probe_y_offset);
+  args.push('--xy-homing', state.xy_homing, '--z-homing', state.z_homing);
+  add('--xy-diag-x', state.xy_diag_x);
+  add('--xy-diag-y', state.xy_diag_y);
+  if (state.starters === 'no') args.push('--no-starters');
+  return { args, safeName };
+}
+
+async function generate() {
+  const { args, safeName } = buildArgs();
+  const button = $('generate');
+  button.disabled = true;
+  button.textContent = 'Generating… (first load may take a minute)';
+  try {
+    if (!pyodide) {
+      pyodide = await loadPyodide({
+        indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/',
+        stdout: (line) => console.log(line),
+        stderr: (line) => console.error(line),
+      });
+      const encode = (text) => new TextEncoder().encode(text);
+      pyodide.FS.mkdirTree('/generator/corexycfg');
+      pyodide.FS.mkdirTree('/generator/data');
+      pyodide.FS.mkdirTree('/work');
+      pyodide.FS.writeFile('/generator/generate.py', encode(code['generate.py']));
+      for (const name of ['__init__.py', 'model.py', 'render.py', 'validate.py']) {
+        pyodide.FS.writeFile(`/generator/corexycfg/${name}`, encode(code[name]));
+      }
+      for (const [name, value] of Object.entries(data)) {
+        pyodide.FS.writeFile(`/generator/data/${name}.json`, encode(JSON.stringify(value)));
+      }
+      pyodide.runPython(`
+import sys, os
+sys.path.insert(0, "/generator")
+os.chdir("/work")
+      `);
+    }
+
+    pyodide.globals.set('argv', args);
+    await pyodide.runPythonAsync(`
+import generate
+rc = generate.main(list(argv))
+    `);
+
+    const folder = `/work/out/${safeName}`;
+    const files = ['printer.cfg', 'FIRMWARE.md', 'VERIFY.md', 'manifest.json'];
+    const manifest = JSON.parse(new TextDecoder().decode(
+      pyodide.FS.readFile(`${folder}/manifest.json`)
+    ));
+    const summary = manifest.validation || {};
+    $('result-summary').textContent =
+      `${summary.errors?.length || 0} errors, ${summary.warnings?.length || 0} warnings. ` +
+      'Fill the listed user-input values before powering the printer.';
+
+    $('downloads').innerHTML = files.map((name) => {
+      const bytes = pyodide.FS.readFile(`${folder}/${name}`);
+      const blob = new Blob([bytes], { type: name.endsWith('.json') ? 'application/json' : 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      return `<a href="${url}" download="${name}">Download ${name}</a>`;
+    }).join('');
+
+    $('wizard').hidden = true;
+    $('result').hidden = false;
+  } catch (error) {
+    showError(error);
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Generate bundle';
+  }
+}
+
+function showError(error) {
+  $('error').hidden = false;
+  $('error').textContent = `Something went wrong:\n${error.message || error}`;
+}
+
+$('back').addEventListener('click', () => {
+  if (step > 0) { step -= 1; renderStep(); }
+});
+$('next').addEventListener('click', () => {
+  if (step < steps.length - 1) { step += 1; renderStep(); }
+});
+$('generate').addEventListener('click', generate);
+
+boot();
