@@ -197,6 +197,20 @@ Pages, Vercel, or a local `python -m http.server` for testing).
 
 ## Quick start
 
+### On a phone — tap a link
+
+These are real links that work on iOS and Android:
+
+- **[Open the guided generator](https://cnctrix.github.io/corexy-klipper-config-gen/)** — a step-by-step form that runs the generator in your browser and gives you four files to download.
+- **[Run the GitHub Actions form](https://github.com/CNCTrix/corexy-klipper-config-gen/actions/workflows/generate.yml)** — choose every option in GitHub's form and download the finished bundle.
+- **[Field guide](https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md)** — plain-language explanation of every option.
+- **[Host setup guide](https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/HOST_SETUP.md)** — what to do with the files after you download them.
+
+The terminal commands below are for a **computer**. They are plain text in a code
+block — they are not clickable links and cannot run on a phone.
+
+### On a computer — terminal commands
+
 ```powershell
 # See all options
 python generate.py --list

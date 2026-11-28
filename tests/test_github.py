@@ -45,6 +45,9 @@ class GitHubTests(unittest.TestCase):
         self.assertIn("## Run it from GitHub", readme)
         self.assertIn("Actions", readme)
         self.assertIn("Codespaces", readme)
+        self.assertIn("### On a phone — tap a link", readme)
+        self.assertIn("### On a computer — terminal commands", readme)
+        self.assertIn("https://cnctrix.github.io/corexy-klipper-config-gen/", readme)
         self.assertIn(".github/workflows/generate.yml", readme)
 
 
