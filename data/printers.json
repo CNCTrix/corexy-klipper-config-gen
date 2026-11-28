@@ -9,11 +9,31 @@
       "leveling": "quad_gantry_level",
       "z_motors": 4,
       "revisions": [
-        {"id": "r2_a", "label": "R2 REV A", "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."},
-        {"id": "r2_b", "label": "R2 REV B", "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."},
-        {"id": "r2_c", "label": "R2 REV C", "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."},
-        {"id": "r2_d", "label": "R2 REV D", "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."},
-        {"id": "r2_d_plus", "label": "R2 REV D+", "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."}
+        {
+          "id": "r2_a",
+          "label": "R2 REV A",
+          "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."
+        },
+        {
+          "id": "r2_b",
+          "label": "R2 REV B",
+          "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."
+        },
+        {
+          "id": "r2_c",
+          "label": "R2 REV C",
+          "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."
+        },
+        {
+          "id": "r2_d",
+          "label": "R2 REV D",
+          "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."
+        },
+        {
+          "id": "r2_d_plus",
+          "label": "R2 REV D+",
+          "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."
+        }
       ],
       "defaults": {
         "max_velocity": "350",
@@ -48,23 +68,62 @@
         "250": {
           "xy_max": "250",
           "z_max": "210",
-          "gantry_corners": ["-60,-10", "310,320"],
-          "points": ["50,25", "50,175", "200,175", "200,25"],
-          "park": ["125", "245"]
+          "gantry_corners": [
+            "-60,-10",
+            "310,320"
+          ],
+          "points": [
+            "50,25",
+            "50,175",
+            "200,175",
+            "200,25"
+          ],
+          "park": [
+            "125",
+            "245"
+          ],
+          "x_max": "250",
+          "y_max": "250"
         },
         "300": {
           "xy_max": "300",
           "z_max": "260",
-          "gantry_corners": ["-60,-10", "360,370"],
-          "points": ["50,25", "50,225", "250,225", "250,25"],
-          "park": ["150", "295"]
+          "gantry_corners": [
+            "-60,-10",
+            "360,370"
+          ],
+          "points": [
+            "50,25",
+            "50,225",
+            "250,225",
+            "250,25"
+          ],
+          "park": [
+            "150",
+            "295"
+          ],
+          "x_max": "300",
+          "y_max": "300"
         },
         "350": {
           "xy_max": "350",
           "z_max": "310",
-          "gantry_corners": ["-60,-10", "410,420"],
-          "points": ["50,25", "50,275", "300,275", "300,25"],
-          "park": ["175", "345"]
+          "gantry_corners": [
+            "-60,-10",
+            "410,420"
+          ],
+          "points": [
+            "50,25",
+            "50,275",
+            "300,275",
+            "300,25"
+          ],
+          "park": [
+            "175",
+            "345"
+          ],
+          "x_max": "350",
+          "y_max": "350"
         }
       }
     },
@@ -75,9 +134,21 @@
       "leveling": "z_tilt",
       "z_motors": 3,
       "revisions": [
-        {"id": "original", "label": "Original", "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."},
-        {"id": "r1", "label": "R1", "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."},
-        {"id": "r2", "label": "R2", "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."}
+        {
+          "id": "original",
+          "label": "Original",
+          "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."
+        },
+        {
+          "id": "r1",
+          "label": "R1",
+          "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."
+        },
+        {
+          "id": "r2",
+          "label": "R2",
+          "notes": "No electrical differences encoded; verify against your revision's wiring diagrams."
+        }
       ],
       "defaults": {
         "max_velocity": "300",
@@ -112,23 +183,62 @@
         "250": {
           "xy_max": "250",
           "z_max": "250",
-          "z_positions": ["-66,11", "125,302", "316,11"],
-          "points": ["30,5", "125,195", "220,5"],
-          "park": ["125", "245"]
+          "z_positions": [
+            "-66,11",
+            "125,302",
+            "316,11"
+          ],
+          "points": [
+            "30,5",
+            "125,195",
+            "220,5"
+          ],
+          "park": [
+            "125",
+            "245"
+          ],
+          "x_max": "250",
+          "y_max": "250"
         },
         "300": {
           "xy_max": "300",
           "z_max": "250",
-          "z_positions": ["-66,11", "150,352", "366,11"],
-          "points": ["30,5", "150,245", "270,5"],
-          "park": ["150", "295"]
+          "z_positions": [
+            "-66,11",
+            "150,352",
+            "366,11"
+          ],
+          "points": [
+            "30,5",
+            "150,245",
+            "270,5"
+          ],
+          "park": [
+            "150",
+            "295"
+          ],
+          "x_max": "300",
+          "y_max": "300"
         },
         "350": {
           "xy_max": "350",
           "z_max": "250",
-          "z_positions": ["-66,11", "175,402", "416,11"],
-          "points": ["30,5", "175,295", "320,5"],
-          "park": ["175", "345"]
+          "z_positions": [
+            "-66,11",
+            "175,402",
+            "416,11"
+          ],
+          "points": [
+            "30,5",
+            "175,295",
+            "320,5"
+          ],
+          "park": [
+            "175",
+            "345"
+          ],
+          "x_max": "350",
+          "y_max": "350"
         }
       }
     }

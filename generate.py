@@ -36,7 +36,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--list", action="store_true", help="list available printers, boards and options")
     parser.add_argument("--printer", help="printer id (see --list)")
     parser.add_argument("--revision", help="revision id (default: first for the printer)")
-    parser.add_argument("--bed", help="bed size in mm: 250, 300 or 350")
+    parser.add_argument("--bed", help="bed size in mm (presets: 250, 300, 350; other values are custom)")
+    parser.add_argument("--build-x", help="build area X in mm (default: bed size)")
+    parser.add_argument("--build-y", help="build area Y in mm (default: bed size)")
+    parser.add_argument("--build-z", help="build area Z in mm (default: family preset)")
     parser.add_argument("--board", help="mainboard id (see --list)")
     parser.add_argument("--variant", help="board variant id (default: first for the board)")
     parser.add_argument("--firmware", help="firmware option id (default: variant default)")
@@ -106,6 +109,13 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
             "printer": selection.printer["id"],
             "revision": selection.revision["id"],
             "bed_mm": selection.bed,
+            "build_area_mm": {
+                "x": selection.build_x,
+                "y": selection.build_y,
+                "z": selection.build_z,
+            },
+            "custom_bed": selection.custom_bed,
+            "build_overridden": selection.build_overridden,
             "board": selection.board["id"],
             "variant": selection.variant["id"],
             "firmware": selection.firmware["id"],
@@ -154,6 +164,9 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         args.motor,
         args.fans,
         args.rgb,
+        args.build_x,
+        args.build_y,
+        args.build_z,
     )
 
 

@@ -31,7 +31,9 @@ between board variants. Research and provenance are in [`docs/RESEARCH.md`](docs
 
 1. Run `python generate.py --list` to see every printer revision, bed size, mainboard,
    firmware option and toolhead board you can select.
-2. Pick a printer, bed size and mainboard. Add `--toolhead` and `--connection can|usb`
+2. Pick a printer, bed size and mainboard. `--bed` accepts the 250/300/350 presets or
+   any custom millimetre value; `--build-x`, `--build-y` and `--build-z` override the
+   build area independently of the bed. Add `--toolhead` and `--connection can|usb`
    if you are using a toolhead board.
 3. Generate a bundle with `--out <folder>`.
 4. Open the generated `printer.cfg` and fill in the placeholders listed at the top of
@@ -56,6 +58,11 @@ python generate.py --printer flying_gantry --revision r2_d --bed 300 `
 python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
   --toolhead btt_ebb36_42_can_v1_2 --connection can --out out/my-can-toolhead
 
+# Custom bed and build area (bed 400 mm, travel 420 x 400 x 300 mm)
+python generate.py --printer flying_gantry --bed 400 `
+  --build-x 420 --build-y 400 --build-z 300 `
+  --board octopus_v1_1 --out out/custom-build
+
 # Generate a bundle with a mechanical toolhead design and components
 python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
   --toolhead btt_ebb36_42_can_v1_2 --connection can `
@@ -79,7 +86,7 @@ Requires Python 3.10+. No third-party packages.
 
 | File | Contents |
 | --- | --- |
-| `printer.cfg` | Klipper config with the selected pins, geometry and leveling method |
+| `printer.cfg` | Klipper config with the selected pins, bed/build-area limits and leveling method |
 | `FIRMWARE.md` | MCU, bootloader and clock reference, driver type, pin-data sources and confidence |
 | `VERIFY.md` | Commissioning checklist based on Klipper's Configuration checks |
 | `manifest.json` | Selection, validation results and values that still need user input |
@@ -144,7 +151,7 @@ out/                   generated bundles (git-ignored)
 | Link | What it contains / when to use it |
 | --- | --- |
 | [`data/boards.json`](data/boards.json) | Mainboard pin maps, driver settings, firmware options, variants and CAN capability. Edit this to add a mainboard. |
-| [`data/printers.json`](data/printers.json) | Printer families, revisions and the 250/300/350 mm geometry tables (QGL or Z-tilt). Edit this to add a printer or size. |
+| [`data/printers.json`](data/printers.json) | Printer families, revisions and the 250/300/350 mm geometry tables (X/Y/Z build limits, QGL or Z-tilt). Edit this to add a printer or preset size. |
 | [`data/toolheads.json`](data/toolheads.json) | Toolhead electronics pin maps, TMC driver variants, firmware notes and CAN/USB modes. Edit this to add a toolhead board. |
 | [`data/toolhead_designs.json`](data/toolhead_designs.json) | Mechanical toolhead designs with designer links, licences and typical BOM notes. |
 | [`data/toolhead_components.json`](data/toolhead_components.json) | Extruders, hotends, motors, fans and RGB starting values with sources. |
@@ -163,6 +170,9 @@ See [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) before adding a board or printer.
   not yet emitted; guessed pins for those would be unsafe.
 - Toolhead endstop pins are emitted as commented alternatives because choosing
   them changes homing behaviour.
+- A custom bed or build area changes travel limits only. QGL/Z-tilt points and
+  gantry corners remain at the nearest preset values and are flagged for review;
+  a non-square X/Y build area also needs manual plate/mesh tuning.
 - Revision differences are recorded as metadata plus an override hook. No
   electrical differences are asserted without a source.
 - Thermistor types remain explicit placeholders because the correct value

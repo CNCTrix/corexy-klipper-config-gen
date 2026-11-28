@@ -90,10 +90,37 @@ class GeneratorTests(unittest.TestCase):
         self.assertTrue(any("not verified" in warning for warning in report.warnings))
 
     def test_bad_selection_raises(self):
+        custom = self.catalog.resolve("flying_gantry", "r2_d", "500", "octopus_v1_1", None, None)
+        self.assertTrue(custom.custom_bed)
+        self.assertEqual(custom.build_x, "500.0")
         with self.assertRaises(ConfigError):
-            self.catalog.resolve("flying_gantry", "r2_d", "500", "octopus_v1_1", None, None)
+            self.catalog.resolve("flying_gantry", "r2_d", "abc", "octopus_v1_1", None, None)
         with self.assertRaises(ConfigError):
             self.catalog.resolve("flying_gantry", "r2_d", "300", "nonexistent", None, None)
+
+    def test_build_area_overrides(self):
+        selection = self.catalog.resolve(
+            "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
+            build_x="320", build_y="310", build_z="280",
+        )
+        config = render_printer_cfg(selection, self.today)
+        self.assertIn("Build area: 320 x 310 x 280 mm", config)
+        x_section = config.split("[stepper_x]")[1].split("[")[0]
+        y_section = config.split("[stepper_y]")[1].split("[")[0]
+        z_section = config.split("[stepper_z]")[1].split("[")[0]
+        self.assertIn("position_max: 320", x_section)
+        self.assertIn("position_max: 310", y_section)
+        self.assertIn("position_max: 280", z_section)
+        self.assertIn("Build-area overrides change travel limits only", config)
+        self.assertEqual(validate_config(config, selection).errors, [])
+
+    def test_custom_bed_uses_nearest_preset_points(self):
+        selection = self.catalog.resolve("moving_bed", "r2", "400", "kraken", None, None)
+        config = render_printer_cfg(selection, self.today)
+        self.assertIn("Bed: 400mm", config)
+        self.assertIn("using 350mm leveling points", config)
+        self.assertIn("position_max: 400", config.split("[stepper_x]")[1].split("[")[0])
+        self.assertEqual(validate_config(config, selection).errors, [])
 
     def test_notes_are_generated(self):
         selection = self.select(bed=300)

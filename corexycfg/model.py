@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+from copy import deepcopy
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -59,6 +60,12 @@ class Selection:
     motor: dict[str, Any] | None = None
     fans: dict[str, Any] | None = None
     rgb: dict[str, Any] | None = None
+    build_x: str = ""
+    build_y: str = ""
+    build_z: str = ""
+    custom_bed: bool = False
+    build_overridden: bool = False
+    build_warnings: list[str] | None = None
 
     @property
     def defaults(self) -> dict[str, Any]:
@@ -91,6 +98,8 @@ class Selection:
                 parts.append(self.toolhead_variant["id"])
         if self.design:
             parts.append(self.design["id"])
+        if self.custom_bed or self.build_overridden:
+            parts.extend([f"x{self.build_x}", f"y{self.build_y}", f"z{self.build_z}"])
         return "-".join(str(p) for p in parts)
 
 
@@ -167,6 +176,9 @@ class Catalog:
         motor_id: str | None = None,
         fans_id: str | None = None,
         rgb_id: str | None = None,
+        build_x: str | int | None = None,
+        build_y: str | int | None = None,
+        build_z: str | int | None = None,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -184,11 +196,56 @@ class Catalog:
             )
         revision = revisions[revision_id]
 
-        if bed not in printer["sizes"]:
-            raise ConfigError(
-                f"unsupported bed {bed!r} for {printer_id}; choose from {', '.join(printer['sizes'])}"
+        build_warnings: list[str] = []
+        custom_bed = bed not in printer["sizes"]
+        if custom_bed:
+            try:
+                bed_value = float(bed)
+            except ValueError as exc:
+                raise ConfigError(
+                    f"bed must be a number in mm; presets are {', '.join(printer['sizes'])}"
+                ) from exc
+            if bed_value <= 0:
+                raise ConfigError("bed size must be greater than zero")
+            nearest = min(
+                printer["sizes"], key=lambda key: abs(float(key) - bed_value)
             )
-        geometry = printer["sizes"][bed]
+            geometry = deepcopy(printer["sizes"][nearest])
+            geometry["x_max"] = str(bed_value)
+            geometry["y_max"] = str(bed_value)
+            geometry["xy_max"] = str(bed_value)
+            geometry["park"] = [
+                str(bed_value / 2),
+                str(max(1, bed_value - 5)),
+            ]
+            build_warnings.append(
+                f"Custom bed {bed}mm has no preset geometry; using {nearest}mm leveling "
+                "points and gantry corners as placeholders. Review them for your frame."
+            )
+        else:
+            geometry = deepcopy(printer["sizes"][bed])
+
+        build_overridden = any(value is not None for value in (build_x, build_y, build_z))
+        if build_x is not None:
+            geometry["x_max"] = str(build_x)
+        if build_y is not None:
+            geometry["y_max"] = str(build_y)
+        if build_z is not None:
+            geometry["z_max"] = str(build_z)
+        if build_overridden:
+            geometry["xy_max"] = geometry["x_max"]
+            geometry["park"] = [
+                str(float(geometry["x_max"]) / 2),
+                str(float(geometry["y_max"]) - 5),
+            ]
+            build_warnings.append(
+                "Build-area overrides change travel limits only; QGL/Z-tilt points and "
+                "gantry corners remain at the preset values and must be reviewed."
+            )
+
+        build_x = geometry["x_max"]
+        build_y = geometry["y_max"]
+        build_z = geometry["z_max"]
 
         if board_id not in self.boards:
             raise ConfigError(
@@ -336,4 +393,10 @@ class Catalog:
             motor=component_values.get("motors"),
             fans=component_values.get("fans"),
             rgb=component_values.get("rgb"),
+            build_x=str(build_x),
+            build_y=str(build_y),
+            build_z=str(build_z),
+            custom_bed=custom_bed,
+            build_overridden=build_overridden,
+            build_warnings=build_warnings,
         )
