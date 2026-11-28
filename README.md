@@ -1,242 +1,282 @@
 # corexy-klipper-config-gen
 
-A dependency-free Python generator that produces **Klipper `printer.cfg` bundles** for CoreXY printers.
+A Python generator that produces a **complete, installable Klipper configuration
+bundle** for CoreXY 3D printers. Select your printer frame, bed/build area,
+mainboard, toolhead electronics, mechanical toolhead, components and probe; the
+generator writes the `printer.cfg`, firmware notes, a commissioning checklist and
+a manifest that are ready to copy into `~/printer_data/config/`.
 
-The data model handles two quite different CoreXY layouts through one pipeline:
+## What it supports
 
-- **Flying gantry** — 4 Z motors, `QUAD_GANTRY_LEVEL`: flying-gantry CoreXY (REV A, B, C, D, D+)
-- **Stationary gantry with a rising bed** — 3 Z motors, `Z_TILT_ADJUST`: moving-bed CoreXY (original, R1, R2)
+- **flying-gantry CoreXY** — 4 Z motors, `QUAD_GANTRY_LEVEL`. Revisions: R2 REV A, R2 REV B, R2 REV C, R2 REV D, R2 REV D+.
+- **moving-bed CoreXY** — 3 Z motors, `Z_TILT_ADJUST`. Revisions: Original, R1, R2.
 
-Both families currently support:
+Both families support:
 
-- **Bed sizes:** 250, 300, 350 mm
+- **Bed size:** presets for 250, 300 and 350 mm, or **any custom size in mm** via `--bed`
+- **Build area:** independent `--build-x`, `--build-y` and `--build-z` travel limits
 - **Mainboards:** BTT Octopus V1.1, Octopus Pro V1.0/V1.1, LDO Leviathan v1.2,
   BTT Manta M8P v1.0/v1.1/v2.0, BTT Kraken, Fysetc Spider
-- **Toolhead boards:** 20 variants from BTT, Mellow, LDO and FYSETC, each selectable
-  in CAN or USB mode where the board supports both. See [`data/toolheads.json`](data/toolheads.json).
+- **Toolhead electronics:** 20 boards from BTT, Mellow, LDO and FYSETC,
+  selectable in CAN or USB mode where the board supports both
+- **Mechanical toolheads:** 46 community designs, each credited with a
+  designer, project link and licence
+- **Components:** 8 extruders, 11 hotends, 4 motors, 6 fan setups, 4 RGB setups
+- **Probes:** 7 sensing options, from inductive switches to eddy-current probes
 
-> **Safety:** output is a *draft*, not a finished configuration. MCU serials,
-> thermistor types, the Z-endstop XY position, probe offset and calibration
-> values still require user input and on-printer verification. Wrong pins or
-> motor directions can destroy a printer. Read `VERIFY.md` before powering anything.
+> **Verify before powering.** The generated files are installable and contain all
+> the sections Klipper needs, but a few values are specific to your physical
+> machine: MCU serials/CAN UUIDs, thermistors, the Z-endstop XY position, probe
+> offsets and calibration results. Wrong pins or motor directions can destroy a
+> printer. Work through `VERIFY.md` and `docs/HOST_SETUP.md` before heating or
+> homing anything.
 
 ## Why a generator
 
-The official [Voron Design](https://github.com/VoronDesign) templates encode 250/300/350 as commented-out alternatives in
-a single file. This project extracts those values into data files and renders
-only the selected combination, while adding the firmware settings that differ
-between board variants. Research and provenance are in [`docs/RESEARCH.md`](docs/RESEARCH.md).
+The official [Voron Design](https://github.com/VoronDesign) templates encode
+250/300/350 as commented-out alternatives in a single file. This project turns
+that data into selectable inputs, adds the firmware settings that differ between
+board revisions, and renders only the combination you choose — including custom
+bed and build-area dimensions. Research and provenance are in
+[`docs/RESEARCH.md`](docs/RESEARCH.md).
+
+## What you get
+
+Every generated bundle contains:
+
+| File | Contents |
+| --- | --- |
+| `printer.cfg` | All Klipper sections: both MCUs, steppers, extruder, TMC drivers, heaters, probe/sensor, fans, RGB, accelerometer, QGL/Z-tilt, safe-Z home, `G32`/`PARK`, `PRINT_START`/`PRINT_END`, bed mesh and input-shaper starters |
+| `FIRMWARE.md` | MCU, bootloader and clock reference for every controller, driver settings, bed/build area, CAN/USB setup, pin-data sources and compatibility warnings |
+| `VERIFY.md` | On-printer commissioning checklist derived from Klipper's Configuration checks |
+| `manifest.json` | Every selection, all warnings, and the exact values you still need to supply |
+
+Copy `printer.cfg` into your Klipper config directory. The other three files are
+reference material for setup and verification.
 
 ## How to use it
 
-1. Run `python generate.py --list` to see every printer revision, bed size, mainboard,
-   firmware option and toolhead board you can select.
-2. Pick a printer, bed size and mainboard. `--bed` accepts the 250/300/350 presets or
-   any custom millimetre value; `--build-x`, `--build-y` and `--build-z` override the
-   build area independently of the bed. Add `--toolhead` and `--connection can|usb`
-   if you are using a toolhead board.
-3. Generate a bundle with `--out <folder>`.
-4. Follow [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md) to install Klipper/your UI, flash
-   firmware for each MCU, identify serial/CAN devices and calibrate the machine.
-5. Open the generated `printer.cfg` and fill in the placeholders listed at the top of
-   the file and in `manifest.json`.
-6. Open `FIRMWARE.md` and build/flash the correct firmware for the mainboard and,
-   if fitted, the toolhead MCU.
-7. Work through `VERIFY.md` on the real printer before homing or heating anything.
-8. To add or change hardware, edit the JSON files in `data/` and regenerate — see
-   [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md).
-
-Use `--probe` to select the sensing hardware; `--probe-pin`, `--probe-control-pin`
-and `--probe-x/y-offset` override the defaults.
+1. Run `python generate.py --list` to see every printer, revision, bed preset,
+   mainboard, firmware option, toolhead board, mechanical design, component and
+   probe you can select.
+2. Choose your printer family, bed size and build area. `--bed` accepts the
+   250/300/350 presets or any custom millimetre value; `--build-x/y/z` override
+   travel independently of the bed.
+3. Choose a mainboard, its variant and firmware option.
+4. Add a toolhead electronics board with `--toolhead`, `--toolhead-variant` and
+   `--connection can|usb` if you have one on the print head.
+5. Add a mechanical toolhead design with `--toolhead-design` and, optionally,
+   `--extruder`, `--hotend`, `--motor`, `--fans` and `--rgb`.
+6. Choose a probe with `--probe` and, if needed, override its pins and offsets.
+7. Generate the bundle with `--out <folder>`.
+8. Follow [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md): install Klipper and a web UI,
+   flash firmware for each MCU, find serial IDs/CAN UUIDs and copy the bundle into
+   `~/printer_data/config/`.
+9. Fill the placeholders listed at the top of `printer.cfg` and in `manifest.json`.
+10. Run `FIRMWARE_RESTART` and `STATUS`, then work through `VERIFY.md` before
+    homing or heating.
+11. Calibrate: probe, PID, rotation distances, bed mesh, input shaper and pressure
+    advance. Set your slicer to call the generated `PRINT_START`/`PRINT_END`.
+12. To support new hardware, edit the JSON files in `data/` and regenerate — see
+    [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md).
 
 ## Quick start
 
 ```powershell
-# Show everything that can be selected
+# See all options
 python generate.py --list
 
-# Generate one bundle
-python generate.py --printer flying_gantry --revision r2_d --bed 300 `
-  --board octopus_v1_1 --out out/my-corexy
+# Basic installable bundle
+python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 --out out/basic
 
-# Generate a bundle with a CAN toolhead
-python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
-  --toolhead btt_ebb36_42_can_v1_2 --connection can --out out/my-can-toolhead
-
-# Custom bed and build area (bed 400 mm, travel 420 x 400 x 300 mm)
+# Custom bed and build area
 python generate.py --printer flying_gantry --bed 400 `
   --build-x 420 --build-y 400 --build-z 300 `
-  --board octopus_v1_1 --out out/custom-build
+  --board octopus_v1_1 --out out/custom
 
-# Use a BLTouch or an eddy-current probe
+# CAN toolhead board
+python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
+  --toolhead btt_ebb36_42_can_v1_2 --connection can --out out/can
+
+# USB toolhead board
+python generate.py --printer moving_bed --bed 300 --board manta_m8p_v1_1 `
+  --toolhead ldo_nitehawk_sb --connection usb --out out/usb
+
+# Full mechanical toolhead build
+python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
+  --toolhead btt_ebb36_42_can_v1_2 --connection can `
+  --toolhead-design stealthburner --extruder clockwork2 --hotend dragon_hf `
+  --motor nema17_1_8 --fans dual_5015 --rgb sb_3 --out out/stealthburner
+
+# BLTouch or Beacon
 python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
   --toolhead mellow_sht36_v3 --connection can --probe bltouch --out out/bltouch
 python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
   --probe beacon --out out/beacon
 
-# Generate a bundle with a mechanical toolhead design and components
-python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
-  --toolhead btt_ebb36_42_can_v1_2 --connection can `
-  --toolhead-design stealthburner --extruder clockwork2 --hotend dragon_hf `
-  --motor nema17_1_8 --fans dual_5015 --rgb sb_3 --out out/my-stealthburner
-
-# Generate a bundle with a USB toolhead
-python generate.py --printer moving_bed --bed 300 --board manta_m8p_v1_1 `
-  --toolhead ldo_nitehawk_sb --connection usb --out out/my-usb-toolhead
-
-# Generate every mainboard/geometry combination (direct-wired toolhead)
+# Every mainboard/geometry combination, and the test suite
 python generate.py --matrix --out out/matrix
-
-# Run the test suite
 python -m unittest discover -s tests -v
 ```
 
 Requires Python 3.10+. No third-party packages.
 
-## Output bundle
+## Command-line options
 
-| File | Contents |
+| Group | Options |
 | --- | --- |
-| `printer.cfg` | Klipper config with the selected pins, probe/sensor section, bed/build-area limits and leveling method |
-| `FIRMWARE.md` | MCU, bootloader and clock reference, driver type, pin-data sources and confidence |
-| `VERIFY.md` | Commissioning checklist based on Klipper's Configuration checks |
-| `manifest.json` | Selection, validation results and values that still need user input |
+| Machine | `--printer`, `--revision`, `--bed`, `--build-x`, `--build-y`, `--build-z` |
+| Mainboard | `--board`, `--variant`, `--firmware` |
+| Toolhead electronics | `--toolhead`, `--toolhead-variant`, `--connection` |
+| Mechanical toolhead | `--toolhead-design`, `--extruder`, `--hotend`, `--motor`, `--fans`, `--rgb` |
+| Probe/sensing | `--probe`, `--probe-pin`, `--probe-control-pin`, `--probe-x-offset`, `--probe-y-offset` |
+| Output/testing | `--list`, `--out`, `--no-starters`, `--matrix`, `--fail-on-errors`, `--version` |
 
-The generator intentionally does **not** emit a slicer-specific `PRINT_START`
-or `PRINT_END`. Add those after the basic checks pass.
-
-## Supported board variants and firmware
+## Mainboards and firmware
 
 | Board | MCU / bootloader / clock | Confidence |
 | --- | --- | --- |
-| Octopus V1.1 | F446 / 32 KiB / 12 MHz (F429 / 32 KiB / 8 MHz variant) | verified |
-| Octopus Pro V1.0 | F446 or F429 / 32 KiB / 12 or 8 MHz, or H723 / 128 KiB / 25 MHz | verified, user must pick MCU |
-| Octopus Pro V1.1 | H723 / 128 KiB / 25 MHz | verified |
-| Leviathan v1.2 | F446 / 32 KiB / 12 MHz | **derived**, no official Voron Design template |
-| Manta M8P v1.0 / v1.1 | G0B1 / 8 KiB / 8 MHz | verified |
-| Manta M8P v2.0 | H723 / 8 KiB | verified, clock not documented upstream |
-| Kraken | H723Z6 / 128 KiB / 25 MHz | verified (no Klipper generic file) |
-| Spider 1.0/1.1, 2.2 | F446 / 32 KiB / 12 MHz | verified |
+| BigTreeTech Octopus V1.1 | STM32F446 / 32KiB / 12MHz, STM32F429 / 32KiB / 8MHz | verified |
+| BigTreeTech Octopus Pro V1.0 | STM32F446 / 32KiB / 12MHz, STM32F429 / 32KiB / 8MHz, STM32H723 / 128KiB / 25MHz | verified |
+| BigTreeTech Octopus Pro V1.1 | STM32H723 / 128KiB / 25MHz | verified |
+| LDO Leviathan V1.2 | STM32F446 / 32KiB / 12MHz | derived |
+| BigTreeTech Manta M8P V1.0 | STM32G0B1 / 8KiB / 8MHz | verified |
+| BigTreeTech Manta M8P V1.1 | STM32G0B1 / 8KiB / 8MHz | verified |
+| BigTreeTech Manta M8P V2.0 | STM32H723 / 8KiB / see board documentation | verified |
+| BigTreeTech Kraken | STM32H723Z6 / 128KiB / 25MHz | verified |
+| Fysetc Spider | STM32F446 / 32KiB / 12MHz | verified |
 
-### Toolheads
+## Toolhead electronics boards
 
-Every board below is selectable with `--toolhead` and, where supported, `--connection can|usb`.
+- **BigTreeTech:** EBB36/42 CAN V1.0, EBB36/42 CAN V1.1, EBB36/42 CAN V1.2, EBB SB2209 CAN (RP2040), EBB SB2240/SB2209 CAN V1.0, EBB36 GEN2 V1.0, EBB42 GEN2 V1.0, EBB SB2209 USB V1.0, Hermit Crab CAN
+- **FYSETC:** FYSETC SB CAN Toolhead, FYSETC SB Combo V2
+- **LDO:** Nitehawk-SB, Nitehawk-36
+- **Mellow:** FLY SB2040 V1/V2, FLY SB2040 PRO, FLY SB2040 PRO V3, FLY SHT36 V3, FLY SHT36 PRO, FLY SHT36 V2, FLY SHT36 LIS3DH
 
-- **BTT:** EBB36/42 CAN v1.0, v1.1, v1.2; EBB SB2209 CAN (RP2040); EBB SB2240/2209 CAN (TMC2209 or TMC2240); EBB36 GEN2; EBB42 GEN2; EBB SB2209 USB; Hermit Crab CAN
-- **Mellow:** FLY SB2040 V1/V2, SB2040 PRO, SB2040 PRO V3, SHT36 V3, SHT36 PRO, SHT36 V2, SHT36 LIS3DH
-- **LDO:** Nitehawk-SB, Nitehawk-36 (USB)
-- **FYSETC:** SB CAN Toolhead, SB Combo V2
+A second `[mcu toolhead]` section is emitted with `canbus_uuid` or `serial`, and
+the extruder, fans, probe, LEDs and accelerometer are mapped onto that MCU.
+See [`data/toolheads.json`](data/toolheads.json).
 
-The generator emits a second `[mcu toolhead]` section with either `canbus_uuid` or a USB
-serial placeholder, moves the extruder, fans, probe and accelerometer onto that MCU, and
-adds firmware/CAN setup notes. CAN compatibility warnings are generated when the selected
-mainboard has no native CAN or its CAN support is undocumented.
+## Mechanical toolheads and components
 
-## Probe / sensing options
+`--toolhead-design` selects one of 46 designs. Component selections set
+extruder gear ratios and rotation distances, hotend temperature limits and
+thermistors, motor step angles and currents, fan counts and RGB chain counts.
+These are editable starting values; verify them against the parts you fitted.
+See [`data/toolhead_designs.json`](data/toolhead_designs.json) and
+[`data/toolhead_components.json`](data/toolhead_components.json).
 
-`--probe` selects one of seven types. Leveling remains `QUAD_GANTRY_LEVEL` for
-`flying_gantry` and `Z_TILT_ADJUST` for `moving_bed`; the probe is the sensor used
-to measure and home Z.
+## Bed leveling and probing
+
+`flying_gantry` uses `QUAD_GANTRY_LEVEL` with four Z motors. `moving_bed` uses
+`Z_TILT_ADJUST` with three Z motors. Both include documented probe points for the
+bed presets and a `[bed_mesh]` starter section sized to your build area.
+
+Probe options:
 
 | `--probe` | Klipper section | Notes |
 | --- | --- | --- |
-| `inductive` (default) | `[probe]` | Digital switch on a mainboard or toolhead-board pin |
-| `klicky` | `[probe]` | Mechanical switch probe; offsets depend on the mount |
-| `tap` | `[probe]` | Nozzle-contact switch; offsets usually near zero |
-| `bltouch` | `[bltouch]` | Needs sensor and control pins; uses Z virtual endstop |
-| `beacon` | `[beacon]` | USB serial device; no MCU pin; Z virtual endstop |
-| `cartographer` | `[mcu cartographer]` + `[cartographer]` | USB serial or CAN; Z virtual endstop and zero homing retract |
-| `sensorless` | commented TMC StallGuard example | Requires real diag pins and SGTHRS tuning |
+| `inductive` | `probe` | Digital switch probe on a mainboard or toolhead-board pin. |
+| `klicky` | `probe` | Same Klipper section as an inductive probe; offsets depend on the mount. |
+| `tap` | `probe` | Nozzle-contact switch; offsets are usually near zero but must be measured. |
+| `bltouch` | `bltouch` | Requires a sensor pin (with pull-up) and a control pin. |
+| `beacon` | `beacon` | Connects by USB serial; no MCU pin. Measure offsets and trigger distance. |
+| `cartographer` | `cartographer` | Connects by USB serial or CAN. Set homing_retract_dist to 0 on Z. |
+| `sensorless` | `sensorless` | Uses TMC StallGuard diag pins. Requires real diag pin values and SGTHRS tuning. |
 
-`--probe-pin`, `--probe-control-pin`, `--probe-x-offset` and `--probe-y-offset`
-override the defaults. Offsets are always starting values — run `PROBE_CALIBRATE`.
+Virtual-endstop probes automatically change `[stepper_z]` to
+`endstop_pin: probe:z_virtual_endstop`. Offsets are starting values — run
+`PROBE_CALIBRATE`. Sensorless homing is emitted as a commented TMC example that
+needs real diag pins and SGTHRS tuning.
+
+## Compatibility checking
+
+The generator validates every selection and reports warnings rather than blocking
+the build:
+
+- Extruder/hotend choices not supported by the selected toolhead design
+- Fan setup differing from the design's typical configuration
+- Toolhead electronics board physically unmapped to the chosen design
+- Build area larger or smaller than the bed, and non-positive Z
+- CAN capability, Z-motor count, driver variants and derived pin data
+- Placeholder serials/UUIDs and sensorless-homing tuning requirements
+
+Warnings appear in the CLI output, `printer.cfg`, `FIRMWARE.md`, `VERIFY.md` and
+`manifest.json`. `tests/test_compatibility.py` renders every pair of
+mainboard × toolhead board, design × mainboard, design × toolhead board and
+component × design.
+
+## Host setup
+
+[`docs/HOST_SETUP.md`](docs/HOST_SETUP.md) walks through Klipper and Mainsail/Fluidd
+installation, firmware flashing, USB/CAN device discovery, filling placeholders,
+first start, calibration and slicer configuration.
 
 ## Layout
 
 ```
-generate.py            CLI
+generate.py              CLI
 corexycfg/
-  model.py             data loading and selection resolution
-  render.py            config / notes rendering
-  validate.py          structural validation of generated configs
+  model.py               data loading, selection resolution, validation
+  render.py              printer.cfg, FIRMWARE.md and VERIFY.md generation
+  validate.py            structural and compatibility checks
 data/
-  boards.json          mainboard pin maps, firmware options, CAN capability, variants
-  printers.json        geometry tables and revision metadata
-  toolheads.json       toolhead pin maps, driver options and connection modes
-reference/             downloaded upstream configs (do not hand-edit)
-  _extract.py          development helper to parse reference configs
-  parsed/              JSON extracts of the reference configs
-  toolhead/            toolhead board sample configs and summary helper
+  printers.json          printer families, revisions, geometry tables
+  boards.json            mainboard pins, firmware options, CAN capability
+  toolheads.json         toolhead electronics boards
+  toolhead_designs.json  mechanical designs and designer credits
+  toolhead_components.json  extruders, hotends, motors, fans, RGB
+  probes.json            probe/sensor definitions
+reference/               downloaded upstream configs (provenance only)
 docs/
-  RESEARCH.md          upstream sources, firmware matrix, findings and risks
-  DATA_MODEL.md        schema reference and extension guide
-tests/
-  test_generator.py    unit tests plus full-matrix render check
-  test_toolheads.py    toolhead board tests and full toolhead matrix check
-out/                   generated bundles (git-ignored)
+  RESEARCH.md            sources, firmware matrix, risks
+  DATA_MODEL.md          schema and extension guide
+  HOST_SETUP.md          installation and commissioning guide
+tests/                   unit, pairwise-compatibility and probe tests
+out/                     generated bundles (git-ignored)
+README.md, LICENSE, .gitignore
 ```
 
 ## What each link is for
 
 | Link | What it contains / when to use it |
 | --- | --- |
-| [`data/boards.json`](data/boards.json) | Mainboard pin maps, driver settings, firmware options, variants and CAN capability. Edit this to add a mainboard. |
-| [`data/printers.json`](data/printers.json) | Printer families, revisions and the 250/300/350 mm geometry tables (X/Y/Z build limits, QGL or Z-tilt). Edit this to add a printer or preset size. |
-| [`data/toolheads.json`](data/toolheads.json) | Toolhead electronics pin maps, TMC driver variants, firmware notes and CAN/USB modes. Edit this to add a toolhead board. |
-| [`data/toolhead_designs.json`](data/toolhead_designs.json) | Mechanical toolhead designs with designer links, licences and typical BOM notes. |
-| [`data/toolhead_components.json`](data/toolhead_components.json) | Extruders, hotends, motors, fans and RGB starting values with sources. |
-| [`data/probes.json`](data/probes.json) | Probe/sensor definitions, Klipper section names, offsets and source links. |
-| [`docs/RESEARCH.md`](docs/RESEARCH.md) | Where every value came from: upstream config URLs, firmware matrix, compatibility risks. Read this before trusting a pin map. |
-| [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) | Field-by-field schema and step-by-step instructions for adding boards, printers and toolheads. |
-| [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md) | End-to-end host, firmware, CAN, calibration and first-print guide for a generated bundle. |
+| [`data/printers.json`](data/printers.json) | Printer families, revisions and per-size X/Y/Z geometry tables. Edit to add a printer or preset. |
+| [`data/boards.json`](data/boards.json) | Mainboard pin maps, firmware options, variants and CAN capability. Edit to add a mainboard. |
+| [`data/toolheads.json`](data/toolheads.json) | Toolhead electronics pin maps, drivers and connection modes. |
+| [`data/toolhead_designs.json`](data/toolhead_designs.json) | Mechanical designs with designer links, licences and typical BOM notes. |
+| [`data/toolhead_components.json`](data/toolhead_components.json) | Extruder/hotend/motor/fan/RGB starting values with sources. |
+| [`data/probes.json`](data/probes.json) | Probe definitions, section names, offsets and sources. |
+| [`docs/RESEARCH.md`](docs/RESEARCH.md) | Where every value came from: upstream URLs, firmware matrix, compatibility risks. |
+| [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) | Field-by-field schema and instructions for adding hardware. |
+| [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md) | End-to-end host, firmware, CAN, calibration and first-print guide. |
 | [`reference/`](reference/) | Downloaded upstream configs (Klipper, Voron Design, BTT, Mellow, LDO, FYSETC). Reference only — do not hand-edit. |
-| [`tests/`](tests/) | Unit tests that render every supported combination; run with `python -m unittest discover -s tests -v`. |
-| [`LICENSE`](LICENSE) | GPL-3.0 license text for this project. |
+| [`tests/`](tests/) | Unit, compatibility and probe tests; run with `python -m unittest discover -s tests -v`. |
+| [`LICENSE`](LICENSE) | GPL-3.0 licence for this repository. |
 
-See [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) before adding a board or printer.
+## Things to confirm on your machine
 
-## Compatibility checking
+- MCU serials/CAN UUIDs and the real Z-endstop XY location
+- Thermistor types not supplied by a selected hotend
+- Probe mount offsets and trigger height
+- Extruder and Z rotation distances, PID values
+- Input-shaper frequencies and pressure advance
+- Second part-cooling fan wiring where the design has two fans
+- Toolhead endstop pins, which are emitted as commented alternatives
 
-The generator validates every selection at runtime and reports warnings rather than
-blocking a build:
-
-- Extruder/hotend choices not listed as supported by the selected toolhead design
-- Fan setup differing from the design's typical configuration
-- Toolhead electronics board physically unmapped to the chosen mechanical design
-- Build area larger or smaller than the bed, and non-positive Z
-- Toolhead connection/CAN capability, Z-motor count and driver-variant ambiguities
-
-All warnings appear in the generated `printer.cfg` header, `FIRMWARE.md`, `VERIFY.md`,
-`manifest.json` and the CLI output. `tests/test_compatibility.py` renders every pair
-of mainboard × toolhead board, design × mainboard, design × toolhead board and
-component × design, rather than a cartesian product of every option.
-
-## Known limitations
-
-- Toolhead endstop pins are emitted as commented alternatives because choosing
-  them changes homing behaviour.
-- Serial-based probes (Beacon, Cartographer) and sensorless homing contain
-  placeholders that must be filled from your hardware before use.
-- A custom bed or build area changes travel limits only. QGL/Z-tilt points and
-  gantry corners remain at the nearest preset values and are flagged for review;
-  a non-square X/Y build area also needs manual plate/mesh tuning.
-- Revision differences are recorded as metadata plus an override hook. No
-  electrical differences are asserted without a source.
-- Thermistor types remain explicit placeholders because the correct value
-  depends on the installed hardware.
-- Structural validation catches malformed/duplicate sections, missing values
-  and bed-size mismatches. It cannot replace on-printer checks.
+These depend on the physical build and wiring. The generator does not guess them,
+and structural validation cannot replace on-printer checks.
 
 ## Recognition
 
-This project stands on the work of others. Credit and thanks go to:
+Credit and thanks go to:
 
 - [Voron Design](https://github.com/VoronDesign) for the original CoreXY printer
   designs, configuration templates and mechanical toolheads that underpin the
   flying-gantry and moving-bed families supported here.
 - [Klipper](https://www.klipper3d.org/) for the firmware and its example/sample
   configuration files.
-- Every toolhead designer linked in the credits table below, and
+- Every toolhead designer linked below, and
   [Awesome-Toolheads](https://github.com/SartorialGrunt0/Awesome-Toolheads) for
   the curated design list.
 
@@ -244,11 +284,6 @@ This project does not redistribute their CAD or STL files. Follow each link for
 models, BOMs and licence terms.
 
 ## Toolhead design credits
-
-The mechanical toolhead designs below are credited to their designers and projects.
-This repository does not redistribute their CAD or STL files — follow each link for
-models, BOMs and licence terms. The curated source list is
-[Awesome-Toolheads](https://github.com/SartorialGrunt0/Awesome-Toolheads).
 
 | Design | Designer / project | Link | Licence |
 | --- | --- | --- | --- |
@@ -313,68 +348,86 @@ does not redistribute CAD/STL files or claim authorship of upstream work.
 
 | Project | What was used | Link |
 | --- | --- | --- |
-| Klipper | Firmware reference, `config/` example and sample files, CANBUS/Config_Reference/Config_checks/calibration guides | [klipper3d.org](https://www.klipper3d.org/) · [Klipper3d/klipper config](https://github.com/Klipper3d/klipper/tree/master/config) · [CANBUS](https://www.klipper3d.org/CANBUS.html) · [Config checks](https://www.klipper3d.org/Config_checks.html) · [Installation](https://www.klipper3d.org/Installation.html) · [Rotation distance](https://www.klipper3d.org/Rotation_Distance.html) · [Resonance compensation](https://www.klipper3d.org/Resonance_Compensation.html) · [Pressure advance](https://www.klipper3d.org/Pressure_Advance.html) · [FAQ](https://www.klipper3d.org/FAQ.html) · [Multi-MCU homing](https://www.klipper3d.org/Multi_MCU_Homing.html) · [CAN troubleshooting](https://www.klipper3d.org/CANBUS_Troubleshooting.html) |
+| Klipper | Firmware reference, config/sample files, CANBUS, Config_Reference, Config_checks and calibration guides | [klipper3d.org](https://www.klipper3d.org/) · [config directory](https://github.com/Klipper3d/klipper/tree/master/config) · [CANBUS](https://www.klipper3d.org/CANBUS.html) · [Config checks](https://www.klipper3d.org/Config_checks.html) · [Installation](https://www.klipper3d.org/Installation.html) · [Rotation distance](https://www.klipper3d.org/Rotation_Distance.html) · [Resonance compensation](https://www.klipper3d.org/Resonance_Compensation.html) · [Pressure advance](https://www.klipper3d.org/Pressure_Advance.html) · [FAQ](https://www.klipper3d.org/FAQ.html) · [Multi-MCU homing](https://www.klipper3d.org/Multi_MCU_Homing.html) · [CAN troubleshooting](https://www.klipper3d.org/CANBUS_Troubleshooting.html) |
 | Katapult | Bootloader reference for toolhead/mainboard flashing | [Arksine/katapult](https://github.com/Arksine/katapult) |
 | Mainsail | Web UI include stub and host setup reference | [docs.mainsail.xyz](https://docs.mainsail.xyz/) |
 | Fluidd | Web UI include stub and host setup reference | [docs.fluidd.xyz](https://docs.fluidd.xyz/) |
-| Obico | Orbiter 2.0 configuration reference | [Obico Klipper config guide](https://www.obico.io/docs/user-guides/klipper-config/) |
-| BLTouch documentation | `[bltouch]` section, wiring and calibration reference | [Klipper BLTouch](https://www.klipper3d.org/BLTouch.html) |
-| Beacon documentation | `[beacon]` section, offsets and homing reference | [Beacon config](https://docs.beacon3d.com/config) |
-| Cartographer documentation | `[cartographer]` section, MCU/serial and mesh reference | [Cartographer Klipper setup](https://docs.cartographer3d.com/cartographer-probe/installation-and-setup/software-configuration/klipper-setup/) |
+| Obico | Orbiter 2.0 configuration reference | [Obico config guide](https://www.obico.io/docs/user-guides/klipper-config/) |
+| BLTouch documentation | `[bltouch]` section, wiring and calibration | [Klipper BLTouch](https://www.klipper3d.org/BLTouch.html) |
+| Beacon documentation | `[beacon]` section, offsets and homing | [Beacon config](https://docs.beacon3d.com/config) |
+| Cartographer documentation | `[cartographer]` section, MCU/serial and mesh | [Cartographer setup](https://docs.cartographer3d.com/cartographer-probe/installation-and-setup/software-configuration/klipper-setup/) |
 | jlas1 | Klicky probe project | [Klicky-Probe](https://github.com/jlas1/Klicky-Probe) |
 | Voron Design | TAP nozzle-contact probe | [Voron-Tap](https://github.com/VoronDesign/Voron-Tap) |
 
-### Printer design templates (flying-gantry and moving-bed families)
+### Printer design templates
 
 | Source | What was used | Link |
 | --- | --- | --- |
 | Voron Design | Printer configuration templates, geometry tables, revision data, firmware matrix | [GitHub org](https://github.com/VoronDesign) · [configuration docs](https://docs.vorondesign.com/build/software/configuration.html) · [flying-gantry templates](https://github.com/VoronDesign/Voron-2/tree/Voron2.4/firmware/klipper_configurations) · [moving-bed templates](https://github.com/VoronDesign/Voron-Trident/tree/main/Firmware) · [DownDraft](https://vorondesign.com/voron_downdraft) · [V0 / Afterburner / Stealthburner](https://github.com/VoronDesign/Voron-0) |
-| Voron community members | Boff's early dual-controller reference config and community-derived pin maps | (credited in `reference/` file headers) |
+| Voron community members | Early dual-controller reference config and community-derived pin maps | Credited in `reference/` file headers |
 
 ### Toolhead electronics boards
 
 | Source | What was used | Link |
 | --- | --- | --- |
-| BIGTREETECH EBB repository | EBB36/42 CAN v1.0/v1.1/v1.2, SB2209, SB2240/2209, GEN2 and USB board configs | [bigtreetech/EBB](https://github.com/bigtreetech/EBB) |
-| Mellow FLY documentation | SB2040 V1/V2, PRO, PRO V3 and SHT36 V3/PRO/V2/LIS3DH pin maps and firmware notes | [Mellow docs](https://mellow.klipper.cn/en/docs) |
+| BIGTREETECH EBB repository | EBB36/42 CAN v1.0/v1.1/v1.2, SB2209, SB2240/2209, GEN2 and USB configs | [bigtreetech/EBB](https://github.com/bigtreetech/EBB) |
+| Mellow FLY documentation | SB2040 V1/V2, PRO, PRO V3 and SHT36 V3/PRO/V2/LIS3DH pin maps | [Mellow docs](https://mellow.klipper.cn/en/docs) |
 | LDO Motors | Nitehawk-SB and Nitehawk-36 USB toolboard configs | [Nitehawk-SB](https://docs.ldomotors.com/en/Toolboard/nitehawk-sb) · [Nitehawk-36](https://docs.ldomotors.com/en/Toolboard/nitehawk-36) |
 | FYSETC | SB CAN Toolhead and SB Combo V2 configs | [FYSETC_SB_CAN_TOOLHEAD](https://github.com/FYSETC/FYSETC_SB_CAN_TOOLHEAD) · [SB_Combo_V2](https://github.com/FYSETC/SB_Combo_V2) |
-| Klipper sample configs | Hermit Crab CAN and generic EBB CAN mappings | [Klipper config directory](https://github.com/Klipper3d/klipper/tree/master/config) |
+| Klipper sample configs | Hermit Crab CAN and generic EBB mappings | [Klipper config directory](https://github.com/Klipper3d/klipper/tree/master/config) |
 
-### Mechanical toolhead designs and components
+### Mechanical toolheads and components
 
-The complete per-design table with designer, project link and licence is in
-[Toolhead design credits](#toolhead-design-credits) above. It covers every design
-from the curated [Awesome-Toolheads](https://github.com/SartorialGrunt0/Awesome-Toolheads)
-list plus the A5T community variant, and includes projects by DW-Tas /
-Armchair-Heavy-Industries, chirpy2605, PrintersForAnts, Voron Design, apdmachine,
-Gr33n5murf, Kizime123, RCI-Nicket, robwaldhauser, Shamoon78, sneakytreesnake,
-The-Duke-96, tristanmcpherson, WV-design, jakub874, lukeslaboratory, Hyperdrive
-Design, LDO/Fabreeko, E3D, Bondtech, and the Printables/MakerWorld designers.
+The per-design table above covers every project in the curated
+[Awesome-Toolheads](https://github.com/SartorialGrunt0/Awesome-Toolheads) list plus
+the A5T community variant, including projects by DW-Tas / Armchair-Heavy-Industries,
+chirpy2605, PrintersForAnts, Voron Design, APDMachine, Gr33n5murf, Kizime123,
+RCI-Nicket, robwaldhauser, Shamoon78, sneakytreesnake, The-Duke-96,
+tristanmcpherson, WV-design, jakub874, lukeslaboratory, Hyperdrive Design,
+LDO/Fabreeko, E3D, Bondtech and the Printables/MakerWorld designers.
 
 | Source | What was used | Link |
 | --- | --- | --- |
-| SartorialGrunt0 | Curated toolhead design list used as the basis for the 46-design database | [Awesome-Toolheads](https://github.com/SartorialGrunt0/Awesome-Toolheads) |
+| SartorialGrunt0 | Curated toolhead design list | [Awesome-Toolheads](https://github.com/SartorialGrunt0/Awesome-Toolheads) |
 | E3D | V6 and Revo hotend references | [V6](https://e3d-online.com/products/v6-hotend) · [Revo](https://e3d-online.com/products/revo-voron) |
 | Bondtech | LGX Lite and BMG extruder references | [LGX Lite](https://www.bondtech.se/product/lgx-lite/) · [BMG](https://www.bondtech.se/product/bmg-extruder/) |
-| PrintersForAnts | AntHead and Mini AfterSherpa extruder/hotend references | [AntHead](https://github.com/PrintersForAnts/AntHead) · [Mini-AfterSherpa](https://github.com/PrintersForAnts/Mini-AfterSherpa) |
+| PrintersForAnts | AntHead and Mini AfterSherpa references | [AntHead](https://github.com/PrintersForAnts/AntHead) · [Mini-AfterSherpa](https://github.com/PrintersForAnts/Mini-AfterSherpa) |
 | EVA project | EVA modular toolhead reference | [EVA-3D](https://main.eva-3d.page) |
 | Fabreeko / LDO | Jabberwocky toolhead reference | [Fabreeko listing](https://www.fabreeko.com/collections/ldo/products/jabberwocky-toolhead-and-extruder-designed-for-filament-changers) |
 | Hyperdrive Design | Hypernova toolhead reference | [Hypernova](https://hyperdrivedesign.com/products/Hypernova/hypernova_bedsligers/) |
 
 ### Prior generators and reference projects
 
-These projects informed the generator's design but are not copied into it.
-
 | Project | What was learned | Link |
 | --- | --- | --- |
-| Kanrog | Web-based config generator pattern: toggling commented sections, bed-size changes, multi-MCU | [Kanrog/klipper-config-generator](https://github.com/Kanrog/klipper-config-generator) |
+| Kanrog | Web generator pattern: toggling commented sections, bed-size changes, multi-MCU | [Kanrog/klipper-config-generator](https://github.com/Kanrog/klipper-config-generator) |
 | EduFacturing | Draft-generator approach and its documented limitations | [Klipper Configurator](https://edufacturing.com/en/tools/klipper-configurator/) |
 | mjonuschat | Modular include-based configuration structure | [voron-modular-config](https://github.com/mjonuschat/voron-modular-config) |
 | 3DPrintRef | Combined BOM/configurator concept | [3dprintref.com](https://3dprintref.com/) |
 
+## Slicer setup
+
+The generated `PRINT_START` macro expects BED and EXTRUDER parameters. In
+OrcaSlicer/PrusaSlicer/SuperSlicer, set start G-code to:
+
+```
+PRINT_START BED={bed_temperature} EXTRUDER={nozzle_temperature[0]}
+```
+
+Adjust the variable names to your slicer, add your purge line, and set `PRINT_END`
+as the end G-code.
+
+## Publishing
+
+The repository is currently private. When you are ready to make it public:
+
+```powershell
+& 'G:\Projects\gh-cli\bin\gh.exe' repo edit CNCTrix/corexy-klipper-config-gen --visibility public
+```
+
 ## License
 
-GPL-3.0 — see [`LICENSE`](LICENSE). The upstream Klipper and Voron Design
-configuration files kept in `reference/` are also GPL-3.0; their sources and
-provenance are documented in [`docs/RESEARCH.md`](docs/RESEARCH.md).
+GPL-3.0 — see [`LICENSE`](LICENSE). Upstream Klipper and Voron Design configuration
+files kept in `reference/` are also GPL-3.0; their sources and provenance are
+documented in [`docs/RESEARCH.md`](docs/RESEARCH.md). Toolhead designs keep their
+own licences, linked in the credits table above.
