@@ -39,6 +39,8 @@ class GitHubTests(unittest.TestCase):
 
     def test_readme_documents_github_usage(self):
         readme = (self.root / "README.md").read_text(encoding="utf-8")
+        self.assertIn("## Using it from a phone vs a computer", readme)
+        self.assertIn("What still needs an actual computer", readme)
         self.assertIn("## Run it from GitHub", readme)
         self.assertIn("Actions", readme)
         self.assertIn("Codespaces", readme)

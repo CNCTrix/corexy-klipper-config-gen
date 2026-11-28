@@ -31,6 +31,45 @@ Both families support:
 > printer. Work through `VERIFY.md` and `docs/HOST_SETUP.md` before heating or
 > homing anything.
 
+## Using it from a phone vs a computer
+
+### What you can do on a mobile device
+
+- Open the repository in the GitHub iOS/Android app or a mobile browser and read
+  all documentation and generated examples.
+- Run the generator through **Actions → Generate Configuration Bundle → Run
+  workflow**. The form exposes the same choices as the CLI: printer, revision,
+  custom bed/build area, mainboard, toolhead electronics, mechanical design,
+  components, probe and XY/Z homing. This is the interactive path on a phone.
+- Download the finished bundle as a zip artifact to your phone's Files app.
+- Open a Codespace from the **Code** tab and type CLI commands in the browser.
+  This works, but the editor is cramped on a phone — it is an emergency option,
+  not the normal way to use it.
+
+### What does **not** work on a mobile device
+
+- Tapping a `.py` file in the repo does nothing; GitHub displays code but does
+  not execute Python in the repository page.
+- There is no GitHub Pages web app. GitHub Pages cannot run this Python code.
+- Editing `data/*.json` to add new hardware is impractical on a phone.
+- Copying the bundle into `~/printer_data/config/`, flashing MCU firmware,
+  finding `/dev/serial/by-id/` or CAN UUIDs, and running calibration commands
+  all need a terminal on the printer host. An SSH app on a tablet can do some of
+  this, but it is awkward.
+
+### What still needs an actual computer
+
+1. Unzip the artifact and copy `printer.cfg` into `~/printer_data/config/`.
+2. Build and flash Klipper/Katapult firmware for each MCU using `FIRMWARE.md`.
+3. Fill the remaining placeholders (serial/CAN IDs, thermistors, Z-endstop XY).
+4. Run `FIRMWARE_RESTART`, `STATUS` and the checks in `VERIFY.md`.
+5. Calibrate probe offset, PID, rotation distances, bed mesh, input shaper and
+   pressure advance, then configure your slicer.
+
+**In short:** generation is mobile-capable through the GitHub Actions form;
+installation and commissioning are computer work. See
+[Run it from GitHub](#run-it-from-github-no-local-python-needed) for the exact steps.
+
 ## Why a generator
 
 The official [Voron Design](https://github.com/VoronDesign) templates encode
