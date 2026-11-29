@@ -393,7 +393,7 @@ class Catalog:
                 or ((design or {}).get("extruder_options") or ["clockwork2"])[0],
                 "hotends": hotend_id
                 or ((design or {}).get("hotend_options") or ["dragon_hf"])[0],
-                "motors": motor_id or "nema17_1_8",
+                "motors": motor_id or "nema14_pancake_20",
                 "fans": fans_id or fan_default,
                 "rgb": rgb_id or ("sb_3" if ((design or {}).get("typical_rgb_count") or 3) else "none"),
             }

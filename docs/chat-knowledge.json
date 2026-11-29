@@ -94,7 +94,7 @@
     "id": "motor",
     "title": "Extruder motor",
     "keywords": ["motor", "stepper", "1.8", "0.9", "steps", "current"],
-    "answer": "A 1.8° motor has 200 full steps per rotation; a 0.9° motor has 400. This changes full_steps_per_rotation and driver current.",
+    "answer": "Most toolheads use a NEMA 14 pancake motor: 36 mm faceplate, 17–20 mm body. The common LDO 36STH20 is 1.8° / 200 steps and 1 A rated. The generator defaults to a NEMA 14 pancake. NEMA 17 and 0.9° motors are available for custom builds.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#motor"
   },
   {
