@@ -247,7 +247,7 @@ python generate.py --printer moving_bed --bed 300 --board manta_m8p_v1_1 `
 python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
   --toolhead btt_ebb36_42_can_v1_2 --connection can `
   --toolhead-design stealthburner --extruder clockwork2 --hotend dragon_hf `
-  --motor nema17_1_8 --fans dual_5015 --rgb sb_3 --out out/stealthburner
+  --motor nema14_pancake_20 --fans dual_5015 --rgb sb_3 --out out/stealthburner
 
 # XY stall homing with a probe for Z
 python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
@@ -313,6 +313,9 @@ See [`data/toolheads.json`](data/toolheads.json).
 `--toolhead-design` selects one of 46 designs. Component selections set
 extruder gear ratios and rotation distances, hotend temperature limits and
 thermistors, motor step angles and currents, fan counts and RGB chain counts.
+The default extruder motor is a **NEMA 14 pancake** (36 mm face, 20 mm body,
+1.8° / 200 steps), which is what most Stealthburner, Clockwork 2, Galileo,
+Orbiter and LGX Lite toolheads use. NEMA 17 options remain for custom builds.
 These are editable starting values; verify them against the parts you fitted.
 See [`data/toolhead_designs.json`](data/toolhead_designs.json) and
 [`data/toolhead_components.json`](data/toolhead_components.json).

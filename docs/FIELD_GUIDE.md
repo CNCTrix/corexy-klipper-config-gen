@@ -67,7 +67,7 @@ Sets the thermistor type, maximum temperature and nozzle diameter. Verify agains
 
 ### Motor
 
-The extruder stepper motor. A 1.8° motor uses 200 full steps per rotation; a 0.9° motor uses 400. This changes `full_steps_per_rotation` and motor current.
+Most modern toolheads (Stealthburner/Clockwork 2, Galileo, Orbiter, LGX Lite, A4T) use a **NEMA 14 pancake motor**: a 36 mm faceplate with a short 17–20 mm body. The common LDO 36STH20 is **1.8° / 200 steps per revolution** with a 1.0 A rated current. The generator defaults to a NEMA 14 pancake (36 mm, 20 mm). A 0.9° motor uses 400 steps and is available but less common. NEMA 17 motors are listed for older or custom builds.
 
 ### Fans
 

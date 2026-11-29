@@ -60,6 +60,21 @@ class ToolheadDesignTests(unittest.TestCase):
         self.assertIn("gear_ratio: 50:17", config)
         self.assertEqual(validate_config(config, selection).errors, [])
 
+    def test_default_motor_is_nema14_pancake(self):
+        selection = self.select("stealthburner")
+        config = render_printer_cfg(selection, self.today)
+        self.assertEqual(selection.motor["id"], "nema14_pancake_20")
+        self.assertIn("NEMA 14 pancake", selection.motor["name"])
+        self.assertIn("full_steps_per_rotation: 200", config)
+        self.assertEqual(validate_config(config, selection).errors, [])
+
+    def test_ldo_36sth20_is_1_8_degrees(self):
+        selection = self.select("stealthburner", motor="ldo_36sth20")
+        config = render_printer_cfg(selection, self.today)
+        self.assertEqual(selection.motor["full_steps_per_rotation"], "200")
+        self.assertIn("full_steps_per_rotation: 200", config)
+        self.assertEqual(validate_config(config, selection).errors, [])
+
     def test_motor_override(self):
         selection = self.select("stealthburner", motor="nema17_0_9")
         config = render_printer_cfg(selection, self.today)
