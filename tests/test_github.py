@@ -61,7 +61,7 @@ class GitHubTests(unittest.TestCase):
 
     def test_live_smoke_workflow_exists(self):
         workflow = (self.root / ".github/workflows/live-smoke.yml").read_text(encoding="utf-8")
-        for token in ("pages build and deployment", "corexycfg/__init__.py",
+        for token in ("pages-build-deployment", "corexycfg/__init__.py",
                       "data/printers.json", "nema14_pancake_20"):
             self.assertIn(token, workflow)
 
