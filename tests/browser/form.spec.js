@@ -36,6 +36,7 @@ test('advanced mode reveals extra options', async ({ page }) => {
 
 test('all steps can be navigated', async ({ page }) => {
   await page.goto('/docs/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
   while (await page.locator('#next').isVisible()) {
     await page.locator('#next').click();
   }
@@ -47,6 +48,7 @@ test('generation produces four downloads', async ({ page }) => {
   test.skip(test.info().project.name !== 'desktop-chromium', 'generation checked on desktop only');
   test.setTimeout(180000);
   await page.goto('/docs/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
   while (await page.locator('#next').isVisible()) await page.locator('#next').click();
   await page.locator('#generate').click();
   await page.waitForTimeout(10000);
