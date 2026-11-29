@@ -107,7 +107,7 @@ gives access to every option at once.
 **In short:** generation is mobile-capable through the GitHub Actions form;
 editing the generator, running its tests, installing the files and commissioning
 the printer are computer work. See
-[Run it from GitHub](#run-it-from-github-no-local-python-needed) for the phone path.
+[Run it now](#run-it-now) for the direct links.
 
 ## Platform support
 
@@ -158,25 +158,17 @@ Every generated bundle contains:
 Copy `printer.cfg` into your Klipper config directory. The other three files are
 reference material for setup and verification.
 
-## Run it from GitHub (no local Python needed)
+## Run it now
 
-GitHub repository pages display files but do not execute Python. This repo
-includes two GitHub-hosted ways to run the generator, both usable from a browser
-or the GitHub iOS app:
+Tap the link you want — it opens the setup directly:
 
-1. **Actions form:** open the repository → **Actions** → **Generate Configuration
-   Bundle** → **Run workflow**. Choose printer, bed/build area, mainboard,
-   toolhead board, mechanical design, components, probe and homing method from
-   the form, then run it. The workflow runs the tests and generator and uploads
-   the four bundle files as a downloadable artifact. Unzip it into
-   `~/printer_data/config/`.
-2. **Codespaces:** open the repository → **Code** → **Codespaces** → **Create
-   codespace**. A Python 3.11 environment opens in the browser with the repo
-   checked out, so you can run `python generate.py --list` and the full CLI
-   interactively from a tablet or phone.
+- **[Start the guided setup](https://cnctrix.github.io/corexy-klipper-config-gen/)** — step-by-step form, runs in your browser, downloads the four files.
+- **[Open the GitHub Actions generator](https://github.com/CNCTrix/corexy-klipper-config-gen/actions/workflows/generate.yml)** — tap **Run workflow**, choose your options, download the artifact.
+- **[Open the advanced generator](https://github.com/CNCTrix/corexy-klipper-config-gen/actions/workflows/generate-advanced.yml)** — paste any full CLI options string.
+- **[Open Codespaces](https://github.com/CNCTrix/corexy-klipper-config-gen/codespaces)** — browser terminal with Python ready.
+- **[Field guide](https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md)** — explanations of every option.
 
-The workflow definition is [`.github/workflows/generate.yml`](.github/workflows/generate.yml)
-and the Codespaces environment is [`.devcontainer/devcontainer.json`](.devcontainer/devcontainer.json).
+No further steps here — the links above are the entry points.
 
 ### Guided web form (GitHub Pages)
 
