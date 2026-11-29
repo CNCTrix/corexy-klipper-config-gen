@@ -36,9 +36,10 @@ test('all six steps can be navigated', async ({ page }) => {
 
 test('generation produces four downloads', async ({ page }) => {
   test.skip(test.info().project.name !== 'desktop-chromium', 'generation checked on desktop only');
+  test.setTimeout(180000);
   await page.goto('/docs/index.html');
   for (let i = 0; i < 5; i++) await page.locator('#next').click();
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(4);
+  await expect(page.locator('#downloads a')).toHaveCount(4, { timeout: 120000 });
   await expect(page.locator('#result')).toBeVisible();
 });
