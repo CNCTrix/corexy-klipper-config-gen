@@ -1,0 +1,58 @@
+name: Live site smoke test
+
+on:
+  workflow_run:
+    workflows: ["pages build and deployment"]
+    types: [completed]
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check deployed files
+        run: |
+          set -euo pipefail
+          base="https://cnctrix.github.io/corexy-klipper-config-gen"
+          paths=(
+            "/"
+            "/index.html"
+            "/app.js"
+            "/styles.css"
+            "/.nojekyll"
+            "/chat-knowledge.json"
+            "/FIELD_GUIDE.md"
+            "/generate.py"
+            "/corexycfg/__init__.py"
+            "/corexycfg/model.py"
+            "/corexycfg/render.py"
+            "/corexycfg/validate.py"
+            "/data/printers.json"
+            "/data/boards.json"
+            "/data/toolheads.json"
+            "/data/toolhead_designs.json"
+            "/data/toolhead_components.json"
+            "/data/probes.json"
+          )
+          for path in "${paths[@]}"; do
+            code=""
+            for attempt in 1 2 3 4 5; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' "$base$path" || true)
+              if [ "$code" = "200" ]; then break; fi
+              sleep 10
+            done
+            if [ "$code" != "200" ]; then
+              echo "::error::Live file missing: $path (HTTP $code)"
+              exit 1
+            fi
+            echo "OK $path"
+          done
+
+      - name: Check data content
+        run: |
+          set -euo pipefail
+          base="https://cnctrix.github.io/corexy-klipper-config-gen"
+          curl -fsS "$base/data/printers.json" | grep -q 'flying_gantry'
+          curl -fsS "$base/data/toolhead_components.json" | grep -q 'nema14_pancake_20'
+          echo "Live data content OK"
