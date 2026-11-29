@@ -31,6 +31,7 @@ class WebFormTests(unittest.TestCase):
             "Machine and size", "Probe and homing",
             "chat-knowledge.json", "helpLink", "target=\"_blank\"",
             "chatAnswer", "initChat", "assistant", "askAI", "chat-key", "sessionStorage",
+            "rawData",
         ):
             self.assertIn(token, app)
 

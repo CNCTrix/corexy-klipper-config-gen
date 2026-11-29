@@ -6,6 +6,7 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({
 }[c]));
 
 let data = {};
+let rawData = {};
 let code = {};
 let knowledge = [];
 let fieldGuide = '';
@@ -72,12 +73,15 @@ async function boot() {
     const entries = await Promise.all(Object.entries(names).map(async ([key, path]) => [
       key, JSON.parse(await fetchText(path)),
     ]));
-    data = Object.fromEntries(entries);
-    data.printers = data.printers.printers;
-    data.boards = data.boards.boards;
-    data.toolheads = data.toolheads.toolheads;
-    data.designs = data.designs.designs;
-    data.probes = data.probes.probes;
+    rawData = Object.fromEntries(entries);
+    data = {
+      printers: rawData.printers.printers,
+      boards: rawData.boards.boards,
+      toolheads: rawData.toolheads.toolheads,
+      designs: rawData.designs.designs,
+      components: rawData.components,
+      probes: rawData.probes.probes,
+    };
     knowledge = await (await fetch('./chat-knowledge.json')).json();
     fieldGuide = await fetchText('./FIELD_GUIDE.md');
 
@@ -325,7 +329,7 @@ async function generate() {
       for (const name of ['__init__.py', 'model.py', 'render.py', 'validate.py']) {
         pyodide.FS.writeFile(`/generator/corexycfg/${name}`, encode(code[name]));
       }
-      for (const [name, value] of Object.entries(data)) {
+      for (const [name, value] of Object.entries(rawData)) {
         pyodide.FS.writeFile(`/generator/data/${name}.json`, encode(JSON.stringify(value)));
       }
       pyodide.runPython(`
