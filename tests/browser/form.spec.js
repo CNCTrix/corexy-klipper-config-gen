@@ -16,6 +16,7 @@ test('chat helper explains a concept', async ({ page }) => {
 
 test('help link opens a new tab and keeps progress', async ({ page, context }) => {
   await page.goto('/docs/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
   const before = await page.locator('#progress').textContent();
   const popupPromise = context.waitForEvent('page');
   await page.locator('.help').first().click();
@@ -40,6 +41,10 @@ test('generation produces four downloads', async ({ page }) => {
   await page.goto('/docs/index.html');
   for (let i = 0; i < 5; i++) await page.locator('#next').click();
   await page.locator('#generate').click();
+  await page.waitForTimeout(10000);
+  if (await page.locator('#error').isVisible()) {
+    console.log('FORM ERROR:', await page.locator('#error').textContent());
+  }
   await expect(page.locator('#downloads a')).toHaveCount(4, { timeout: 120000 });
   await expect(page.locator('#result')).toBeVisible();
 });
