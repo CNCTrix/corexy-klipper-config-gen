@@ -329,8 +329,14 @@ async function generate() {
       for (const name of ['__init__.py', 'model.py', 'render.py', 'validate.py']) {
         pyodide.FS.writeFile(`/generator/corexycfg/${name}`, encode(code[name]));
       }
+      const dataFiles = {
+        printers: 'printers', boards: 'boards', toolheads: 'toolheads',
+        designs: 'toolhead_designs', components: 'toolhead_components', probes: 'probes',
+      };
       for (const [name, value] of Object.entries(rawData)) {
-        pyodide.FS.writeFile(`/generator/data/${name}.json`, encode(JSON.stringify(value)));
+        pyodide.FS.writeFile(
+          `/generator/data/${dataFiles[name]}.json`, encode(JSON.stringify(value))
+        );
       }
       pyodide.runPython(`
 import sys, os
