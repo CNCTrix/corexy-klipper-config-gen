@@ -1,35 +1,23 @@
 # corexy-klipper-config-gen
 
-A Python generator that produces a **complete, installable Klipper configuration
-bundle** for CoreXY 3D printers. Select your printer frame, bed/build area,
-mainboard, toolhead electronics, mechanical toolhead, components and probe; the
-generator writes the `printer.cfg`, firmware notes, a commissioning checklist and
-a manifest that are ready to copy into `~/printer_data/config/`.
+## Start here
+
+**[Open the setup form](https://cnctrix.github.io/corexy-klipper-config-gen/)** — works on iPhone, Android, Chromebook, Windows, Mac and Linux.
+
+It asks a few simple questions and gives you four files to copy onto your printer. You do not need to understand Klipper to use it.
+
+- **Basic mode** (default): printer type, bed size, mainboard, print-head electronics, probe. Four short steps.
+- **Advanced mode**: tick the box in the form to also choose custom bed/build sizes, board versions, firmware, toolhead design, extruder, hotend, motor, fans, LEDs, probe pins, homing method and macros.
+
+> **Important:** the files are ready to install, but you still need a computer to copy them to the printer, flash firmware and calibrate. Never power motors or heaters until `VERIFY.md` is complete.
 
 ## What it supports
 
-- **flying-gantry CoreXY** — 4 Z motors, `QUAD_GANTRY_LEVEL`. Revisions: R2 REV A, R2 REV B, R2 REV C, R2 REV D, R2 REV D+.
-- **moving-bed CoreXY** — 3 Z motors, `Z_TILT_ADJUST`. Revisions: Original, R1, R2.
-
-Both families support:
-
-- **Bed size:** presets for 250, 300 and 350 mm, or **any custom size in mm** via `--bed`
-- **Build area:** independent `--build-x`, `--build-y` and `--build-z` travel limits
-- **Mainboards:** BTT Octopus V1.1, Octopus Pro V1.0/V1.1, LDO Leviathan v1.2,
-  BTT Manta M8P v1.0/v1.1/v2.0, BTT Kraken, Fysetc Spider
-- **Toolhead electronics:** 20 boards from BTT, Mellow, LDO and FYSETC,
-  selectable in CAN or USB mode where the board supports both
-- **Mechanical toolheads:** 46 community designs, each credited with a
-  designer, project link and licence
-- **Components:** 8 extruders, 11 hotends, 4 motors, 6 fan setups, 4 RGB setups
-- **Probes:** 7 sensing options, from inductive switches to eddy-current probes
-
-> **Verify before powering.** The generated files are installable and contain all
-> the sections Klipper needs, but a few values are specific to your physical
-> machine: MCU serials/CAN UUIDs, thermistors, the Z-endstop XY position, probe
-> offsets and calibration results. Wrong pins or motor directions can destroy a
-> printer. Work through `VERIFY.md` and `docs/HOST_SETUP.md` before heating or
-> homing anything.
+- Two printer layouts: flying gantry with fixed bed, or fixed gantry with rising bed
+- 250/300/350 mm bed presets or any custom size
+- Nine mainboards, twenty toolhead electronics boards, 46 mechanical toolhead designs
+- Seven probe types, including BLTouch, Beacon, Cartographer and stall homing
+- Full details are in the sections below and in [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md)
 
 ## Using it from a phone vs a computer
 

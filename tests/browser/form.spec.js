@@ -26,9 +26,17 @@ test('help link opens a new tab and keeps progress', async ({ page, context }) =
   await popup.close();
 });
 
-test('all six steps can be navigated', async ({ page }) => {
+test('advanced mode reveals extra options', async ({ page }) => {
   await page.goto('/docs/index.html');
-  for (let i = 0; i < 5; i++) {
+  await expect(page.locator('#wizard')).toBeVisible();
+  await expect(page.locator('#custom_bed')).toHaveCount(0);
+  await page.locator('#advanced-mode').check();
+  await expect(page.locator('#custom_bed')).toBeVisible();
+});
+
+test('all steps can be navigated', async ({ page }) => {
+  await page.goto('/docs/index.html');
+  while (await page.locator('#next').isVisible()) {
     await page.locator('#next').click();
   }
   await expect(page.locator('#generate')).toBeVisible();
@@ -39,7 +47,7 @@ test('generation produces four downloads', async ({ page }) => {
   test.skip(test.info().project.name !== 'desktop-chromium', 'generation checked on desktop only');
   test.setTimeout(180000);
   await page.goto('/docs/index.html');
-  for (let i = 0; i < 5; i++) await page.locator('#next').click();
+  while (await page.locator('#next').isVisible()) await page.locator('#next').click();
   await page.locator('#generate').click();
   await page.waitForTimeout(10000);
   if (await page.locator('#error').isVisible()) {

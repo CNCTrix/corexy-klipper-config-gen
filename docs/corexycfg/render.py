@@ -1,0 +1,943 @@
+"""Render a selected configuration into Klipper config files and notes."""
+
+from __future__ import annotations
+
+from copy import deepcopy
+from datetime import date
+
+from .model import Selection
+
+SERIAL_PLACEHOLDER = "/dev/serial/by-id/REPLACE_WITH_YOUR_MCU_ID"
+THERMISTOR_PLACEHOLDER = "REPLACE_WITH_YOUR_THERMISTOR"
+SAFE_Z_PLACEHOLDER = "-10,-10"
+
+
+def _lines(values: list[str], indent: str = "   ") -> str:
+    return "\n".join(f"{indent}{value}" for value in values)
+
+
+def _current_role(name: str) -> str:
+    if name in ("x", "y"):
+        return "xy"
+    if name.startswith("z"):
+        return "z"
+    return "e"
+
+
+def _klipper_name(name: str) -> str:
+    """Map an internal motor key to its Klipper section name."""
+    if name == "z0":
+        return "z"
+    if name == "e":
+        return "extruder"
+    return name
+
+
+def _driver_section(
+    name: str, pins: dict, driver: dict,
+    sensorless: bool = False, diag_pin: str | None = None,
+) -> str:
+    role = _current_role(name)
+    override = driver.get("per_motor", {}).get(name, {})
+    driver_type = override.get("type", driver["type"])
+    mode = override.get("mode", driver["mode"])
+    run_current = override.get("run_current", driver["run_current"][role])
+    sense = override.get(
+        "sense_resistor",
+        driver["sense_resistor"].get(role, driver["sense_resistor"].get("default")),
+    )
+    if sense is None or run_current is None:
+        raise ValueError(f"no driver current/sense data for {name}")
+
+    target = "extruder" if name == "e" else f"stepper_{_klipper_name(name)}"
+    lines = [f"[tmc{int(str(driver_type).replace('tmc', ''))} {target}]"]
+    if mode == "uart":
+        lines.append(f"uart_pin: {pins['driver_pin']}")
+    elif mode == "spi_bus":
+        lines.append(f"spi_bus: {override.get('spi_bus', driver.get('spi_bus', 'spi4'))}")
+        lines.append(f"cs_pin: {pins['driver_pin']}")
+    elif mode == "spi_software":
+        lines.append(f"cs_pin: {pins['driver_pin']}")
+        spi = driver["spi"]
+        lines.append(f"spi_software_miso_pin: {spi['miso']}")
+        lines.append(f"spi_software_mosi_pin: {spi['mosi']}")
+        lines.append(f"spi_software_sclk_pin: {spi['sclk']}")
+    else:
+        raise ValueError(f"unsupported driver mode {mode!r} for {name}")
+
+    for key, value in override.get("extra", driver.get("extra", {})).items():
+        lines.append(f"{key}: {value}")
+    lines.append(f"run_current: {run_current}")
+    lines.append(f"sense_resistor: {sense}")
+    if sensorless:
+        diag = diag_pin
+        if "REPLACE_WITH" in (diag or ""):
+            diag = "^" + (diag or "")
+        elif diag and not diag.startswith(("^", "!", "~")):
+            diag = "^" + diag
+        if driver_type == "tmc5160":
+            lines.append(f"diag1_pin: {diag}")
+            lines.append("driver_SGT: -64  # tune with SET_TMC_FIELD")
+        else:
+            lines.append(f"diag_pin: {diag}")
+            lines.append("driver_SGTHRS: 255  # 255 = most sensitive; tune with SET_TMC_FIELD")
+    return "\n".join(lines) + "\n"
+
+
+def _prefix_pin(pin: str | None, mcu: str) -> str | None:
+    """Add an MCU prefix to a pin, preserving Klipper's ! ^ ~ modifiers."""
+    if pin is None:
+        return None
+    lead = ""
+    rest = pin
+    while rest and rest[0] in "!^~":
+        lead += rest[0]
+        rest = rest[1:]
+    if ":" in rest or rest.startswith("<"):
+        return pin
+    return f"{lead}{mcu}:{rest}"
+
+
+def _toolhead_driver_section(driver: dict, pins: dict, mcu: str, run_current: str | None = None) -> str:
+    driver_type = driver["type"]
+    mode = driver["mode"]
+    number = int(str(driver_type).replace("tmc", ""))
+    lines = [f"[tmc{number} extruder]"]
+    driver_pin = _prefix_pin(driver.get("driver_pin", pins["driver_pin"]), mcu)
+
+    if mode == "uart":
+        lines.append(f"uart_pin: {driver_pin}")
+    elif mode == "spi_bus":
+        lines.append(f"spi_bus: {driver['spi_bus']}")
+        lines.append(f"cs_pin: {driver_pin}")
+    elif mode == "spi_software":
+        lines.append(f"cs_pin: {driver_pin}")
+        spi = driver["spi"]
+        lines.append(f"spi_software_miso_pin: {_prefix_pin(spi['miso'], mcu)}")
+        lines.append(f"spi_software_mosi_pin: {_prefix_pin(spi['mosi'], mcu)}")
+        lines.append(f"spi_software_sclk_pin: {_prefix_pin(spi['sclk'], mcu)}")
+    else:
+        raise ValueError(f"unsupported toolhead driver mode {mode!r}")
+
+    for key, value in driver.get("extra", {}).items():
+        lines.append(f"{key}: {_prefix_pin(value, mcu)}" if key.endswith("_pin") else f"{key}: {value}")
+    lines.append(f"run_current: {run_current or driver['run_current']}")
+    lines.append(f"sense_resistor: {driver['sense_resistor']}")
+    return "\n".join(lines) + "\n"
+
+
+def _stepper_section(
+    name: str, pins: dict, defaults: dict, geometry: dict, leveling: str,
+    virtual_endstop: bool = False, zero_homing_retract: bool = False,
+    xy_virtual_endstop: str | None = None,
+) -> str:
+    lines = [f"[stepper_{_klipper_name(name)}]"]
+    for key in ("step_pin", "dir_pin", "enable_pin"):
+        lines.append(f"{key}: {pins[key]}")
+    lines.append(f"microsteps: {defaults['microsteps']}")
+
+    if name == "x" or name == "y":
+        lines.append(f"rotation_distance: {defaults['xy_rotation_distance']}")
+        if xy_virtual_endstop:
+            lines.append(f"endstop_pin: {xy_virtual_endstop}:virtual_endstop")
+        else:
+            lines.append(f"endstop_pin: {pins['endstop_pin']}")
+        lines.append("position_min: 0")
+        limit = geometry.get(f"{name}_max", geometry["xy_max"])
+        lines.append(f"position_endstop: {limit}")
+        lines.append(f"position_max: {limit}")
+        lines.append(f"homing_speed: {20 if xy_virtual_endstop else defaults['xy_homing_speed']}")
+        lines.append(
+            f"homing_retract_dist: {0 if xy_virtual_endstop else defaults['homing_retract_dist']}"
+        )
+        lines.append(f"homing_positive_dir: {defaults['homing_positive_dir']}")
+    elif name.startswith("z"):
+        lines.append(f"rotation_distance: {defaults['z_rotation_distance']}")
+        if defaults.get("z_gear_ratio"):
+            lines.append(f"gear_ratio: {defaults['z_gear_ratio']}")
+        if name == "z0":
+            if virtual_endstop:
+                lines.append("endstop_pin: probe:z_virtual_endstop")
+                if zero_homing_retract:
+                    lines.append("homing_retract_dist: 0")
+            else:
+                lines.append(f"endstop_pin: {pins['endstop_pin']}")
+                lines.append(f"position_endstop: {defaults['z_endstop_position']}")
+            lines.append(f"position_max: {geometry['z_max']}")
+            lines.append(f"position_min: {defaults['z_position_min']}")
+            lines.append(f"homing_speed: {defaults['z_homing_speed']}")
+            lines.append(f"second_homing_speed: {defaults['z_second_homing_speed']}")
+            if not zero_homing_retract:
+                lines.append(f"homing_retract_dist: {defaults['z_homing_retract_dist']}")
+    return "\n".join(lines) + "\n"
+
+
+def render_printer_cfg(selection: Selection, generated_on: str | None = None) -> str:
+    sel = selection
+    defaults = sel.defaults
+    pins = sel.pins
+    driver = sel.driver
+    geometry = sel.geometry
+    generated_on = generated_on or date.today().isoformat()
+    mcu = sel.toolhead_mcu
+    th = sel.toolhead
+    tp = sel.toolhead_pins
+    extruder_cfg = sel.extruder or {}
+    hotend_cfg = sel.hotend or {}
+    motor_cfg = sel.motor or {}
+    fans_cfg = sel.fans or {}
+    rgb_cfg = sel.rgb or {}
+    probe_cfg = sel.probe or {}
+    virtual_probe = sel.z_homing == "probe"
+    zero_homing_retract = probe_cfg.get("id") in ("cartographer", "beacon")
+    driver_number = int(str(driver["type"]).replace("tmc", ""))
+    xy_virtual = {
+        "x": f"tmc{driver_number}_stepper_x",
+        "y": f"tmc{driver_number}_stepper_y",
+    } if sel.xy_homing == "sensorless" else {}
+
+    warnings = []
+    if sel.board["confidence"] != "verified":
+        warnings.append(
+            f"BOARD DATA IS {sel.board['confidence'].upper()}: {sel.board['name']} "
+            "has no official upstream template. Verify every pin on hardware."
+        )
+    if sel.printer["id"] == "moving_bed" and sel.bed == "350":
+        warnings.append("A 350mm moving-bed CoreXY is unusual; confirm the frame and bed support are suitable.")
+    if sel.printer["id"] == "moving_bed":
+        warnings.append(
+            "moving-bed CoreXY Z rotation_distance defaults to 8 (TR8x8). Use 4 for TR8x4 or 2 for TR8x2."
+        )
+    if sel.board["id"] == "octopus_pro_v1_0":
+        warnings.append(
+            "Octopus Pro V1.0 was sold with several MCUs. Confirm the chip marking before flashing."
+        )
+    if th:
+        if th["confidence"] != "verified":
+            warnings.append(f"TOOLHEAD DATA IS {th['confidence'].upper()}: verify every pin.")
+        if sel.connection == "can":
+            can_state = sel.board["can"]["native"]
+            if can_state is False:
+                warnings.append(
+                    f"{sel.board['name']} has no native CAN bus; a USB-to-CAN adapter is required."
+                )
+            elif can_state == "unknown":
+                warnings.append(
+                    f"CAN support on {sel.board['name']} is not documented; verify before wiring."
+                )
+        if th.get("variants") and (not sel.toolhead_variant or sel.toolhead_variant["id"] == "default"):
+            warnings.append("Toolhead driver variant must match the driver fitted to the board.")
+    if sel.design:
+        warnings.append(
+            "Mechanical toolhead component values are starting points; calibrate extruder "
+            "rotation_distance and verify hotend thermistor and temperature limits."
+        )
+    warnings.extend(sel.build_warnings or [])
+    warnings.extend(sel.compat_warnings or [])
+    if sel.starters:
+        warnings.append(
+            "Starter PRINT_START/PRINT_END, bed mesh and input-shaper sections are "
+            "templates; tune them for your slicer and machine before printing."
+        )
+    probe_id = probe_cfg.get("id", "inductive")
+    if "REPLACE_WITH" in (sel.probe_control_pin or ""):
+        warnings.append("BLTouch control pin is a placeholder; supply it with --probe-control-pin.")
+    if probe_id in ("beacon", "cartographer"):
+        warnings.append(
+            f"{probe_cfg['name']} serial/UUID is a placeholder; fill it from "
+            "ls /dev/serial/by-id/ or canbus_query.py."
+        )
+    if probe_id == "sensorless":
+        warnings.append("Sensorless homing requires real diag pins and SGTHRS tuning before use.")
+    if sel.xy_homing == "sensorless":
+        if "REPLACE_WITH" in sel.xy_diag_x or "REPLACE_WITH" in sel.xy_diag_y:
+            warnings.append(
+                "XY uses TMC stall homing with placeholder diag pins; supply "
+                "--xy-diag-x/--xy-diag-y before homing."
+            )
+        warnings.append(
+            "Tune driver_SGTHRS / driver_SGT with SET_TMC_FIELD before relying on XY stall homing."
+        )
+    if sel.z_homing == "endstop" and probe_cfg.get("virtual_endstop"):
+        warnings.append(
+            f"{probe_cfg['name']} normally requires Z virtual-endstop homing; "
+            "confirm a physical Z endstop is wired."
+        )
+
+    out: list[str] = [
+        "# ===========================================================================",
+        "# DRAFT CONFIGURATION - REVIEW EVERY SECTION BEFORE POWERING THE PRINTER",
+        "# ===========================================================================",
+        f"# Generated: {generated_on} by corexy-klipper-config-gen",
+        f"# Machine: {sel.name}",
+        f"# Bed: {sel.bed}mm | Build area: {sel.build_x} x {sel.build_y} x {sel.build_z} mm",
+        f"# Leveling: {sel.printer['leveling']} | Z motors: {sel.z_motors}",
+        f"# Homing: XY={sel.xy_homing} | Z={sel.z_homing} via {probe_cfg.get('name', 'probe')}",
+        f"# Mainboard: {sel.board['name']} / {sel.variant['label']}",
+        f"# Firmware: {sel.firmware['label']}",
+        f"# Pin data confidence: {sel.board['confidence']}",
+        "# Sources: " + ", ".join(sel.board["sources"]),
+    ]
+    if th:
+        out.extend([
+            f"# Toolhead: {th['manufacturer']} {th['name']} "
+            f"({sel.toolhead_variant['label'] if sel.toolhead_variant else 'default'})",
+            f"# Toolhead connection: {sel.connection.upper()} (MCU name: [{mcu}])",
+            "# Toolhead sources: " + ", ".join(th["sources"]),
+        ])
+    if sel.design:
+        out.extend([
+            f"# Toolhead design: {sel.design['name']} by {sel.design['designer']}",
+            f"#   design link: {sel.design['url']} (license: {sel.design['license']})",
+            "#   components: "
+            + ", ".join(
+                f"{label}={value['name']}"
+                for label, value in (
+                    ("extruder", extruder_cfg), ("hotend", hotend_cfg),
+                    ("motor", motor_cfg), ("fans", fans_cfg), ("rgb", rgb_cfg),
+                )
+                if value
+            ),
+        ])
+    out.extend([
+        "#",
+        "# REQUIRED USER INPUT:",
+        "#   1. [mcu] serial -> actual /dev/serial/by-id/... entry",
+    ])
+    if th:
+        if sel.connection == "can":
+            out.append(f"#   2. [{mcu}] canbus_uuid -> actual UUID from scripts/canbus_query.py can0")
+        else:
+            out.append(f"#   2. [{mcu}] serial -> actual USB serial entry")
+        out.append("#   3. Thermistor types, safe Z home XY, probe offset, PID and rotation distances")
+    else:
+        out.extend([
+            f"#   2. Thermistor types for extruder and bed (currently {THERMISTOR_PLACEHOLDER})",
+            f"#   3. [safe_z_home] home_xy_position -> actual Z endstop XY (currently {SAFE_Z_PLACEHOLDER})",
+            "#   4. PROBE_CALIBRATE for z_offset, then PID tuning and rotation_distance checks",
+        ])
+    for warning in warnings:
+        out.append(f"# WARNING: {warning}")
+    out.extend([
+        "# ===========================================================================",
+        "",
+        "[mcu]",
+        f"serial: {SERIAL_PLACEHOLDER}",
+    ])
+    if sel.board.get("host"):
+        out.append(f"# Host note: {sel.board['host']}")
+    if th:
+        out.extend(["", f"[mcu {mcu}]"])
+        if sel.connection == "can":
+            out.append("canbus_uuid: REPLACE_WITH_YOUR_TOOLHEAD_CAN_UUID")
+            out.append("# Linux can0 interface must be configured before starting Klipper.")
+        else:
+            out.append("serial: /dev/serial/by-id/REPLACE_WITH_YOUR_TOOLHEAD_ID")
+        if tp.get("endstop_x"):
+            out.append(f"# [{mcu}] endstop alternative for X: endstop_pin: {_prefix_pin(tp['endstop_x'], mcu)}")
+        if tp.get("endstop_y"):
+            out.append(f"# [{mcu}] endstop alternative for Y: endstop_pin: {_prefix_pin(tp['endstop_y'], mcu)}")
+    if probe_cfg.get("id") == "cartographer":
+        out.extend([
+            "",
+            "[mcu cartographer]",
+            f"serial: {probe_cfg['serial_placeholder']}",
+            "# For CAN variants replace serial with canbus_uuid.",
+            "restart_method: command",
+        ])
+    out.extend([
+        "",
+        "[printer]",
+        f"kinematics: {sel.printer['kinematics']}",
+        f"max_velocity: {defaults['max_velocity']}",
+        f"max_accel: {defaults['max_accel']}",
+        f"max_z_velocity: {defaults['max_z_velocity']}",
+        f"max_z_accel: {defaults['max_z_accel']}",
+        f"square_corner_velocity: {defaults['square_corner_velocity']}",
+        "",
+    ])
+
+    if th:
+        e_pins = {key: _prefix_pin(value, mcu) for key, value in tp["extruder"].items()}
+    else:
+        e_pins = pins["e"]
+
+    stepper_names = ["x", "y"] + [f"z{i}" for i in range(sel.z_motors)] + ["e"]
+    for name in stepper_names:
+        if name == "e":
+            out.extend([
+                "[extruder]",
+                f"step_pin: {e_pins['step_pin']}",
+                f"dir_pin: {e_pins['dir_pin']}",
+                f"enable_pin: {e_pins['enable_pin']}",
+                f"microsteps: {defaults['microsteps']}",
+                f"rotation_distance: {extruder_cfg.get('rotation_distance', defaults['extruder_rotation_distance'])}",
+                f"gear_ratio: {extruder_cfg.get('gear_ratio', defaults['extruder_gear_ratio'])}",
+                "full_steps_per_rotation: "
+                f"{motor_cfg.get('full_steps_per_rotation', extruder_cfg.get('full_steps_per_rotation', defaults['full_steps_per_rotation']))}",
+                f"nozzle_diameter: {hotend_cfg.get('nozzle_diameter', '0.400')}",
+                "filament_diameter: 1.750",
+                "min_extrude_temp: 170",
+                f"heater_pin: {e_pins['heater_pin']}",
+                f"sensor_type: {hotend_cfg.get('thermistor', THERMISTOR_PLACEHOLDER)}",
+                f"sensor_pin: {e_pins['sensor_pin']}",
+                "min_temp: 10",
+                f"max_temp: {hotend_cfg.get('max_temp', '270')}",
+                "control: pid",
+                "",
+            ])
+        else:
+            out.append(
+                _stepper_section(
+                    name, pins[name], defaults, geometry, sel.printer["leveling"],
+                    virtual_endstop=virtual_probe and name == "z0",
+                    zero_homing_retract=zero_homing_retract and name == "z0",
+                    xy_virtual_endstop=xy_virtual.get(name),
+                )
+            )
+
+    effective_driver = deepcopy(driver)
+    if motor_cfg.get("run_current"):
+        effective_driver.setdefault("run_current", {})["e"] = motor_cfg["run_current"]
+    for name in stepper_names:
+        if name == "e" and th:
+            continue
+        out.append(
+            _driver_section(
+                name, pins["e" if name == "e" else name], effective_driver,
+                sensorless=sel.xy_homing == "sensorless" and name in ("x", "y"),
+                diag_pin=sel.xy_diag_x if name == "x" else sel.xy_diag_y,
+            )
+        )
+    if th:
+        out.append(
+            _toolhead_driver_section(
+                sel.toolhead_driver, tp["extruder"], mcu, motor_cfg.get("run_current")
+            )
+        )
+
+    out.extend([
+        "[heater_bed]",
+        f"heater_pin: {pins['bed']['heater_pin']}",
+        f"sensor_type: {THERMISTOR_PLACEHOLDER}",
+        f"sensor_pin: {pins['bed']['sensor_pin']}",
+        "max_power: 0.6",
+        "min_temp: 0",
+        "max_temp: 120",
+        "control: pid",
+        "",
+    ])
+
+    probe_id = probe_cfg.get("id", "inductive")
+    probe_pin = sel.probe_pin
+    if probe_pin and th and not probe_pin.startswith(("^", "~", "!")):
+        probe_pin = _prefix_pin(probe_pin, mcu)
+    elif probe_pin and th and ":" not in probe_pin:
+        # Preserve modifiers while adding the MCU name.
+        lead = ""
+        rest = probe_pin
+        while rest and rest[0] in "!^~":
+            lead += rest[0]
+            rest = rest[1:]
+        probe_pin = f"{lead}{mcu}:{rest}"
+
+    if probe_id == "bltouch":
+        control_pin = sel.probe_control_pin
+        if th and control_pin and ":" not in control_pin and "REPLACE_WITH" not in control_pin:
+            control_pin = _prefix_pin(control_pin, mcu)
+        sensor = probe_pin or "REPLACE_WITH_YOUR_BLTOUCH_SENSOR_PIN"
+        if not sensor.startswith("^"):
+            sensor = "^" + sensor
+        out.extend([
+            "[bltouch]",
+            f"sensor_pin: {sensor}",
+            f"control_pin: {control_pin or 'REPLACE_WITH_YOUR_BLTOUCH_CONTROL_PIN'}",
+            f"x_offset: {sel.probe_x_offset}",
+            f"y_offset: {sel.probe_y_offset}",
+            "z_offset: 0",
+            "speed: 10.0",
+            "samples: 3",
+            "sample_retract_dist: 3.0",
+            "",
+        ])
+    elif probe_id == "beacon":
+        out.extend([
+            "[beacon]",
+            f"serial: {probe_cfg['serial_placeholder']}",
+            f"x_offset: {sel.probe_x_offset}",
+            f"y_offset: {sel.probe_y_offset}",
+            "trigger_distance: 2",
+            "# Calibrate with BEACON_CALIBRATE; set home_xy_position in [safe_z_home].",
+            "",
+        ])
+    elif probe_id == "cartographer":
+        out.extend([
+            "[cartographer]",
+            "mcu: cartographer",
+            f"x_offset: {sel.probe_x_offset}",
+            f"y_offset: {sel.probe_y_offset}",
+            "verbose: no",
+            "# Calibrate with CARTOGRAPHER_CALIBRATE.",
+            "",
+        ])
+    elif probe_id == "sensorless":
+        out.extend([
+            "# Sensorless X/Y homing: fill in the real diag pins and SGTHRS values.",
+            "# [tmc2209 stepper_x]",
+            "# diag0_pin: ^REPLACE_WITH_X_DIAG_PIN",
+            "# driver_SGTHRS: 0  # tune with TMC_DEBUG / STEPPER_BUZZ",
+            "# [tmc2209 stepper_y]",
+            "# diag0_pin: ^REPLACE_WITH_Y_DIAG_PIN",
+            "# driver_SGTHRS: 0",
+            "# Then set stepper_x/stepper_y endstop_pin to tmc2209_x:virtual_endstop / tmc2209_y:virtual_endstop.",
+            "",
+        ])
+    else:
+        out.extend([
+            "[probe]",
+            f"pin: {probe_pin}",
+            f"x_offset: {sel.probe_x_offset}",
+            f"y_offset: {sel.probe_y_offset}",
+            "z_offset: 0",
+            "speed: 10.0",
+            "samples: 3",
+            "samples_result: median",
+            "sample_retract_dist: 3.0",
+            "samples_tolerance: 0.006",
+            "samples_tolerance_retries: 3",
+            "",
+        ])
+
+    fan_pin = _prefix_pin(tp.get("fan_pin"), mcu) if th and tp.get("fan_pin") else pins.get("fan_pin")
+    hotend_fan_pin = (
+        _prefix_pin(tp.get("hotend_fan_pin"), mcu)
+        if th and tp.get("hotend_fan_pin") else pins.get("hotend_fan_pin")
+    )
+    if fan_pin:
+        out.extend(["[fan]", f"pin: {fan_pin}", "kick_start_time: 0.5", ""])
+        if fans_cfg.get("count", 1) >= 2:
+            out.extend([
+                f"# Second part-cooling fan ({fans_cfg.get('name', 'extra fan')}) is configured in your slicer.",
+                "# Wire it to a free output and add a [fan_generic part_fan_2] section with its pin.",
+                "# Do not reuse the hotend fan pin.",
+                "",
+            ])
+    if hotend_fan_pin:
+        out.extend([
+            "[heater_fan hotend_fan]",
+            f"pin: {hotend_fan_pin}",
+            "kick_start_time: 0.5",
+            "heater: extruder",
+            "heater_temp: 50.0",
+            "",
+        ])
+    if not th and pins.get("controller_fan_pin"):
+        out.extend([
+            "[heater_fan controller_fan]",
+            f"pin: {pins['controller_fan_pin']}",
+            "kick_start_time: 0.5",
+            "heater: heater_bed",
+            "heater_temp: 45.0",
+            "",
+        ])
+    neopixel = _prefix_pin(tp.get("neopixel_pin"), mcu) if th else None
+    if neopixel and rgb_cfg.get("chain_count"):
+        out.extend([
+            "[neopixel sb_leds]",
+            f"pin: {neopixel}",
+            f"chain_count: {rgb_cfg['chain_count']}",
+            f"color_order: {rgb_cfg.get('color_order') or 'GRB'}",
+            "initial_RED: 0.4",
+            "initial_GREEN: 0.8",
+            "initial_BLUE: 1.0",
+            "",
+        ])
+    elif sel.design and rgb_cfg.get("chain_count"):
+        out.append(
+            f"# RGB: {rgb_cfg['name']} ({rgb_cfg['chain_count']} LEDs, "
+            f"{rgb_cfg.get('color_order') or 'GRB'}) is selected, but this toolhead board "
+            "has no neopixel pin in its pin map. Add [neopixel sb_leds] manually."
+        )
+    if th and tp.get("adxl"):
+        adxl = tp["adxl"]
+        out.append(f"[{adxl['chip']}]")
+        out.append(f"cs_pin: {_prefix_pin(adxl['cs_pin'], mcu)}")
+        if adxl.get("spi_bus"):
+            out.append(f"spi_bus: {adxl['spi_bus']}")
+        elif adxl.get("spi"):
+            for name, value in adxl["spi"].items():
+                out.append(f"spi_software_{name}_pin: {_prefix_pin(value, mcu)}")
+        out.extend([
+            "",
+            "[resonance_tester]",
+            f"accel_chip: {adxl['chip']}",
+            f"probe_points: {float(sel.build_x) / 2:g}, {float(sel.build_y) / 2:g}, 20",
+            "",
+        ])
+    if not th and pins.get("caselight_pin"):
+        out.extend([
+            "[output_pin caselight]",
+            f"pin: {pins['caselight_pin']}",
+            "pwm: true",
+            "shutdown_value: 0",
+            "value: 1",
+            "cycle_time: 0.01",
+            "",
+        ])
+
+    out.extend(["[idle_timeout]", "timeout: 1800", ""])
+
+    if sel.printer["leveling"] == "quad_gantry_level":
+        out.extend([
+            "[quad_gantry_level]",
+            "gantry_corners:",
+            _lines(geometry["gantry_corners"]),
+            "points:",
+            _lines(geometry["points"]),
+            f"speed: {defaults['qgl_speed']}",
+            f"horizontal_move_z: {defaults['qgl_horizontal_move_z']}",
+            f"retries: {defaults['qgl_retries']}",
+            f"retry_tolerance: {defaults['qgl_retry_tolerance']}",
+            f"max_adjust: {defaults['qgl_max_adjust']}",
+            "",
+        ])
+        level_command = "QUAD_GANTRY_LEVEL"
+    else:
+        out.extend([
+            "[z_tilt]",
+            "z_positions:",
+            _lines(geometry["z_positions"]),
+            "points:",
+            _lines(geometry["points"]),
+            f"speed: {defaults['qgl_speed']}",
+            f"horizontal_move_z: {defaults['qgl_horizontal_move_z']}",
+            f"retries: {defaults['qgl_retries']}",
+            f"retry_tolerance: {defaults['qgl_retry_tolerance']}",
+            "",
+        ])
+        level_command = "Z_TILT_ADJUST"
+
+    home_command = "HOME_SEQ" if sel.xy_homing == "sensorless" else "G28"
+    if sel.xy_homing == "sensorless":
+        out.extend([
+            "[gcode_macro HOME_SEQ]",
+            "gcode:",
+            "    G90",
+            "    G28 Z0",
+            "    G0 Z10 F1200",
+            "    G28 Y0",
+            "    G0 Y5 F1200",
+            "    G4 P2000",
+            "    G28 X0",
+            "    G0 X5 F1200",
+            "",
+        ])
+
+    out.extend([
+        "[safe_z_home]",
+        "# TODO: replace with the measured XY coordinates of your Z endstop switch.",
+        f"home_xy_position: {SAFE_Z_PLACEHOLDER}",
+        f"speed: {defaults['safe_z_speed']}",
+        f"z_hop: {defaults['safe_z_hop']}",
+        "",
+        "[gcode_macro G32]",
+        "gcode:",
+        f"    {home_command}",
+        f"    {level_command}",
+        f"    G0 X{geometry['park'][0]} Y{geometry['park'][1]} Z20 F6000",
+        "",
+        "[gcode_macro PARK]",
+        "gcode:",
+        "    G90",
+        f"    G0 X{geometry['park'][0]} Y{geometry['park'][1]} Z20 F6000",
+        "",
+    ])
+    if sel.starters:
+        park_x, park_y = geometry["park"]
+        mesh_x = max(1.0, float(sel.build_x) - 10)
+        mesh_y = max(1.0, float(sel.build_y) - 10)
+        out.extend([
+            "",
+            "# ===== Starter macros and calibration sections - review and tune =====",
+            "[gcode_macro PRINT_START]",
+            "gcode:",
+            "    {% set BED = params.BED|default(60)|int %}",
+            "    {% set EXTRUDER = params.EXTRUDER|default(220)|int %}",
+            "    M140 S{BED}",
+            "    M104 S0",
+            f"    {home_command}",
+            f"    {level_command}",
+            f"    G0 X{park_x} Y{park_y} Z20 F6000",
+            "    M190 S{BED}",
+            "    M109 S{EXTRUDER}",
+            "    # Add your slicer purge/prime line here.",
+            "",
+            "[gcode_macro PRINT_END]",
+            "gcode:",
+            "    M400",
+            "    G92 E0",
+            "    G1 E-4 F3600",
+            "    G91",
+            "    G1 Z2 F1200",
+            "    G90",
+            f"    G0 X{park_x} Y{park_y} Z20 F6000",
+            "    M104 S0",
+            "    M140 S0",
+            "    M106 S0",
+            "    M84",
+            "",
+            "[bed_mesh]",
+            "mesh_min: 10,10",
+            f"mesh_max: {mesh_x:g},{mesh_y:g}",
+            "probe_count: 5,5",
+            "algorithm: bicubic",
+            "speed: 200",
+            "horizontal_move_z: 5",
+            "",
+            "[input_shaper]",
+            "# Tune with RESONANCE_TEST / MEASURE_AXES_NOISE after fitting an accelerometer:",
+            "# shaper_type: mzv",
+            "# shaper_freq_x: 0.0",
+            "# shaper_freq_y: 0.0",
+            "",
+            "# Tune pressure advance with PRESSURE_ADVANCE_CALIBRATE, then add",
+            "# pressure_advance to [extruder] in this file.",
+            "# [include mainsail.cfg]  # uncomment if using Mainsail",
+            "# [include fluidd.cfg]    # uncomment if using Fluidd",
+        ])
+    else:
+        out.extend([
+            "# Slicer-specific PRINT_START / PRINT_END macros are intentionally omitted.",
+            "# Add your own after the basic commissioning checks in VERIFY.md pass.",
+        ])
+    return "\n".join(out).rstrip() + "\n"
+
+
+def render_firmware_md(selection: Selection) -> str:
+    sel = selection
+    fw = sel.firmware
+    lines = [
+        f"# Firmware notes: {sel.board['name']} ({sel.variant['label']})",
+        "",
+        "| Parameter | Value |",
+        "| --- | --- |",
+        f"| MCU | {fw['mcu']} |",
+        f"| Bootloader | {fw['bootloader']} |",
+        f"| Clock reference | {fw['clock']} |",
+        f"| Driver | {sel.driver['type']} ({sel.driver['mode']}) |",
+        f"| Pin data confidence | {sel.board['confidence']} |",
+        f"| Bed | {sel.bed} mm |",
+        f"| Build area (X x Y x Z) | {sel.build_x} x {sel.build_y} x {sel.build_z} mm |",
+        "",
+    ]
+    lines += [f"> {warning}" for warning in (sel.build_warnings or [])]
+    lines += [f"> {warning}" for warning in (sel.compat_warnings or [])]
+    if fw.get("note"):
+        lines += [f"> {fw['note']}", ""]
+    if sel.board.get("host"):
+        lines += [f"Host: {sel.board['host']}", ""]
+    lines += ["## Pin data sources", ""]
+    lines += [f"- `{source}`" for source in sel.board["sources"]]
+    lines += ["", "## Board-specific notes", ""]
+    lines += [f"- {note}" for note in sel.board.get("notes", [])]
+
+    if sel.toolhead:
+        th = sel.toolhead
+        tfw = th["firmware"]
+        lines += [
+            "",
+            f"## Toolhead: {th['manufacturer']} {th['name']}",
+            "",
+            "| Parameter | Value |",
+            "| --- | --- |",
+            f"| Connection | {sel.connection.upper()} |",
+            f"| MCU | {tfw['mcu']} |",
+            f"| Bootloader | {tfw['bootloader']} |",
+            f"| Clock reference | {tfw['clock']} |",
+            f"| Driver | {sel.toolhead_driver['type']} ({sel.toolhead_driver['mode']}) |",
+            f"| Pin data confidence | {th['confidence']} |",
+            "",
+            "Toolhead sources: " + ", ".join(f"`{source}`" for source in th["sources"]),
+            "",
+            "Toolhead notes:",
+        ]
+        lines += [f"- {note}" for note in th.get("notes", [])]
+        lines += ["", f"### {sel.connection.upper()} setup", ""]
+        if sel.connection == "can":
+            can_state = sel.board["can"]["native"]
+            lines.append(f"Mainboard CAN capability: {can_state}. {sel.board['can']['note']}")
+            lines += [
+                "",
+                "Klipper has no `[canbus]` printer.cfg section. Configure the host `can0` interface "
+                "(see https://www.klipper3d.org/CANBUS.html) and find the UUID with "
+                "`~/klippy-env/bin/python ~/klipper/scripts/canbus_query.py can0`.",
+                "If the mainboard is used as the USB-to-CAN bridge, it must be flipped to "
+                "USB-to-CAN bridge firmware; it then appears as a CAN node and uses "
+                "`canbus_uuid` instead of `serial` in its own `[mcu]` section.",
+                f"CAN speed: {tfw.get('can_speed')}; CAN pins on the toolhead: {tfw.get('can_pins')}.",
+                "Verify there are exactly two 120-ohm terminating resistors on the bus (~60 ohms measured).",
+            ]
+        else:
+            lines += [
+                "Connect the toolhead USB cable to the Klipper host and copy the real "
+                "`/dev/serial/by-id/` entry into the generated `[mcu toolhead]` section.",
+                f"Toolhead USB pins: {tfw.get('usb_pins')}.",
+            ]
+    lines += [
+        "",
+        "## Homing",
+        "",
+        f"- XY: {sel.xy_homing}",
+        f"- Z: {sel.z_homing}",
+    ]
+    if sel.xy_homing == "sensorless":
+        lines += [
+            "- Sensorless homing uses TMC StallGuard DIAG pins. Tune `driver_SGTHRS` "
+            "(TMC2209/2240) or `driver_SGT` (TMC5160) with `SET_TMC_FIELD`.",
+            "- Use the generated `HOME_SEQ` macro: home Z, lift, home Y, move away, "
+            "pause 2 seconds, then home X.",
+            "- Reference: https://www.klipper3d.org/TMC_Drivers.html#sensorless-homing",
+        ]
+    if sel.probe:
+        lines += [
+            "",
+            "## Probe / sensing",
+            "",
+            f"- Type: {sel.probe['name']}",
+            f"- Klipper section: [{sel.probe['section']}]",
+            f"- X/Y offsets: {sel.probe_x_offset}, {sel.probe_y_offset} mm (measure with PROBE_CALIBRATE)",
+            f"- Source: {sel.probe['source']}",
+        ]
+        lines += [f"- {note}" for note in sel.probe.get("notes", [])]
+    if sel.design:
+        lines += [
+            "",
+            f"## Mechanical toolhead: {sel.design['name']}",
+            "",
+            f"- Designer: {sel.design['designer']}",
+            f"- Project: {sel.design['url']}",
+            f"- License: {sel.design['license']}",
+            f"- Suitable for: {sel.design['printers']}",
+            f"- Typical cooling: {sel.design['typical_fans']}",
+            f"- Curated list: {sel.design['source_list']}",
+            f"- Notes: {sel.design['notes']}",
+            "",
+            "### Selected components (starting values)",
+            "",
+            "| Component | Selection | Source |",
+            "| --- | --- | --- |",
+        ]
+        for label, item in (
+            ("Extruder", sel.extruder),
+            ("Hotend", sel.hotend),
+            ("Motor", sel.motor),
+            ("Fans", sel.fans),
+            ("RGB", sel.rgb),
+        ):
+            if item:
+                lines.append(
+                    f"| {label} | {item['name']} | {item.get('source') or 'see project'} |"
+                )
+        lines.append("")
+    lines += [
+        "",
+        "## Flashing",
+        "",
+        "Build Klipper (and, if used, Katapult) with the exact MCU and clock values above.",
+        "Do not reuse a firmware binary from a different board or board revision.",
+        "Flash the bootloader first when required, then Klipper at the bootloader's application offset.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def render_verify_md(selection: Selection) -> str:
+    sel = selection
+    lines = [
+        f"# Commissioning checklist: {sel.name}",
+        f"Bed: {sel.bed} mm | Build area: {sel.build_x} x {sel.build_y} x {sel.build_z} mm",
+        "",
+        "Derived from Klipper's Configuration checks: "
+        "https://www.klipper3d.org/Config_checks.html",
+        "",
+        "- [ ] MCU serial in `printer.cfg` matches `ls /dev/serial/by-id/`",
+        "- [ ] Firmware was built for " f"{sel.firmware['mcu']} / {sel.firmware['bootloader']} / {sel.firmware['clock']}",
+        "- [ ] Thermistor types for hotend and bed match the installed sensors",
+        "- [ ] Hotend and bed heaters are on the correct output; temperatures rise and fall correctly",
+        "- [ ] Each X/Y/Z motor direction moves the toolhead the expected way (test one axis at a time, low current)",
+        "- [ ] X and Y endstops trigger when manually actuated (`QUERY_ENDSTOPS`)",
+        "- [ ] Z endstop triggers at the expected height",
+        "- [ ] `home_xy_position` in `[safe_z_home]` points at the real Z endstop location",
+        "- [ ] Probe triggers reliably; run `PROBE_CALIBRATE` and save `z_offset`",
+        f"- [ ] Probe type is {sel.probe['name'] if sel.probe else 'inductive'}; section and pins match the installed hardware",
+        f"- [ ] XY homing is {sel.xy_homing} and Z homing is {sel.z_homing}; endstops/probe verified",
+        f"- [ ] {'QGL' if sel.printer['leveling'] == 'quad_gantry_level' else 'Z_TILT_ADJUST'} points are inside the bed and ports are reachable",
+        "- [ ] PID tune hotend and bed",
+        "- [ ] Extruder `rotation_distance` calibrated; Z `rotation_distance` matches the installed leadscrew",
+        "- [ ] `FIRMWARE_RESTART` reports Klipper Ready and `STATUS` shows no errors",
+        f"- [ ] Software endstops / position_max match the {sel.build_x} x {sel.build_y} x {sel.build_z} mm build area",
+    ]
+    if sel.toolhead:
+        lines += [
+            f"- [ ] Toolhead MCU [{sel.toolhead_mcu}] is detected ("
+            + ("CAN UUID from `canbus_query.py can0`" if sel.connection == "can" else "USB serial from `ls /dev/serial/by-id/`")
+            + ")",
+            f"- [ ] Toolhead firmware was built for {sel.toolhead['firmware']['mcu']} in {sel.connection.upper()} mode",
+            "- [ ] Extruder motor direction verified with the toolhead connected (low current)",
+            "- [ ] Toolhead thermistor and heater outputs verified; hotend heats and cools correctly",
+            "- [ ] Toolhead fans and LEDs are on the expected outputs",
+        ]
+        if sel.connection == "can":
+            lines.append("- [ ] `can0` is up, two 120-ohm terminators are present, and toolhead UUID is stable")
+    if sel.design:
+        lines += [
+            f"- [ ] Toolhead design matches the selected printer: {sel.design['name']} ({sel.design['printers']})",
+            "- [ ] Extruder `rotation_distance` and `gear_ratio` calibrated for the fitted extruder",
+            "- [ ] Hotend thermistor type and max temperature match the fitted hotend",
+            "- [ ] Part-cooling fan count matches the design; second fan configured if needed",
+            "- [ ] RGB chain count and colour order match the installed LEDs",
+        ]
+    lines += [
+        "",
+        "## Specific warnings for this build",
+        "",
+    ]
+    for warning in (sel.build_warnings or []) + (sel.compat_warnings or []):
+        lines.append(f"- {warning}")
+    if sel.xy_homing == "sensorless":
+        if "REPLACE_WITH" in sel.xy_diag_x or "REPLACE_WITH" in sel.xy_diag_y:
+            lines.append(
+                "- XY sensorless homing uses placeholder DIAG pins; supply --xy-diag-x/y."
+            )
+        lines.append(
+            "- Tune XY StallGuard thresholds with SET_TMC_FIELD before relying on stall homing."
+        )
+    if sel.board["confidence"] != "verified":
+        lines.append(
+            f"- **{sel.board['confidence'].upper()} PIN DATA** - {sel.board['name']} "
+            "has no official upstream template. Verify every pin before enabling motors."
+        )
+    for note in sel.board.get("notes", []):
+        lines.append(f"- {note}")
+    if sel.toolhead:
+        if sel.toolhead["confidence"] != "verified":
+            lines.append(
+                f"- **{sel.toolhead['confidence'].upper()} PIN DATA** - "
+                f"{sel.toolhead['name']} pin data is not verified; confirm every pin."
+            )
+        for note in sel.toolhead.get("notes", []):
+            lines.append(f"- {note}")
+        if sel.connection == "can" and sel.board["can"]["native"] is False:
+            lines.append(f"- {sel.board['name']} has no native CAN: a USB-to-CAN adapter is required.")
+        if sel.connection == "can" and sel.board["can"]["native"] == "unknown":
+            lines.append(f"- CAN support on {sel.board['name']} is unverified; check the board.")
+    if sel.printer["id"] == "moving_bed":
+        lines.append("- moving-bed CoreXY Z `rotation_distance` assumes TR8x8 (8). TR8x4 = 4, TR8x2 = 2.")
+    if sel.printer["id"] == "flying_gantry":
+        lines.append(
+            "- QGL gantry corners are measured values; confirm them against your frame if leveling behaves oddly."
+        )
+    if sel.printer["id"] == "moving_bed" and sel.bed == "350":
+        lines.append("- 350mm moving-bed CoreXY: confirm the frame and bed support are actually suitable.")
+    lines.append("")
+    return "\n".join(lines)

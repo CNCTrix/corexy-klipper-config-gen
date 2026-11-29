@@ -1,0 +1,509 @@
+"""Load and resolve the data files into a concrete configuration selection."""
+
+from __future__ import annotations
+
+import copy
+from copy import deepcopy
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+
+
+class ConfigError(ValueError):
+    """Raised for an invalid selection or malformed data file."""
+
+
+def _load(filename: str) -> dict[str, Any]:
+    path = DATA_DIR / filename
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise ConfigError(f"missing data file: {path}") from exc
+    except json.JSONDecodeError as exc:
+        raise ConfigError(f"invalid JSON in {path}: {exc}") from exc
+
+
+def deep_merge(base: dict, override: dict) -> dict:
+    """Recursively merge ``override`` into a copy of ``base``."""
+    result = copy.deepcopy(base)
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(result.get(key), dict):
+            result[key] = deep_merge(result[key], value)
+        else:
+            result[key] = copy.deepcopy(value)
+    return result
+
+
+@dataclass(frozen=True)
+class Selection:
+    printer: dict[str, Any]
+    revision: dict[str, Any]
+    bed: str
+    geometry: dict[str, Any]
+    board: dict[str, Any]
+    variant: dict[str, Any]
+    firmware: dict[str, Any]
+    pins: dict[str, Any]
+    driver: dict[str, Any]
+    toolhead: dict[str, Any] | None = None
+    toolhead_variant: dict[str, Any] | None = None
+    toolhead_driver: dict[str, Any] | None = None
+    toolhead_pins: dict[str, Any] | None = None
+    connection: str | None = None
+    toolhead_mcu: str = "toolhead"
+    design: dict[str, Any] | None = None
+    extruder: dict[str, Any] | None = None
+    hotend: dict[str, Any] | None = None
+    motor: dict[str, Any] | None = None
+    fans: dict[str, Any] | None = None
+    rgb: dict[str, Any] | None = None
+    build_x: str = ""
+    build_y: str = ""
+    build_z: str = ""
+    custom_bed: bool = False
+    build_overridden: bool = False
+    build_warnings: list[str] | None = None
+    compat_warnings: list[str] | None = None
+    starters: bool = True
+    probe: dict[str, Any] | None = None
+    probe_pin: str | None = None
+    probe_control_pin: str | None = None
+    probe_x_offset: str = "0"
+    probe_y_offset: str = "25.0"
+    xy_homing: str = "endstop"
+    z_homing: str = "probe"
+    xy_diag_x: str = "REPLACE_WITH_X_DIAG_PIN"
+    xy_diag_y: str = "REPLACE_WITH_Y_DIAG_PIN"
+
+    @property
+    def defaults(self) -> dict[str, Any]:
+        return self.printer["defaults"]
+
+    @property
+    def z_motors(self) -> int:
+        return int(self.printer["z_motors"])
+
+    @property
+    def name(self) -> str:
+        return (
+            f"{self.printer['name']} {self.revision['label']} "
+            f"{self.bed}mm on {self.board['name']} ({self.variant['label']})"
+        )
+
+    @property
+    def slug(self) -> str:
+        parts = [
+            self.printer["id"],
+            self.revision["id"],
+            f"{self.bed}mm",
+            self.board["id"],
+            self.variant["id"],
+            self.firmware["id"],
+        ]
+        if self.toolhead:
+            parts.extend([self.toolhead["id"], self.connection])
+            if self.toolhead_variant and self.toolhead_variant["id"] != "default":
+                parts.append(self.toolhead_variant["id"])
+        if self.design:
+            parts.append(self.design["id"])
+        if self.custom_bed or self.build_overridden:
+            parts.extend([f"x{self.build_x}", f"y{self.build_y}", f"z{self.build_z}"])
+        return "-".join(str(p) for p in parts)
+
+
+def index_by_id(items: list[dict[str, Any]], kind: str) -> dict[str, dict[str, Any]]:
+    result: dict[str, dict[str, Any]] = {}
+    for item in items:
+        key = item.get("id")
+        if not key:
+            raise ConfigError(f"{kind} entry without an id")
+        if key in result:
+            raise ConfigError(f"duplicate {kind} id: {key}")
+        result[key] = item
+    return result
+
+
+class Catalog:
+    def __init__(self) -> None:
+        self.printers = index_by_id(_load("printers.json")["printers"], "printer")
+        self.boards = index_by_id(_load("boards.json")["boards"], "board")
+        self.toolheads = index_by_id(_load("toolheads.json")["toolheads"], "toolhead")
+        self.designs = index_by_id(
+            _load("toolhead_designs.json")["designs"], "toolhead design"
+        )
+        self.components = _load("toolhead_components.json")
+        self.probes = index_by_id(_load("probes.json")["probes"], "probe")
+
+    def printer_options(self) -> list[str]:
+        return list(self.printers)
+
+    def revision_options(self, printer_id: str) -> list[str]:
+        return [r["id"] for r in self.printers[printer_id]["revisions"]]
+
+    def bed_options(self, printer_id: str) -> list[str]:
+        return list(self.printers[printer_id]["sizes"])
+
+    def board_options(self) -> list[str]:
+        return list(self.boards)
+
+    def variant_options(self, board_id: str) -> list[str]:
+        return [v["id"] for v in self.boards[board_id]["variants"]]
+
+    def firmware_options(self, board_id: str) -> list[str]:
+        return [f["id"] for f in self.boards[board_id]["firmware_options"]]
+
+    def toolhead_options(self) -> list[str]:
+        return list(self.toolheads)
+
+    def toolhead_variant_options(self, toolhead_id: str) -> list[str]:
+        variants = self.toolheads[toolhead_id].get("variants")
+        return [v["id"] for v in variants] if variants else ["default"]
+
+    def connection_options(self, toolhead_id: str) -> list[str]:
+        return list(self.toolheads[toolhead_id]["connections"])
+
+    def design_options(self) -> list[str]:
+        return list(self.designs)
+
+    def component_options(self, kind: str) -> list[str]:
+        return [item["id"] for item in self.components[kind]]
+
+    def probe_options(self) -> list[str]:
+        return list(self.probes)
+
+    def resolve(
+        self,
+        printer_id: str,
+        revision_id: str | None,
+        bed: str | int,
+        board_id: str,
+        variant_id: str | None,
+        firmware_id: str | None,
+        toolhead_id: str | None = None,
+        toolhead_variant_id: str | None = None,
+        connection: str | None = None,
+        toolhead_design_id: str | None = None,
+        extruder_id: str | None = None,
+        hotend_id: str | None = None,
+        motor_id: str | None = None,
+        fans_id: str | None = None,
+        rgb_id: str | None = None,
+        build_x: str | int | None = None,
+        build_y: str | int | None = None,
+        build_z: str | int | None = None,
+        starters: bool = True,
+        probe_id: str | None = None,
+        probe_pin: str | None = None,
+        probe_control_pin: str | None = None,
+        probe_x_offset: str | None = None,
+        probe_y_offset: str | None = None,
+        xy_homing: str = "endstop",
+        z_homing: str = "probe",
+        xy_diag_x: str | None = None,
+        xy_diag_y: str | None = None,
+    ) -> Selection:
+        bed = str(bed)
+        if printer_id not in self.printers:
+            raise ConfigError(
+                f"unknown printer {printer_id!r}; choose from {', '.join(self.printer_options())}"
+            )
+        printer = self.printers[printer_id]
+
+        revisions = index_by_id(printer["revisions"], "revision")
+        revision_id = revision_id or printer["revisions"][0]["id"]
+        if revision_id not in revisions:
+            raise ConfigError(
+                f"unknown revision {revision_id!r} for {printer_id}; "
+                f"choose from {', '.join(revisions)}"
+            )
+        revision = revisions[revision_id]
+
+        build_warnings: list[str] = []
+        custom_bed = bed not in printer["sizes"]
+        if custom_bed:
+            try:
+                bed_value = float(bed)
+            except ValueError as exc:
+                raise ConfigError(
+                    f"bed must be a number in mm; presets are {', '.join(printer['sizes'])}"
+                ) from exc
+            if bed_value <= 0:
+                raise ConfigError("bed size must be greater than zero")
+            nearest = min(
+                printer["sizes"], key=lambda key: abs(float(key) - bed_value)
+            )
+            geometry = deepcopy(printer["sizes"][nearest])
+            geometry["x_max"] = str(bed_value)
+            geometry["y_max"] = str(bed_value)
+            geometry["xy_max"] = str(bed_value)
+            geometry["park"] = [
+                str(bed_value / 2),
+                str(max(1, bed_value - 5)),
+            ]
+            build_warnings.append(
+                f"Custom bed {bed}mm has no preset geometry; using {nearest}mm leveling "
+                "points and gantry corners as placeholders. Review them for your frame."
+            )
+        else:
+            geometry = deepcopy(printer["sizes"][bed])
+
+        build_overridden = any(value is not None for value in (build_x, build_y, build_z))
+        if build_x is not None:
+            geometry["x_max"] = str(build_x)
+        if build_y is not None:
+            geometry["y_max"] = str(build_y)
+        if build_z is not None:
+            geometry["z_max"] = str(build_z)
+        if build_overridden:
+            geometry["xy_max"] = geometry["x_max"]
+            geometry["park"] = [
+                str(float(geometry["x_max"]) / 2),
+                str(float(geometry["y_max"]) - 5),
+            ]
+            build_warnings.append(
+                "Build-area overrides change travel limits only; QGL/Z-tilt points and "
+                "gantry corners remain at the preset values and must be reviewed."
+            )
+
+        build_x = geometry["x_max"]
+        build_y = geometry["y_max"]
+        build_z = geometry["z_max"]
+
+        compat_warnings: list[str] = []
+        try:
+            bed_number = float(bed)
+            for axis, value in (("X", build_x), ("Y", build_y)):
+                travel = float(value)
+                if travel > bed_number + 1:
+                    compat_warnings.append(
+                        f"Build {axis} ({value} mm) exceeds the bed size ({bed} mm); "
+                        "verify frame clearance and homing positions."
+                    )
+                elif travel < bed_number - 1:
+                    compat_warnings.append(
+                        f"Bed ({bed} mm) is larger than build {axis} ({value} mm); "
+                        "confirm the usable print area."
+                    )
+            if float(build_z) <= 0:
+                compat_warnings.append("Build Z must be greater than zero.")
+        except (TypeError, ValueError):
+            pass
+
+        if board_id not in self.boards:
+            raise ConfigError(
+                f"unknown board {board_id!r}; choose from {', '.join(self.board_options())}"
+            )
+        board = self.boards[board_id]
+
+        variants = index_by_id(board["variants"], "variant")
+        variant_id = variant_id or board["variants"][0]["id"]
+        if variant_id not in variants:
+            raise ConfigError(
+                f"unknown variant {variant_id!r} for {board_id}; "
+                f"choose from {', '.join(variants)}"
+            )
+        variant = variants[variant_id]
+
+        firmwares = index_by_id(board["firmware_options"], "firmware option")
+        firmware_id = firmware_id or variant.get("firmware")
+        if firmware_id not in firmwares:
+            raise ConfigError(
+                f"unknown firmware option {firmware_id!r} for {board_id}; "
+                f"choose from {', '.join(firmwares)}"
+            )
+        firmware = firmwares[firmware_id]
+
+        toolhead = None
+        toolhead_variant = None
+        toolhead_driver = None
+        toolhead_pins = None
+        if toolhead_id:
+            if toolhead_id not in self.toolheads:
+                raise ConfigError(
+                    f"unknown toolhead {toolhead_id!r}; "
+                    f"choose from {', '.join(self.toolhead_options())}"
+                )
+            toolhead = self.toolheads[toolhead_id]
+
+            variants = index_by_id(
+                toolhead.get("variants", [{"id": "default", "label": "Default"}]),
+                "toolhead variant",
+            )
+            toolhead_variant_id = toolhead_variant_id or next(iter(variants))
+            if toolhead_variant_id not in variants:
+                raise ConfigError(
+                    f"unknown toolhead variant {toolhead_variant_id!r} for {toolhead_id}; "
+                    f"choose from {', '.join(variants)}"
+                )
+            toolhead_variant = variants[toolhead_variant_id]
+
+            connection = connection or toolhead["connections"][0]
+            if connection not in toolhead["connections"]:
+                raise ConfigError(
+                    f"connection {connection!r} is not supported by {toolhead_id}; "
+                    f"choose from {', '.join(toolhead['connections'])}"
+                )
+
+            override = toolhead_variant.get("override")
+            if override is None:
+                override = {
+                    key: toolhead_variant[key]
+                    for key in ("pins", "driver")
+                    if key in toolhead_variant
+                }
+            toolhead_pins = deep_merge(toolhead["pins"], override.get("pins", {}))
+            toolhead_driver = deep_merge(toolhead["driver"], override.get("driver", {}))
+        elif connection:
+            raise ConfigError("--connection requires --toolhead")
+
+        pins = deep_merge(board["pins"], variant.get("override", {}).get("pins", {}))
+        driver = deep_merge(board["driver"], variant.get("override", {}).get("driver", {}))
+
+        design = None
+        if toolhead_design_id:
+            if toolhead_design_id not in self.designs:
+                raise ConfigError(
+                    f"unknown toolhead design {toolhead_design_id!r}; "
+                    f"choose from {', '.join(self.design_options())}"
+                )
+            design = self.designs[toolhead_design_id]
+
+        component_values: dict[str, Any] = {}
+        if design or any(
+            value is not None
+            for value in (extruder_id, hotend_id, motor_id, fans_id, rgb_id)
+        ):
+            typical = (design or {}).get("typical_fans", "")
+            fan_default = next(
+                (value for key, value in {
+                    "dual 4010": "dual_4010",
+                    "dual 5015": "dual_5015",
+                    "single 4010": "single_4010",
+                    "single 5015": "single_5015",
+                    "dual 3628": "dual_3628",
+                    "cpap": "cpap",
+                }.items() if key in typical.lower()),
+                "dual_5015",
+            )
+            defaults = {
+                "extruders": extruder_id
+                or ((design or {}).get("extruder_options") or ["clockwork2"])[0],
+                "hotends": hotend_id
+                or ((design or {}).get("hotend_options") or ["dragon_hf"])[0],
+                "motors": motor_id or "nema17_1_8",
+                "fans": fans_id or fan_default,
+                "rgb": rgb_id or ("sb_3" if ((design or {}).get("typical_rgb_count") or 3) else "none"),
+            }
+            for kind, key in defaults.items():
+                index = index_by_id(self.components[kind], kind)
+                if key not in index:
+                    raise ConfigError(
+                        f"unknown {kind[:-1]} {key!r}; choose from {', '.join(index)}"
+                    )
+                component_values[kind] = index[key]
+
+            if design:
+                for kind, plural in (("extruders", "extruder"), ("hotends", "hotend")):
+                    item = component_values.get(kind)
+                    supported = design.get(f"{plural}_options", [])
+                    if item and supported and item["id"] not in supported:
+                        compat_warnings.append(
+                            f"{design['name']} does not list {item['name']} among its "
+                            f"supported {plural}s; verify mounting and clearance."
+                        )
+                selected_fans = component_values.get("fans")
+                if selected_fans and selected_fans["id"] != fan_default:
+                    compat_warnings.append(
+                        f"Fan setup {selected_fans['name']} differs from the design's typical "
+                        f"{fan_default.replace('_', ' ')} configuration; verify ducts and wiring."
+                    )
+                if toolhead:
+                    compat_warnings.append(
+                        f"Physical fit of {toolhead['name']} on {design['name']} is not "
+                        "verified; check carriage and board mounting."
+                    )
+
+        if xy_homing not in ("endstop", "sensorless"):
+            raise ConfigError("xy_homing must be 'endstop' or 'sensorless'")
+        if z_homing not in ("endstop", "probe"):
+            raise ConfigError("z_homing must be 'endstop' or 'probe'")
+        if probe_id and probe_id not in self.probes:
+            raise ConfigError(
+                f"unknown probe {probe_id!r}; choose from {', '.join(self.probe_options())}"
+            )
+        probe = self.probes[probe_id or "inductive"]
+
+        default_probe_pin = None
+        if probe["section"] == "bltouch" and toolhead and toolhead_pins.get("bltouch"):
+            default_probe_pin = toolhead_pins["bltouch"]["sensor_pin"]
+        elif toolhead and toolhead_pins.get("probe_pin"):
+            default_probe_pin = toolhead_pins["probe_pin"]
+        elif pins.get("probe_pin"):
+            default_probe_pin = pins["probe_pin"]
+        resolved_probe_pin = deep_merge(
+            {"pin": default_probe_pin}, {"pin": probe_pin} if probe_pin else {}
+        )["pin"]
+
+        default_control = None
+        if toolhead and toolhead_pins.get("bltouch"):
+            default_control = toolhead_pins["bltouch"]["control_pin"]
+        if probe.get("needs_control_pin"):
+            default_control = default_control or "REPLACE_WITH_YOUR_BLTOUCH_CONTROL_PIN"
+        resolved_control = deep_merge(
+            {"pin": default_control}, {"pin": probe_control_pin} if probe_control_pin else {}
+        )["pin"]
+
+        needed = ["x", "y", "z0", "e", "bed"]
+        for key in needed:
+            if key not in pins:
+                raise ConfigError(f"board {board_id} is missing pin role {key!r}")
+        for index in range(1, int(printer["z_motors"])):
+            key = f"z{index}"
+            if key not in pins:
+                raise ConfigError(
+                    f"board {board_id} has no {key} pins; it cannot drive "
+                    f"{printer['name']} with {printer['z_motors']} Z motors"
+                )
+
+        return Selection(
+            printer=printer,
+            revision=revision,
+            bed=bed,
+            geometry=geometry,
+            board=board,
+            variant=variant,
+            firmware=firmware,
+            pins=pins,
+            driver=driver,
+            toolhead=toolhead,
+            toolhead_variant=toolhead_variant,
+            toolhead_driver=toolhead_driver,
+            toolhead_pins=toolhead_pins,
+            connection=connection,
+            design=design,
+            extruder=component_values.get("extruders"),
+            hotend=component_values.get("hotends"),
+            motor=component_values.get("motors"),
+            fans=component_values.get("fans"),
+            rgb=component_values.get("rgb"),
+            build_x=str(build_x),
+            build_y=str(build_y),
+            build_z=str(build_z),
+            custom_bed=custom_bed,
+            build_overridden=build_overridden,
+            build_warnings=build_warnings,
+            compat_warnings=compat_warnings,
+            starters=starters,
+            probe=probe,
+            probe_pin=resolved_probe_pin,
+            probe_control_pin=resolved_control,
+            probe_x_offset=str(probe_x_offset or probe["x_offset"]),
+            probe_y_offset=str(probe_y_offset or probe["y_offset"]),
+            xy_homing=xy_homing,
+            z_homing=z_homing,
+            xy_diag_x=xy_diag_x or "REPLACE_WITH_X_DIAG_PIN",
+            xy_diag_y=xy_diag_y or "REPLACE_WITH_Y_DIAG_PIN",
+        )

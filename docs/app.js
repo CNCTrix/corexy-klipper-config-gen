@@ -42,8 +42,12 @@ const state = {
   probe_x_offset: '', probe_y_offset: '',
   xy_homing: 'endstop', z_homing: 'probe',
   xy_diag_x: '', xy_diag_y: '',
-  starters: 'yes', output_name: 'configuration',
+  starters: 'yes', output_name: 'configuration', advanced: false,
 };
+
+function activeSteps() {
+  return state.advanced ? steps : [steps[0], steps[1], steps[4], steps[5]];
+}
 
 const steps = [
   { title: 'Machine and size', render: renderMachine },
@@ -63,12 +67,12 @@ async function fetchText(path) {
 async function boot() {
   try {
     const names = {
-      printers: '../data/printers.json',
-      boards: '../data/boards.json',
-      toolheads: '../data/toolheads.json',
-      designs: '../data/toolhead_designs.json',
-      components: '../data/toolhead_components.json',
-      probes: '../data/probes.json',
+      printers: './data/printers.json',
+      boards: './data/boards.json',
+      toolheads: './data/toolheads.json',
+      designs: './data/toolhead_designs.json',
+      components: './data/toolhead_components.json',
+      probes: './data/probes.json',
     };
     const entries = await Promise.all(Object.entries(names).map(async ([key, path]) => [
       key, JSON.parse(await fetchText(path)),
@@ -86,11 +90,11 @@ async function boot() {
     fieldGuide = await fetchText('./FIELD_GUIDE.md');
 
     const sources = [
-      '../generate.py',
-      '../corexycfg/__init__.py',
-      '../corexycfg/model.py',
-      '../corexycfg/render.py',
-      '../corexycfg/validate.py',
+      './generate.py',
+      './corexycfg/__init__.py',
+      './corexycfg/model.py',
+      './corexycfg/render.py',
+      './corexycfg/validate.py',
     ];
     const loaded = await Promise.all(sources.map(fetchText));
     code = Object.fromEntries(sources.map((path, i) => [path.split('/').pop(), loaded[i]]));
@@ -146,26 +150,27 @@ function revisionsFor(printerId) {
 function renderMachine() {
   const bedOptions = [['250', '250 mm'], ['300', '300 mm'], ['350', '350 mm']];
   const customBed = ['250', '300', '350'].includes(state.bed) ? '' : state.bed;
+  const familyOptions = data.printers.map((p) => [p.id,
+    p.id === 'flying_gantry'
+      ? 'Flying gantry — bed stays still'
+      : 'Moving bed — bed moves up and down']);
+  const advanced = `
+    ${select('revision', 'Frame revision', revisionsFor(state.printer), state.revision)}
+    ${text('custom_bed', 'Custom bed size (mm)', customBed, 'Blank = use the selected preset.')}
+    ${text('build_x', 'Build area X (mm)', state.build_x, 'Blank = bed size.')}
+    ${text('build_y', 'Build area Y (mm)', state.build_y, 'Blank = bed size.')}
+    ${text('build_z', 'Build area Z (mm)', state.build_z, 'Blank = family default.')}`;
   $('step').innerHTML = `
     <div class="card">
-      <h2>1. Machine and size</h2>
-      ${select('printer', 'Printer family', data.printers.map((p) => [p.id, p.name]), state.printer)}
-      ${select('revision', 'Revision', revisionsFor(state.printer), state.revision)}
-      ${select('bed', 'Bed size', bedOptions.concat(customBed ? [[customBed, `${customBed} mm (custom)`]] : []), state.bed,
-        'Choose a preset, or type any millimetre value in the custom field below.')}
-      ${text('custom_bed', 'Custom bed size (mm)', customBed, 'Leave blank to use the selected preset.')}
-      ${text('build_x', 'Build area X (mm)', state.build_x, 'Blank = bed size.')}
-      ${text('build_y', 'Build area Y (mm)', state.build_y, 'Blank = bed size.')}
-      ${text('build_z', 'Build area Z (mm)', state.build_z, 'Blank = family default.')}
+      <h2>1. Your printer</h2>
+      ${select('printer', 'Which kind of printer?', familyOptions, state.printer)}
+      ${select('bed', 'Bed size', bedOptions.concat(customBed ? [[customBed, `${customBed} mm (custom)`]] : []), state.bed)}
+      ${state.advanced ? advanced : '<p class="hint">Need a custom size, revision or travel limits? Turn on Advanced mode above.</p>'}
     </div>`;
-  bind('printer', 'printer', () => {
-    state.revision = revisionsFor(state.printer)[0][0];
-  });
-  bind('revision', 'revision');
+  bind('printer', 'printer', () => { state.revision = revisionsFor(state.printer)[0][0]; });
   bind('bed', 'bed');
-  bind('custom_bed', 'bed', () => {
-    if ($('custom_bed').value) state.bed = $('custom_bed').value;
-  });
+  bind('revision', 'revision');
+  bind('custom_bed', 'bed', () => { if ($('custom_bed').value) state.bed = $('custom_bed').value; });
   ['build_x', 'build_y', 'build_z'].forEach((key) => bind(key, key));
 }
 
@@ -173,13 +178,14 @@ function renderBoard() {
   const board = data.boards.find((b) => b.id === state.board) || data.boards[0];
   const variants = board.variants.map((v) => [v.id, v.label]);
   const firmware = board.firmware_options.map((f) => [f.id, f.label]);
+  const advanced = `
+    ${select('variant', 'Board version', [['', 'Default (first)']].concat(variants), state.variant)}
+    ${select('firmware', 'Firmware option', [['', 'Variant default']].concat(firmware), state.firmware)}`;
   $('step').innerHTML = `
     <div class="card">
       <h2>2. Mainboard</h2>
-      ${select('board', 'Mainboard', data.boards.map((b) => [b.id, b.name]), state.board)}
-      ${select('variant', 'Board variant', [['', 'Default (first)']].concat(variants), state.variant)}
-      ${select('firmware', 'Firmware option', [['', 'Variant default']].concat(firmware), state.firmware,
-        'Pick the MCU/bootloader/clock that matches the chip on your board.')}
+      ${select('board', 'Which mainboard is in your printer?', data.boards.map((b) => [b.id, b.name]), state.board)}
+      ${state.advanced ? advanced : '<p class="hint">Using the standard firmware for this board. Turn on Advanced mode for board versions and firmware choices.</p>'}
     </div>`;
   bind('board', 'board', () => { state.variant = ''; state.firmware = ''; });
   bind('variant', 'variant');
@@ -190,16 +196,16 @@ function renderToolheadBoard() {
   const board = data.toolheads.find((t) => t.id === state.toolhead);
   const variants = board ? (board.variants || []).map((v) => [v.id, v.label]) : [];
   const connections = board ? board.connections : [];
+  const advanced = `
+    ${variants.length ? select('toolhead_variant', 'Driver version', [['', 'Default']].concat(variants), state.toolhead_variant) : ''}
+    ${connections.length ? select('connection', 'Connection', [['auto', 'Auto']].concat(connections.map((c) => [c, c.toUpperCase()])), state.connection) : ''}`;
   $('step').innerHTML = `
     <div class="card">
-      <h2>3. Toolhead electronics (optional)</h2>
-      ${select('toolhead', 'Toolhead board',
-        [['none', 'None — direct wired']].concat(data.toolheads.map((t) => [t.id, `${t.manufacturer} ${t.name}`])),
+      <h2>3. Print head electronics</h2>
+      ${select('toolhead', 'Does the print head have its own electronics board?',
+        [['none', 'No — wired directly to the mainboard']].concat(data.toolheads.map((t) => [t.id, `${t.manufacturer} ${t.name}`])),
         state.toolhead)}
-      ${variants.length ? select('toolhead_variant', 'Board variant', [['', 'Default']].concat(variants), state.toolhead_variant) : ''}
-      ${connections.length ? select('connection', 'Connection',
-        [['auto', 'Auto (first supported)']].concat(connections.map((c) => [c, c.toUpperCase()])), state.connection) : ''}
-      <p class="hint">A toolhead board adds a second MCU and moves the extruder, fans and probe onto it.</p>
+      ${state.advanced ? advanced : '<p class="hint">Most printers use direct wiring. Choose a board only if you have one.</p>'}
     </div>`;
   bind('toolhead', 'toolhead', () => { state.toolhead_variant = ''; state.connection = 'auto'; });
   bind('toolhead_variant', 'toolhead_variant');
@@ -207,37 +213,55 @@ function renderToolheadBoard() {
 }
 
 function renderDesign() {
+  if (!state.advanced) {
+    $('step').innerHTML = `<div class="card"><h2>4. Toolhead parts</h2>
+      <p>Using standard toolhead settings. Turn on Advanced mode to choose the toolhead design,
+      extruder, hotend, motor, fans and LEDs.</p></div>`;
+    return;
+  }
   const options = (key) => (data.components[key] || []).map((c) => [c.id, c.name]);
   $('step').innerHTML = `
     <div class="card">
-      <h2>4. Mechanical toolhead (optional)</h2>
+      <h2>4. Toolhead parts</h2>
       ${select('design', 'Toolhead design',
-        [['none', 'None / not specified']].concat(data.designs.map((d) => [d.id, `${d.name} — ${d.designer}`])),
+        [['none', 'Not specified']].concat(data.designs.map((d) => [d.id, `${d.name} — ${d.designer}`])),
         state.design)}
       ${select('extruder', 'Extruder', [['default', 'Default for design']].concat(options('extruders')), state.extruder)}
       ${select('hotend', 'Hotend', [['default', 'Default for design']].concat(options('hotends')), state.hotend)}
       ${select('motor', 'Extruder motor', [['default', 'Default (1.8°)']].concat(options('motors')), state.motor)}
       ${select('fans', 'Part cooling', [['default', 'Default for design']].concat(options('fans')), state.fans)}
-      ${select('rgb', 'RGB / LEDs', [['default', 'Default for design']].concat(options('rgb')), state.rgb)}
+      ${select('rgb', 'LEDs', [['default', 'Default for design']].concat(options('rgb')), state.rgb)}
     </div>`;
   ['design', 'extruder', 'hotend', 'motor', 'fans', 'rgb'].forEach((key) => bind(key, key));
 }
 
 function renderProbe() {
+  const friendly = {
+    inductive: 'Inductive / proximity switch (most common)',
+    klicky: 'Klicky mechanical probe',
+    tap: 'TAP nozzle-contact probe',
+    bltouch: 'BLTouch / CR Touch',
+    beacon: 'Beacon eddy-current probe',
+    cartographer: 'Cartographer eddy-current probe',
+    sensorless: 'No probe — use motor stall homing',
+  };
+  const advanced = `
+    ${text('probe_pin', 'Override probe pin', state.probe_pin)}
+    ${text('probe_control_pin', 'Override BLTouch control pin', state.probe_control_pin)}
+    ${text('probe_x_offset', 'Probe X offset (mm)', state.probe_x_offset)}
+    ${text('probe_y_offset', 'Probe Y offset (mm)', state.probe_y_offset)}
+    ${select('xy_homing', 'X/Y homing', [['endstop', 'Physical endstops'], ['sensorless', 'Stall homing']], state.xy_homing)}
+    ${text('xy_diag_x', 'X DIAG pin', state.xy_diag_x)}
+    ${text('xy_diag_y', 'Y DIAG pin', state.xy_diag_y)}
+    ${select('z_homing', 'Z homing', [['probe', 'Use the selected probe'], ['endstop', 'Physical Z endstop']], state.z_homing)}
+    ${select('starters', 'Starter macros', [['yes', 'Include'], ['no', 'Omit']], state.starters)}
+    ${text('output_name', 'Bundle name', state.output_name)}`;
   $('step').innerHTML = `
     <div class="card">
-      <h2>5. Probe and homing</h2>
-      ${select('probe', 'Probe / sensor', data.probes.map((p) => [p.id, p.name]), state.probe)}
-      ${text('probe_pin', 'Override probe sensor pin', state.probe_pin, 'Blank = pin from the board data.')}
-      ${text('probe_control_pin', 'Override BLTouch control pin', state.probe_control_pin)}
-      ${text('probe_x_offset', 'Probe X offset (mm)', state.probe_x_offset)}
-      ${text('probe_y_offset', 'Probe Y offset (mm)', state.probe_y_offset)}
-      ${select('xy_homing', 'X/Y homing', [['endstop', 'Physical endstops'], ['sensorless', 'TMC stall homing']], state.xy_homing)}
-      ${text('xy_diag_x', 'X DIAG pin (sensorless)', state.xy_diag_x)}
-      ${text('xy_diag_y', 'Y DIAG pin (sensorless)', state.xy_diag_y)}
-      ${select('z_homing', 'Z homing', [['probe', 'Use selected probe'], ['endstop', 'Physical Z endstop']], state.z_homing)}
-      ${select('starters', 'Starter macros and calibration sections', [['yes', 'Include'], ['no', 'Omit']], state.starters)}
-      ${text('output_name', 'Bundle name', state.output_name)}
+      <h2>5. Probe</h2>
+      ${select('probe', 'Which probe do you have?',
+        data.probes.map((p) => [p.id, friendly[p.id] || p.name]), state.probe)}
+      ${state.advanced ? advanced : '<p class="hint">Standard homing is used. Turn on Advanced mode for pins, offsets and homing methods.</p>'}
     </div>`;
   ['probe', 'probe_pin', 'probe_control_pin', 'probe_x_offset', 'probe_y_offset',
     'xy_homing', 'xy_diag_x', 'xy_diag_y', 'z_homing', 'starters', 'output_name']
@@ -258,17 +282,18 @@ function renderReview() {
     'XY homing': state.xy_homing,
     'Z homing': state.z_homing,
   }).map(([key, value]) => `<div><strong>${escapeHtml(key)}:</strong> ${escapeHtml(value || '—')}</div>`).join('');
-  $('step').innerHTML = `<div class="card"><h2>6. Review</h2><div class="review">${rows}</div>
+  $('step').innerHTML = `<div class="card"><h2>Review and download</h2><div class="review">${rows}</div>
     <p class="hint">Generation runs locally in this browser. You still need a computer to install
     the files, flash firmware and calibrate the printer.</p></div>`;
 }
 
 function renderStep() {
-  const current = steps[step];
+  const list = activeSteps();
+  const current = list[step];
   current.render();
-  $('progress').textContent = `${step + 1} / ${steps.length} — ${current.title}`;
+  $('progress').textContent = `${step + 1} / ${list.length} — ${current.title}`;
   $('back').disabled = step === 0;
-  const last = step === steps.length - 1;
+  const last = step === list.length - 1;
   $('next').hidden = last;
   $('generate').hidden = !last;
 }
@@ -486,11 +511,16 @@ function initChat() {
   });
 }
 
+$('advanced-mode').addEventListener('change', (event) => {
+  state.advanced = event.target.checked;
+  step = 0;
+  renderStep();
+});
 $('back').addEventListener('click', () => {
   if (step > 0) { step -= 1; renderStep(); }
 });
 $('next').addEventListener('click', () => {
-  if (step < steps.length - 1) { step += 1; renderStep(); }
+  if (step < activeSteps().length - 1) { step += 1; renderStep(); }
 });
 $('generate').addEventListener('click', generate);
 

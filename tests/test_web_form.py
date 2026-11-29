@@ -26,12 +26,13 @@ class WebFormTests(unittest.TestCase):
         app = (self.site / "app.js").read_text(encoding="utf-8")
         for token in (
             "loadPyodide", "generate.main(list(argv))",
-            "../generate.py", "../corexycfg/model.py", "../data/printers.json",
+            "./generate.py", "./corexycfg/model.py", "./data/printers.json",
             "printer.cfg", "FIRMWARE.md", "VERIFY.md", "manifest.json",
             "Machine and size", "Probe and homing",
             "chat-knowledge.json", "helpLink", "target=\"_blank\"",
             "chatAnswer", "initChat", "assistant", "askAI", "chat-key", "sessionStorage",
             "rawData", "dataFiles", "toolhead_designs", "toolhead_components",
+            "advanced-mode", "activeSteps",
         ):
             self.assertIn(token, app)
 

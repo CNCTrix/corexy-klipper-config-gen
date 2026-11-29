@@ -1,0 +1,266 @@
+#!/usr/bin/env python3
+"""Generate Klipper configuration bundles for CoreXY printers.
+
+Examples:
+    python generate.py --list
+    python generate.py --printer flying_gantry --revision r2_d --bed 300 \
+        --board octopus_v1_1 --out out/my-printer
+    python generate.py --matrix --out out/matrix
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from datetime import date
+from pathlib import Path
+
+from corexycfg import __version__
+from corexycfg.model import Catalog, ConfigError
+from corexycfg.render import (
+    render_firmware_md,
+    render_printer_cfg,
+    render_verify_md,
+)
+from corexycfg.validate import validate_config
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Generate CoreXY / Klipper printer.cfg bundles from verified board and geometry data.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=__doc__,
+    )
+    parser.add_argument("--version", action="version", version=f"corexy-config-gen {__version__}")
+    parser.add_argument("--list", action="store_true", help="list available printers, boards and options")
+    parser.add_argument("--printer", help="printer id (see --list)")
+    parser.add_argument("--revision", help="revision id (default: first for the printer)")
+    parser.add_argument("--bed", help="bed size in mm (presets: 250, 300, 350; other values are custom)")
+    parser.add_argument("--build-x", help="build area X in mm (default: bed size)")
+    parser.add_argument("--build-y", help="build area Y in mm (default: bed size)")
+    parser.add_argument("--build-z", help="build area Z in mm (default: family preset)")
+    parser.add_argument("--board", help="mainboard id (see --list)")
+    parser.add_argument("--variant", help="board variant id (default: first for the board)")
+    parser.add_argument("--firmware", help="firmware option id (default: variant default)")
+    parser.add_argument("--toolhead", help="toolhead board id (default: direct-wired toolhead)")
+    parser.add_argument("--toolhead-variant", help="toolhead variant id, e.g. tmc2209 / tmc2240")
+    parser.add_argument("--connection", choices=["can", "usb"], help="toolhead connection (default: first supported)")
+    parser.add_argument("--toolhead-design", help="mechanical toolhead design id (Stealthburner, A4T, Dragon Burner, ...)")
+    parser.add_argument("--extruder", help="extruder id (Clockwork 2, Sherpa Mini, ...)")
+    parser.add_argument("--hotend", help="hotend id (Dragon HF, E3D V6, ...)")
+    parser.add_argument("--motor", help="extruder motor id (NEMA 17 1.8/0.9, ...)")
+    parser.add_argument("--fans", help="part cooling fan configuration id")
+    parser.add_argument("--rgb", help="RGB/neopixel configuration id")
+    parser.add_argument("--probe", help="probe/sensor type: inductive, klicky, tap, bltouch, beacon, cartographer, sensorless")
+    parser.add_argument("--probe-pin", help="override the probe sensor pin")
+    parser.add_argument("--probe-control-pin", help="override the BLTouch control pin")
+    parser.add_argument("--probe-x-offset", help="override probe X offset in mm")
+    parser.add_argument("--probe-y-offset", help="override probe Y offset in mm")
+    parser.add_argument("--xy-homing", choices=["endstop", "sensorless"], default="endstop", help="X/Y homing method")
+    parser.add_argument("--z-homing", choices=["endstop", "probe"], default="probe", help="Z homing method")
+    parser.add_argument("--xy-diag-x", help="X driver DIAG pin for sensorless homing")
+    parser.add_argument("--xy-diag-y", help="Y driver DIAG pin for sensorless homing")
+    parser.add_argument("--out", default="out", help="output directory (default: out)")
+    parser.add_argument("--no-starters", action="store_true", help="omit starter macros and calibration sections")
+    parser.add_argument(
+        "--matrix",
+        action="store_true",
+        help="generate every valid printer/revision/bed/board/firmware combination",
+    )
+    parser.add_argument(
+        "--fail-on-errors",
+        action="store_true",
+        help="exit non-zero if generated configs fail structural validation",
+    )
+    return parser
+
+
+def show_catalog(catalog: Catalog) -> None:
+    print("Printers:")
+    for printer_id, printer in catalog.printers.items():
+        revisions = ", ".join(printer["revisions"][i]["id"] for i in range(len(printer["revisions"])))
+        beds = ", ".join(catalog.bed_options(printer_id))
+        print(f"  {printer_id:12} {printer['name']:16} revisions: {revisions} | beds: {beds}")
+    print("\nBoards:")
+    for board_id, board in catalog.boards.items():
+        print(f"  {board_id:20} {board['name']} [{board['confidence']}]")
+        for variant in board["variants"]:
+            firmwares = ", ".join(f["id"] for f in board["firmware_options"])
+            print(f"      variant {variant['id']:10} firmware options: {firmwares}")
+    print("\nToolheads:")
+    for toolhead_id, toolhead in catalog.toolheads.items():
+        variants = catalog.toolhead_variant_options(toolhead_id)
+        suffix = f" variants: {', '.join(variants)}" if variants else ""
+        print(
+            f"  {toolhead_id:30} {toolhead['manufacturer']:14} {toolhead['name']:26} "
+            f"connections: {', '.join(toolhead['connections'])}{suffix}"
+        )
+    print("\nToolhead designs:")
+    for design_id, design in catalog.designs.items():
+        print(f"  {design_id:22} {design['name']:22} by {design['designer']}")
+    print("\nComponents:")
+    for kind in ("extruders", "hotends", "motors", "fans", "rgb"):
+        print(f"  {kind:10}: {', '.join(catalog.component_options(kind))}")
+    print("\nProbes: " + ", ".join(catalog.probe_options()))
+
+
+def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
+    config = render_printer_cfg(selection, generated_on)
+    report = validate_config(config, selection)
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "printer.cfg").write_text(config, encoding="utf-8")
+    (out_dir / "FIRMWARE.md").write_text(render_firmware_md(selection), encoding="utf-8")
+    (out_dir / "VERIFY.md").write_text(render_verify_md(selection), encoding="utf-8")
+    manifest = {
+        "generator_version": __version__,
+        "generated_on": generated_on,
+        "selection": {
+            "printer": selection.printer["id"],
+            "revision": selection.revision["id"],
+            "bed_mm": selection.bed,
+            "build_area_mm": {
+                "x": selection.build_x,
+                "y": selection.build_y,
+                "z": selection.build_z,
+            },
+            "custom_bed": selection.custom_bed,
+            "build_overridden": selection.build_overridden,
+            "board": selection.board["id"],
+            "variant": selection.variant["id"],
+            "firmware": selection.firmware["id"],
+            "toolhead": selection.toolhead["id"] if selection.toolhead else None,
+            "toolhead_variant": selection.toolhead_variant["id"] if selection.toolhead_variant else None,
+            "connection": selection.connection,
+            "starters": selection.starters,
+            "homing": {
+                "xy": selection.xy_homing,
+                "z": selection.z_homing,
+            },
+            "probe": selection.probe["id"] if selection.probe else None,
+            "probe_pins": {
+                "sensor": selection.probe_pin,
+                "control": selection.probe_control_pin,
+            },
+            "toolhead_design": selection.design["id"] if selection.design else None,
+            "components": {
+                "extruder": selection.extruder["id"] if selection.extruder else None,
+                "hotend": selection.hotend["id"] if selection.hotend else None,
+                "motor": selection.motor["id"] if selection.motor else None,
+                "fans": selection.fans["id"] if selection.fans else None,
+                "rgb": selection.rgb["id"] if selection.rgb else None,
+            },
+        },
+        "pin_data_confidence": selection.board["confidence"],
+        "sources": selection.board["sources"],
+        "validation": {
+            "errors": report.errors,
+            "warnings": report.warnings,
+            "required_input": report.required_input,
+        },
+    }
+    (out_dir / "manifest.json").write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+    )
+    return manifest
+
+
+def resolve_args(catalog: Catalog, args: argparse.Namespace):
+    if not args.printer or not args.board or not args.bed:
+        raise ConfigError("--printer, --bed and --board are required (or use --list / --matrix)")
+    return catalog.resolve(
+        args.printer,
+        args.revision,
+        args.bed,
+        args.board,
+        args.variant,
+        args.firmware,
+        args.toolhead,
+        args.toolhead_variant,
+        args.connection,
+        args.toolhead_design,
+        args.extruder,
+        args.hotend,
+        args.motor,
+        args.fans,
+        args.rgb,
+        args.build_x,
+        args.build_y,
+        args.build_z,
+        not args.no_starters,
+        args.probe,
+        args.probe_pin,
+        args.probe_control_pin,
+        args.probe_x_offset,
+        args.probe_y_offset,
+        args.xy_homing,
+        args.z_homing,
+        args.xy_diag_x,
+        args.xy_diag_y,
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    catalog = Catalog()
+    generated_on = date.today().isoformat()
+
+    try:
+        if args.list:
+            show_catalog(catalog)
+            return 0
+
+        if args.matrix:
+            root = Path(args.out)
+            count = 0
+            had_errors = False
+            for printer_id, printer in catalog.printers.items():
+                for revision in printer["revisions"]:
+                    for bed in printer["sizes"]:
+                        for board_id in catalog.boards:
+                            board = catalog.boards[board_id]
+                            for firmware in board["firmware_options"]:
+                                selection = catalog.resolve(
+                                    printer_id,
+                                    revision["id"],
+                                    bed,
+                                    board_id,
+                                    board["variants"][0]["id"],
+                                    firmware["id"],
+                                )
+                                manifest = write_bundle(
+                                    selection, root / selection.slug, generated_on
+                                )
+                                errors = manifest["validation"]["errors"]
+                                if errors:
+                                    had_errors = True
+                                    print(
+                                        f"ERROR {selection.slug}: {'; '.join(errors)}",
+                                        file=sys.stderr,
+                                    )
+                                count += 1
+            print(f"Generated {count} bundles in {root}")
+            return 1 if had_errors and args.fail_on_errors else 0
+
+        selection = resolve_args(catalog, args)
+        manifest = write_bundle(selection, Path(args.out), generated_on)
+    except ConfigError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+    report = manifest["validation"]
+    print(f"Wrote bundle for {selection.name}")
+    print(f"  output: {args.out}")
+    print(f"  errors: {len(report['errors'])}  warnings: {len(report['warnings'])}")
+    for error in report["errors"]:
+        print(f"  ERROR: {error}", file=sys.stderr)
+    for warning in report["warnings"]:
+        print(f"  warning: {warning}")
+    print(f"  user input still required: {', '.join(report['required_input'])}")
+    return 1 if report["errors"] and args.fail_on_errors else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

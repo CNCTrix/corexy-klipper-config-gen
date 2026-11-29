@@ -133,3 +133,14 @@ label .help {
 .chat-form { display: flex; gap: 8px; }
 .chat-form input { flex: 1; }
 .ai-form { margin-top: 8px; }
+.mode {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #334155;
+  padding: 12px 14px;
+  border-radius: 10px;
+  margin-bottom: 14px;
+  font-weight: 600;
+}
+.mode input { width: 22px; height: 22px; }
