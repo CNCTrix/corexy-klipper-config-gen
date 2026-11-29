@@ -52,7 +52,8 @@ class GitHubTests(unittest.TestCase):
         self.assertIn("npx playwright install", browser)
         self.assertIn("npm run test:browser", browser)
         config = (self.root / "playwright.config.js").read_text(encoding="utf-8")
-        for token in ("iphone-webkit", "android-chromium", "iPhone 13", "Pixel 5"):
+        for token in ("iphone-webkit", "android-chromium", "iPhone 13", "Pixel 5",
+                      "/docs/index.html"):
             self.assertIn(token, config)
         spec = (self.root / "tests/browser/form.spec.js").read_text(encoding="utf-8")
         for token in ("chat-log", "downloads a", "help"):

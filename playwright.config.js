@@ -16,8 +16,8 @@ export default defineConfig({
     { name: 'android-chromium', use: { ...devices['Pixel 5'] } },
   ],
   webServer: {
-    command: 'python -m http.server 8123 --directory docs',
-    url: 'http://127.0.0.1:8123/index.html',
+    command: 'python -m http.server 8123',
+    url: 'http://127.0.0.1:8123/docs/index.html',
     reuseExistingServer: !process.env.CI,
     timeout: 30000,
   },
