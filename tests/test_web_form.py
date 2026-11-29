@@ -13,7 +13,8 @@ class WebFormTests(unittest.TestCase):
         cls.site = Path(__file__).resolve().parent.parent / "docs"
 
     def test_site_files_exist(self):
-        for name in ("index.html", "app.js", "styles.css", "FIELD_GUIDE.md", "chat-knowledge.json"):
+        for name in ("index.html", "app.js", "styles.css", "FIELD_GUIDE.md",
+                     "chat-knowledge.json", ".nojekyll"):
             self.assertTrue((self.site / name).exists(), name)
 
     def test_form_has_wizard_elements(self):
