@@ -99,20 +99,6 @@ button:disabled { opacity: 0.5; }
 .review div { padding: 6px 0; border-bottom: 1px solid var(--border); }
 .review strong { color: var(--accent); }
 
-label .help {
-  display: inline-block;
-  margin-left: 6px;
-  width: 22px;
-  height: 22px;
-  line-height: 20px;
-  text-align: center;
-  border-radius: 50%;
-  border: 1px solid var(--accent);
-  color: var(--accent);
-  font-size: 13px;
-  text-decoration: none;
-}
-
 .chat-log {
   max-height: 260px;
   overflow-y: auto;
@@ -144,3 +130,27 @@ label .help {
   font-weight: 600;
 }
 .mode input { width: 22px; height: 22px; }
+
+.help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  min-height: 24px;
+  border-radius: 50%;
+  background: #334155;
+  color: var(--accent);
+  font-size: 14px;
+}
+.help-box {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--accent);
+  background: #0d1117;
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+.help-box p { margin: 6px 0; color: var(--muted); }
+.help-box a { color: var(--accent); }

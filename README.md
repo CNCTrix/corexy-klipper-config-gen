@@ -44,9 +44,8 @@ It asks a few simple questions and gives you four files to copy onto your printe
   GitHub limits workflows to 25 inputs, so advanced probe-pin/offset overrides
   live in the guided web form and CLI rather than the Actions form.
 - Download the finished bundle as a zip artifact to your phone's Files app.
-- On the guided web form, tap the **?** beside any field to open a plain-language
-  explanation in a new tab, or type a question into the built-in chat helper.
-  Both keep your form progress intact.
+- On the guided web form, tap the **?** beside any field for a short, plain-language
+  explanation on the same page. A link leads to the full field guide if needed.
 - Open a Codespace from the **Code** tab and type CLI commands in the browser.
   This works, but the editor is cramped on a phone — it is an emergency option,
   not the normal way to use it.
@@ -177,15 +176,11 @@ uses Pyodide to run the **same Python generator** in your browser — nothing is
 uploaded, and custom bed/build-area values work. The first load downloads the
 Pyodide runtime, so it needs an internet connection once.
 
-The form walks through: machine and size → mainboard → toolhead electronics →
-mechanical toolhead and components → probe and homing → review → download. Every
-field has a **?** link to [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md) that opens
-in a new tab, and a chat-style helper answers questions from
-[`docs/chat-knowledge.json`](docs/chat-knowledge.json) without sending anything
-off your device. Neither action loses your place in the form. An optional
-**Ask AI** mode accepts your own OpenAI API key, stored only in the browser tab,
-and sends your question plus the field guide directly to OpenAI for a real
-conversational answer. Without a key, the built-in offline helper is used.
+The form walks through: printer → bed size → mainboard → print-head electronics →
+probe → review → download. In Advanced mode it also asks about toolhead parts and
+custom settings. Every field has a **?** button that shows a short explanation on
+the same page, with a link to the full [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md)
+if you want more detail. The form never navigates away or loses your progress.
 
 **Hosting:** the repository is public and GitHub Pages is configured from the
 `/docs` folder. Open `https://cnctrix.github.io/corexy-klipper-config-gen/`.

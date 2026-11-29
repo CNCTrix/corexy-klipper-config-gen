@@ -3,35 +3,33 @@ import { test, expect } from '@playwright/test';
 test('form loads on this device', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
-  await expect(page.locator('#assistant')).toBeVisible();
   await expect(page.locator('#progress')).toContainText('Machine and size');
 });
 
-test('chat helper explains a concept', async ({ page }) => {
+test('question mark shows an explanation on the same page', async ({ page }) => {
   await page.goto('/index.html');
-  await page.locator('#chat-input').fill('What does sensorless homing do?');
-  await page.locator('#chat-send').click();
-  await expect(page.locator('#chat-log')).toContainText('StallGuard');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('.help').first().click();
+  await expect(page.locator('.help-box').first()).toBeVisible();
+  await expect(page.locator('.help-box').first()).toContainText('gantry');
 });
 
-test('help link opens a new tab and keeps progress', async ({ page, context }) => {
+test('help stays on the form and links to the field guide', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
   const before = await page.locator('#progress').textContent();
-  const popupPromise = context.waitForEvent('page');
   await page.locator('.help').first().click();
-  const popup = await popupPromise;
-  await expect(popup).toHaveURL(/github\.com/);
+  await expect(page.locator('.help-box').first()).toBeVisible();
+  await expect(page.locator('.help-box a').first()).toHaveAttribute('href', /FIELD_GUIDE\.md/);
   expect(await page.locator('#progress').textContent()).toBe(before);
-  await popup.close();
 });
 
 test('advanced mode reveals extra options', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
-  await expect(page.locator('#custom_bed')).toHaveCount(0);
+  await expect(page.locator('#build_x')).toHaveCount(0);
   await page.locator('#advanced-mode').check();
-  await expect(page.locator('#custom_bed')).toBeVisible();
+  await expect(page.locator('#build_x')).toBeVisible();
 });
 
 test('all steps can be navigated', async ({ page }) => {

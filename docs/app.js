@@ -9,12 +9,11 @@ let data = {};
 let rawData = {};
 let code = {};
 let knowledge = [];
-let fieldGuide = '';
 let pyodide = null;
 let step = 0;
 
 const helpMap = {
-  printer: 'printer_family', revision: 'revision', bed: 'bed_size', custom_bed: 'bed_size',
+  printer: 'printer_family', bed: 'bed_size', custom_bed_size: 'bed_size',
   build_x: 'build_area', build_y: 'build_area', build_z: 'build_area',
   board: 'mainboard', variant: 'board_variant', firmware: 'firmware',
   toolhead: 'toolhead_board', toolhead_variant: 'toolhead_variant', connection: 'connection',
@@ -25,10 +24,26 @@ const helpMap = {
   z_homing: 'z_homing', starters: 'starters', output_name: 'output_name',
 };
 
-function helpLink(id) {
-  const entry = knowledge.find((item) => item.id === helpMap[id]);
-  if (!entry) return '';
-  return ` <a class="help" href="${entry.link}" target="_blank" rel="noopener" title="Open explanation in a new tab">?</a>`;
+function helpButton(fieldId) {
+  const topic = helpMap[fieldId];
+  if (!topic) return '';
+  return ` <button type="button" class="help" data-field="${fieldId}" data-topic="${topic}" title="Show a short explanation">?</button>`;
+}
+
+function bindHelpButtons() {
+  document.querySelectorAll('.help').forEach((button) => {
+    button.addEventListener('click', () => {
+      const box = $(`help-${button.dataset.field}`);
+      if (!box) return;
+      if (!box.hidden) { box.hidden = true; return; }
+      const entry = knowledge.find((item) => item.id === button.dataset.topic);
+      if (!entry) return;
+      box.innerHTML = `<strong>${escapeHtml(entry.title)}</strong>` +
+        `<p>${escapeHtml(entry.answer)}</p>` +
+        `<a href="${entry.link}" target="_blank" rel="noopener">More detail in the field guide</a>`;
+      box.hidden = false;
+    });
+  });
 }
 
 const state = {
@@ -87,7 +102,6 @@ async function boot() {
       probes: rawData.probes.probes,
     };
     knowledge = await (await fetch('./chat-knowledge.json')).json();
-    fieldGuide = await fetchText('./FIELD_GUIDE.md');
 
     const sources = [
       './generate.py',
@@ -105,9 +119,7 @@ async function boot() {
     state.probe = data.probes[0].id;
 
     $('loading').hidden = true;
-    $('assistant').hidden = false;
     $('wizard').hidden = false;
-    initChat();
     renderStep();
   } catch (error) {
     $('loading').hidden = true;
@@ -116,8 +128,9 @@ async function boot() {
 }
 
 function field(id, label, control, hint) {
-  return `<div><label for="${id}">${escapeHtml(label)}${helpLink(id)}</label>${control}` +
-    (hint ? `<p class="hint">${escapeHtml(hint)}</p>` : '') + '</div>';
+  return `<div class="field"><label for="${id}">${escapeHtml(label)}${helpButton(id)}</label>${control}` +
+    (hint ? `<p class="hint">${escapeHtml(hint)}</p>` : '') +
+    `<div class="help-box" id="help-${id}" hidden></div></div>`;
 }
 
 function select(id, label, options, value, hint) {
@@ -148,29 +161,30 @@ function revisionsFor(printerId) {
 }
 
 function renderMachine() {
-  const bedOptions = [['250', '250 mm'], ['300', '300 mm'], ['350', '350 mm']];
-  const customBed = ['250', '300', '350'].includes(state.bed) ? '' : state.bed;
+  const isPreset = ['250', '300', '350'].includes(state.bed);
+  const bedOptions = [['250', '250 mm'], ['300', '300 mm'], ['350', '350 mm'], ['custom', 'Custom size']];
   const familyOptions = data.printers.map((p) => [p.id,
     p.id === 'flying_gantry'
       ? 'Flying gantry — bed stays still'
       : 'Moving bed — bed moves up and down']);
   const advanced = `
-    ${select('revision', 'Frame revision', revisionsFor(state.printer), state.revision)}
-    ${text('custom_bed', 'Custom bed size (mm)', customBed, 'Blank = use the selected preset.')}
-    ${text('build_x', 'Build area X (mm)', state.build_x, 'Blank = bed size.')}
-    ${text('build_y', 'Build area Y (mm)', state.build_y, 'Blank = bed size.')}
-    ${text('build_z', 'Build area Z (mm)', state.build_z, 'Blank = family default.')}`;
+    ${text('build_x', 'Build width X (mm)', state.build_x, 'Leave blank to use the bed size.')}
+    ${text('build_y', 'Build depth Y (mm)', state.build_y, 'Leave blank to use the bed size.')}
+    ${text('build_z', 'Build height Z (mm)', state.build_z, 'Leave blank for the standard height.')}`;
   $('step').innerHTML = `
     <div class="card">
       <h2>1. Your printer</h2>
-      ${select('printer', 'Which kind of printer?', familyOptions, state.printer)}
-      ${select('bed', 'Bed size', bedOptions.concat(customBed ? [[customBed, `${customBed} mm (custom)`]] : []), state.bed)}
-      ${state.advanced ? advanced : '<p class="hint">Need a custom size, revision or travel limits? Turn on Advanced mode above.</p>'}
+      ${select('printer', 'Which kind of printer do you have?', familyOptions, state.printer)}
+      ${select('bed', 'How big is the bed?', bedOptions, isPreset ? state.bed : 'custom')}
+      ${isPreset ? '' : text('custom_bed_size', 'Bed size in mm', state.bed || '', 'Enter the length of one side.')}
+      ${state.advanced ? advanced : '<p class="hint">Need custom travel limits? Turn on Advanced mode above.</p>'}
     </div>`;
-  bind('printer', 'printer', () => { state.revision = revisionsFor(state.printer)[0][0]; });
-  bind('bed', 'bed');
-  bind('revision', 'revision');
-  bind('custom_bed', 'bed', () => { if ($('custom_bed').value) state.bed = $('custom_bed').value; });
+  bind('printer', 'printer');
+  bind('bed', 'bed', () => {
+    const value = $('bed').value;
+    state.bed = value === 'custom' ? '' : value;
+  });
+  bind('custom_bed_size', 'bed');
   ['build_x', 'build_y', 'build_z'].forEach((key) => bind(key, key));
 }
 
@@ -236,34 +250,41 @@ function renderDesign() {
 }
 
 function renderProbe() {
-  const friendly = {
-    inductive: 'Inductive / proximity switch (most common)',
-    klicky: 'Klicky mechanical probe',
-    tap: 'TAP nozzle-contact probe',
-    bltouch: 'BLTouch / CR Touch',
-    beacon: 'Beacon eddy-current probe',
-    cartographer: 'Cartographer eddy-current probe',
-    sensorless: 'No probe — use motor stall homing',
-  };
+  const choices = [
+    ['inductive', 'Inductive / proximity probe (most common)'],
+    ['bltouch', 'BLTouch or CR Touch'],
+    ['beacon', 'Beacon'],
+    ['cartographer', 'Cartographer'],
+    ['klicky', 'Klicky mechanical probe'],
+    ['tap', 'TAP nozzle contact'],
+    ['sensorless', 'No probe — use motor stall homing'],
+  ];
   const advanced = `
-    ${text('probe_pin', 'Override probe pin', state.probe_pin)}
-    ${text('probe_control_pin', 'Override BLTouch control pin', state.probe_control_pin)}
-    ${text('probe_x_offset', 'Probe X offset (mm)', state.probe_x_offset)}
-    ${text('probe_y_offset', 'Probe Y offset (mm)', state.probe_y_offset)}
-    ${select('xy_homing', 'X/Y homing', [['endstop', 'Physical endstops'], ['sensorless', 'Stall homing']], state.xy_homing)}
-    ${text('xy_diag_x', 'X DIAG pin', state.xy_diag_x)}
-    ${text('xy_diag_y', 'Y DIAG pin', state.xy_diag_y)}
-    ${select('z_homing', 'Z homing', [['probe', 'Use the selected probe'], ['endstop', 'Physical Z endstop']], state.z_homing)}
-    ${select('starters', 'Starter macros', [['yes', 'Include'], ['no', 'Omit']], state.starters)}
-    ${text('output_name', 'Bundle name', state.output_name)}`;
+    <h3>Probe details</h3>
+    ${text('probe_x_offset', 'Probe offset from nozzle, X (mm)', state.probe_x_offset)}
+    ${text('probe_y_offset', 'Probe offset from nozzle, Y (mm)', state.probe_y_offset)}
+    ${text('probe_pin', 'Probe pin (leave blank to use the board default)', state.probe_pin)}
+    ${text('probe_control_pin', 'BLTouch control pin (BLTouch only)', state.probe_control_pin)}
+    <h3>Homing</h3>
+    ${select('xy_homing', 'How should X and Y home?', [['endstop', 'With endstops'], ['sensorless', 'By motor stall']], state.xy_homing)}
+    ${text('xy_diag_x', 'X stall pin (only for motor stall)', state.xy_diag_x)}
+    ${text('xy_diag_y', 'Y stall pin (only for motor stall)', state.xy_diag_y)}
+    ${select('z_homing', 'How should Z home?', [['probe', 'With the probe'], ['endstop', 'With a Z endstop']], state.z_homing)}
+    <h3>Output</h3>
+    ${select('starters', 'Include starter macros?', [['yes', 'Yes'], ['no', 'No']], state.starters)}
+    ${text('output_name', 'Name for the download', state.output_name)}`;
   $('step').innerHTML = `
     <div class="card">
       <h2>5. Probe</h2>
-      ${select('probe', 'Which probe do you have?',
-        data.probes.map((p) => [p.id, friendly[p.id] || p.name]), state.probe)}
-      ${state.advanced ? advanced : '<p class="hint">Standard homing is used. Turn on Advanced mode for pins, offsets and homing methods.</p>'}
+      <p class="hint">This tells the printer how to find the bed height.</p>
+      ${select('probe', 'What do you use to find the bed?', choices, state.probe)}
+      ${state.advanced ? advanced : '<p class="hint">Standard settings are used. Turn on Advanced mode for offsets, pins and homing choices.</p>'}
     </div>`;
-  ['probe', 'probe_pin', 'probe_control_pin', 'probe_x_offset', 'probe_y_offset',
+  bind('probe', 'probe', () => {
+    if ($('probe').value === 'sensorless') state.xy_homing = 'sensorless';
+    else if (state.xy_homing === 'sensorless') state.xy_homing = 'endstop';
+  });
+  ['probe_pin', 'probe_control_pin', 'probe_x_offset', 'probe_y_offset',
     'xy_homing', 'xy_diag_x', 'xy_diag_y', 'z_homing', 'starters', 'output_name']
     .forEach((key) => bind(key, key));
 }
@@ -271,7 +292,6 @@ function renderProbe() {
 function renderReview() {
   const rows = Object.entries({
     'Printer': state.printer,
-    'Revision': state.revision,
     'Bed': state.bed,
     'Build area': [state.build_x, state.build_y, state.build_z].filter(Boolean).join(' x ') || 'presets',
     'Mainboard': [state.board, state.variant, state.firmware].filter(Boolean).join(' / '),
@@ -291,6 +311,7 @@ function renderStep() {
   const list = activeSteps();
   const current = list[step];
   current.render();
+  bindHelpButtons();
   $('progress').textContent = `${step + 1} / ${list.length} — ${current.title}`;
   $('back').disabled = step === 0;
   const last = step === list.length - 1;
@@ -406,109 +427,6 @@ rc = generate.main(list(argv))
 function showError(error) {
   $('error').hidden = false;
   $('error').textContent = `Something went wrong:\n${error.message || error}`;
-}
-
-function chatAnswer(question) {
-  const tokens = question.toLowerCase().split(/[^a-z0-9_.]+/).filter((t) => t.length > 2);
-  let best = null;
-  let bestScore = 0;
-  for (const entry of knowledge) {
-    let score = 0;
-    for (const token of tokens) {
-      if (entry.keywords.some((key) => key.toLowerCase().includes(token) || token.includes(key.toLowerCase()))) {
-        score += 2;
-      } else if (entry.title.toLowerCase().includes(token)) {
-        score += 1;
-      }
-    }
-    if (score > bestScore) { bestScore = score; best = entry; }
-  }
-  if (!best || bestScore === 0) {
-    return {
-      text: 'I could not find a matching topic. Try one of the buttons above, or ask about printer family, bed size, mainboard, probe, sensorless homing, or what needs a PC.',
-      link: null,
-    };
-  }
-  return { text: best.answer, link: best.link };
-}
-
-function addMessage(text, who, link) {
-  const log = $('chat-log');
-  const div = document.createElement('div');
-  div.className = `msg ${who}`;
-  div.textContent = text;
-  if (link) {
-    const a = document.createElement('a');
-    a.href = link;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    a.textContent = ' Open the field guide in a new tab';
-    div.appendChild(a);
-  }
-  log.appendChild(div);
-  log.scrollTop = log.scrollHeight;
-}
-
-function sendChat() {
-  const input = $('chat-input');
-  const question = input.value.trim();
-  if (!question) return;
-  addMessage(question, 'user');
-  const answer = chatAnswer(question);
-  addMessage(answer.text, 'bot', answer.link);
-  input.value = '';
-}
-
-async function askAI() {
-  const input = $('chat-input');
-  const question = input.value.trim();
-  if (!question) return;
-  addMessage(question, 'user');
-  const key = sessionStorage.getItem('openai_key') || '';
-  if (!key) {
-    addMessage('Add an OpenAI API key in the field below to enable real AI answers. Without it, use the Ask button for built-in explanations.', 'bot');
-    return;
-  }
-  try {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
-      body: JSON.stringify({
-        model: 'gpt-4o-mini',
-        messages: [
-          { role: 'system', content: 'Answer questions about this Klipper configuration generator using only this field guide. Be concise.\n\n' + fieldGuide.slice(0, 12000) },
-          { role: 'user', content: question },
-        ],
-      }),
-    });
-    if (!response.ok) throw new Error(`OpenAI returned ${response.status}`);
-    const result = await response.json();
-    addMessage(result.choices[0].message.content, 'bot');
-  } catch (error) {
-    addMessage(`AI request failed: ${error.message}`, 'bot');
-  }
-}
-
-function initChat() {
-  $('chat-topics').innerHTML = knowledge.slice(0, 8).map((entry) =>
-    `<button type="button" data-topic="${escapeHtml(entry.title)}">${escapeHtml(entry.title)}</button>`
-  ).join('');
-  $('chat-topics').querySelectorAll('button').forEach((button) => {
-    button.addEventListener('click', () => {
-      $('chat-input').value = button.dataset.topic;
-      sendChat();
-    });
-  });
-  $('chat-send').addEventListener('click', sendChat);
-  $('chat-ai').addEventListener('click', askAI);
-  const keyInput = $('chat-key');
-  keyInput.value = sessionStorage.getItem('openai_key') || '';
-  keyInput.addEventListener('change', () => {
-    sessionStorage.setItem('openai_key', keyInput.value.trim());
-  });
-  $('chat-input').addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') sendChat();
-  });
 }
 
 $('advanced-mode').addEventListener('change', (event) => {
