@@ -123,6 +123,18 @@ emulation**. The browser form requires a modern browser with JavaScript
 and WebAssembly (current Safari, Chrome, Edge or Firefox); very old browsers are
 not supported.
 
+## Automatic checks
+
+Before anything is called ready, GitHub runs:
+
+- **Spec audit** — asserts documented hardware facts (NEMA 14 pancake = 200 steps, printer Z-motor counts, bed/Z geometry, probe list, CAN capability)
+- **Python tests** — 71+ tests covering generation, compatibility pairs, probes, homing and web-form assets
+- **Browser tests** — the form served exactly like GitHub Pages, in desktop Chromium, iPhone/WebKit and Android/Pixel emulation
+- **Cross-platform tests** — Ubuntu, Ubuntu ARM, macOS and Windows
+- **Live smoke test** — checks every deployed file on the real Pages URL returns HTTP 200 after each deployment
+
+These exist so a wrong spec or a missing published file fails automatically instead of reaching a user.
+
 ## Why a generator
 
 The official [Voron Design](https://github.com/VoronDesign) templates encode

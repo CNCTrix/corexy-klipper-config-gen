@@ -53,11 +53,17 @@ class GitHubTests(unittest.TestCase):
         self.assertIn("npm run test:browser", browser)
         config = (self.root / "playwright.config.js").read_text(encoding="utf-8")
         for token in ("iphone-webkit", "android-chromium", "iPhone 13", "Pixel 5",
-                      "/docs/index.html"):
+                      "/index.html"):
             self.assertIn(token, config)
         spec = (self.root / "tests/browser/form.spec.js").read_text(encoding="utf-8")
         for token in ("chat-log", "downloads a", "help"):
             self.assertIn(token, spec)
+
+    def test_live_smoke_workflow_exists(self):
+        workflow = (self.root / ".github/workflows/live-smoke.yml").read_text(encoding="utf-8")
+        for token in ("pages build and deployment", "corexycfg/__init__.py",
+                      "data/printers.json", "nema14_pancake_20"):
+            self.assertIn(token, workflow)
 
     def test_devcontainer_exists(self):
         config = json.loads(
