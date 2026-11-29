@@ -30,10 +30,9 @@ class WebFormTests(unittest.TestCase):
             "./generate.py", "./corexycfg/model.py", "./data/printers.json",
             "printer.cfg", "FIRMWARE.md", "VERIFY.md", "manifest.json",
             "Machine and size", "Probe and homing",
-            "chat-knowledge.json", "helpLink", "target=\"_blank\"",
-            "chatAnswer", "initChat", "assistant", "askAI", "chat-key", "sessionStorage",
-            "rawData", "dataFiles", "toolhead_designs", "toolhead_components",
-            "advanced-mode", "activeSteps",
+            "chat-knowledge.json", "helpButton", "bindHelpButtons", "data-field",
+            "help-box", "custom_bed_size", "rawData", "dataFiles",
+            "toolhead_designs", "toolhead_components", "advanced-mode", "activeSteps",
         ):
             self.assertIn(token, app)
 
@@ -41,7 +40,7 @@ class WebFormTests(unittest.TestCase):
         entries = json.loads((self.site / "chat-knowledge.json").read_text(encoding="utf-8"))
         ids = {entry["id"] for entry in entries}
         expected = {
-            "printer_family", "revision", "bed_size", "build_area", "mainboard",
+            "printer_family", "bed_size", "build_area", "mainboard",
             "board_variant", "firmware", "toolhead_board", "connection",
             "toolhead_variant", "toolhead_design", "extruder", "hotend", "motor",
             "fans", "rgb", "probe", "probe_pins", "xy_homing", "z_homing",
@@ -58,7 +57,7 @@ class WebFormTests(unittest.TestCase):
         self.assertIn("docs/index.html", readme)
         self.assertIn("Pyodide", readme)
         self.assertIn("**Hosting:**", readme)
-        self.assertIn("chat helper", readme)
+        self.assertIn("same page", readme)
         self.assertIn("FIELD_GUIDE.md", readme)
 
 

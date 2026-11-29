@@ -56,7 +56,7 @@ class GitHubTests(unittest.TestCase):
                       "/index.html"):
             self.assertIn(token, config)
         spec = (self.root / "tests/browser/form.spec.js").read_text(encoding="utf-8")
-        for token in ("chat-log", "downloads a", "help"):
+        for token in ("help-box", "downloads a", "help"):
             self.assertIn(token, spec)
 
     def test_live_smoke_workflow_exists(self):
