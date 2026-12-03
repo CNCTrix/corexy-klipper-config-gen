@@ -288,7 +288,7 @@ Requires Python 3.10+. No third-party packages.
 | Mechanical toolhead | `--toolhead-design`, `--extruder`, `--hotend`, `--motor`, `--fans`, `--rgb` |
 | Probe/sensing | `--probe`, `--probe-pin`, `--probe-control-pin`, `--probe-x-offset`, `--probe-y-offset` |
 | Homing | `--xy-homing endstop\|sensorless`, `--z-homing endstop\|probe`, `--xy-diag-x`, `--xy-diag-y`, `--z-endstop-x`, `--z-endstop-y` |
-| Output/testing | `--list`, `--out`, `--no-starters`, `--matrix`, `--fail-on-errors`, `--version` |
+| Output/testing | `--list`, `--out`, `--no-starters`, `--bed-soak`, `--matrix`, `--fail-on-errors`, `--version` |
 
 ## Mainboards and firmware
 
@@ -336,8 +336,9 @@ and are scaled when you choose a custom bed or smaller X/Y build area. The
 so the probe stays over the bed, with the probe count set from the mesh size; it
 is omitted when no Z probe is fitted. `PRINT_START` heats and soaks the bed first, then homes, levels and runs
 `BED_MESH_CALIBRATE` while the bed is still at temperature. The soak length is
-the `variable_soak` value in `[gcode_macro PRINT_START]` (120 s by default);
-change it there, or pass `SOAK=` from the slicer for a single print.
+the `variable_soak` value in `[gcode_macro PRINT_START]` (120 s by default). Set
+it when generating with `--bed-soak SECONDS` (or the form's heat-soak field),
+change it later in `printer.cfg`, or pass `SOAK=` from the slicer for one print.
 
 Probe options:
 

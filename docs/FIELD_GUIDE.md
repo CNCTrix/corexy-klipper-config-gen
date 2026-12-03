@@ -97,7 +97,7 @@ By default Z homes with the selected probe through `probe:z_virtual_endstop`. Ch
 
 ### Starter sections
 
-The generated `PRINT_START`/`PRINT_END` macros, bed mesh and input-shaper placeholders are starting points. The bed-mesh bounds are calculated from the bed size, build limits and probe offsets, the probe count scales with the mesh, and `PRINT_START` heats the bed, soaks it, homes, levels and runs `BED_MESH_CALIBRATE` while the bed is still hot; with no Z probe, the mesh section is omitted. Set the soak with `variable_soak` in `[gcode_macro PRINT_START]` (120 s by default) or override it per print with `SOAK=` from the slicer. Tune everything after the basic checks pass.
+The generated `PRINT_START`/`PRINT_END` macros, bed mesh and input-shaper placeholders are starting points. The bed-mesh bounds are calculated from the bed size, build limits and probe offsets, the probe count scales with the mesh, and `PRINT_START` heats the bed, soaks it, homes, levels and runs `BED_MESH_CALIBRATE` while the bed is still hot; with no Z probe, the mesh section is omitted. Set the soak at generation time with `--bed-soak` (or the form's heat-soak field), edit `variable_soak` in `[gcode_macro PRINT_START]` afterwards (120 s by default), or override it per print with `SOAK=` from the slicer. Tune everything after the basic checks pass.
 
 ## Output
 

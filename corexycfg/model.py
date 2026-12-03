@@ -103,6 +103,7 @@ class Selection:
     build_warnings: list[str] | None = None
     compat_warnings: list[str] | None = None
     starters: bool = True
+    bed_soak: int = 120
     probe: dict[str, Any] | None = None
     probe_pin: str | None = None
     probe_control_pin: str | None = None
@@ -250,6 +251,7 @@ class Catalog:
         xy_diag_y: str | None = None,
         z_endstop_x: str | None = None,
         z_endstop_y: str | None = None,
+        bed_soak: str | None = None,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -508,6 +510,18 @@ class Catalog:
                     "use them with --z-homing endstop."
                 )
 
+        resolved_soak = 120
+        if bed_soak is not None and str(bed_soak).strip() != "":
+            try:
+                soak = int(str(bed_soak).strip())
+            except ValueError as exc:
+                raise ConfigError(
+                    "--bed-soak must be a whole number of seconds"
+                ) from exc
+            if soak < 0:
+                raise ConfigError("--bed-soak must be zero or more seconds")
+            resolved_soak = soak
+
         default_probe_pin = None
         if probe["section"] == "bltouch" and toolhead and toolhead_pins.get("bltouch"):
             default_probe_pin = toolhead_pins["bltouch"]["sensor_pin"]
@@ -589,4 +603,5 @@ class Catalog:
             xy_diag_y=xy_diag_y or "REPLACE_WITH_Y_DIAG_PIN",
             z_endstop_x=resolved_z_x,
             z_endstop_y=resolved_z_y,
+            bed_soak=resolved_soak,
         )

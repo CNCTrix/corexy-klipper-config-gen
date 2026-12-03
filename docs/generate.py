@@ -66,6 +66,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--out", default="out", help="output directory (default: out)")
     parser.add_argument("--no-starters", action="store_true", help="omit starter macros and calibration sections")
     parser.add_argument(
+        "--bed-soak",
+        metavar="SECONDS",
+        help="bed heat soak in PRINT_START in seconds (default: 120, 0 disables)",
+    )
+    parser.add_argument(
         "--matrix",
         action="store_true",
         help="generate every valid printer/revision/bed/board/firmware combination",
@@ -202,6 +207,7 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         args.xy_diag_y,
         args.z_endstop_x,
         args.z_endstop_y,
+        args.bed_soak,
     )
 
 
