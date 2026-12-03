@@ -14,8 +14,8 @@ Updated: 2026-12-03
   generator in the browser through Pyodide 0.27.7; hosted on GitHub Pages.
 - **GitHub Actions:** `generate.yml` (manual form), `generate-advanced.yml`
   (free-form CLI), `test.yml` (4 OS × 3 Python), `browser-tests.yml`,
-  `live-smoke.yml`.
-- **Tests:** `unittest` (140 tests, 6 skipped without `KLIPPER_DIR`) and
+  `live-smoke.yml`, `source-links.yml` (weekly provenance check).
+- **Tests:** `unittest` (158 tests, 6 skipped without `KLIPPER_DIR`) and
   Playwright (60 tests on desktop Chromium, iPhone WebKit, Android Chromium).
 
 ## What works
@@ -50,6 +50,11 @@ Updated: 2026-12-03
 - `docs/HARDWARE.md` is generated from the data by `tools/build_compat.py`:
   mainboards, toolhead boards, a full compatibility matrix and the adapters;
   `--check` and `tests/test_compat_page.py` fail when it falls behind.
+- `tools/check_sources.py` checks provenance: every `sources[]` entry in
+  `data/*.json` is fetched (21 URLs) or must exist as a reference file (41
+  files), failing on 404/410, network errors and unlisted bot blocks; hosts
+  that block automated requests need a reason in
+  `tools/source_link_allowlist.json`. `source-links.yml` runs it weekly.
 
 ## Bugs / known gaps
 
@@ -62,7 +67,6 @@ Updated: 2026-12-03
 
 ## Next step
 
-Add a scheduled source-link check: read every `sources[]` URL from `data/*.json`,
-fetch it with a short timeout, and fail on 404/410 while allowing an explicit
-allowlist for sites that block bots. Run it weekly so provenance cannot rot
-silently.
+Add probes, toolhead designs and firmware options to `docs/HARDWARE.md`, built
+from `data/*.json` in `tools/build_compat.py` with the same `--check` drift test,
+so those choices are readable without running `--list`.

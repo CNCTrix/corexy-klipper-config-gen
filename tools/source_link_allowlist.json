@@ -1,0 +1,4 @@
+{
+  "comment": "Hosts that block automated requests. Only bot-blocking answers are excused; a 404/410 still fails. Add an entry with a reason instead of deleting a source.",
+  "allow": []
+}
