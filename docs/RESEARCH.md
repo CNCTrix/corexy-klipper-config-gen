@@ -60,6 +60,7 @@ firmware binary cannot serve this board list.
 | Manta M8P v2.0 | STM32H723 | 8 KiB | — | `flying-gantry-m8p-v2.0.cfg`, `moving-bed-m8p-v2.0.cfg` |
 | Kraken | STM32H723Z6 | 128 KiB | 25 MHz | `flying-gantry-kraken.cfg`, `moving-bed-kraken.cfg` |
 | Fysetc Spider | STM32F446 | 32 KiB | 12 MHz | `klipper-spider.cfg`, `flying-gantry-spider.cfg` |
+| Fysetc Spider King | STM32F407 (replaceable King core) | 32 KiB | 8 MHz | `klipper-spider-king.cfg` |
 
 Consequences:
 
@@ -174,16 +175,22 @@ build.
 
 ## 10. Expanded mainboard and toolhead coverage
 
-Both printer families drive eight stepper outputs (x, y, z0-z3 and e), so only
-8-driver mainboards are modelled. Boards with five or six drivers (FYSETC S6/F6,
-MKS Robin/SGenL, Mellow Fly-Gemini/CDY, BTT SKR 3 and Manta M5P) cannot satisfy a
-four-Z flying gantry and were deliberately left out.
+Both printer families drive eight stepper outputs (x, y, z0-z3 and e), so boards
+with five or six drivers (FYSETC S6/F6, MKS Robin/SGenL, Mellow Fly-Gemini/CDY,
+BTT SKR 3 and Manta M5P) cannot satisfy a four-Z flying gantry and were
+deliberately left out. Nine- and ten-driver boards are included because their
+spare sockets run AWD directly.
 
 | Board | Confidence | Source |
 | --- | --- | --- |
 | BigTreeTech Octopus Max EZ | derived | Klipper `generic-bigtreetech-octopus-max-ez.cfg` (`reference/klipper-octopus-max-ez.cfg`) |
 | Makerbase (MKS) Monster8 V1.0 | verified | MKS Voron 2.4 `printer_v2.cfg` plus Klipper `generic-mks-monster8.cfg` |
 | Mellow Super 8 HV | derived | Klipper `generic-mellow-super-infinty-hv.cfg`; 8 MHz crystal from Mellow's FLY-Super8 guide |
+| FYSETC Spider King | verified | FYSETC `firmware/Klipper/printer.cfg` (`reference/klipper-spider-king.cfg`) plus the vendor wiki pinout |
+
+Mellow markets its nine-driver Flyboard FLY407ZG as the FLY-9 Axis; the
+[FLY-9 product page](https://mellow.klipper.cn/en/docs/ProductDoc/MainBoard/fly-f407zg)
+is cited on the `mellow_flyboard_407zg` entry rather than duplicating the board.
 
 Toolhead boards were checked against every toolboard config Klipper ships and the
 vendors' published configs. Added: Mellow FLY SHT36/42 V1, FYSETC H36 Combo V2 and

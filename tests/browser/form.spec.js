@@ -404,6 +404,11 @@ test('the board step labels AWD the same way as the hardware page', async ({ pag
   await expect(page.locator('#step')).toContainText('AWD: toolhead board required');
   await page.selectOption('#board', 'octopus_max_ez');
   await expect(page.locator('#step')).toContainText('AWD: direct');
+  await page.selectOption('#board', 'spider_king');
+  await expect(page.locator('#step')).toContainText('AWD: direct');
+  await expect(page.locator('#board option[value="spider_king"]')).toHaveText('FYSETC Spider King');
+  await expect(page.locator('#board option[value="mellow_flyboard_407zg"]'))
+    .toHaveText('Mellow Fly 9 (Flyboard FLY407ZG)');
   await page.selectOption('#board', 'leviathan_v1_2');
   await expect(page.locator('#step')).toContainText('AWD: not supported');
 });
@@ -435,6 +440,8 @@ test('AWD on a ten-driver board runs without a toolhead board', async ({ page })
   await page.selectOption('#printer', 'flying_gantry:awd:4');
   await page.locator('#next').click();
   await page.selectOption('#board', 'octopus_max_ez');
+  await expect(page.locator('#step')).toContainText('AWD: direct');
+  await page.selectOption('#board', 'spider_king');
   await expect(page.locator('#step')).toContainText('AWD: direct');
   await toReview(page);
   await expect(page.locator('#generate')).toBeEnabled();

@@ -28,6 +28,11 @@ NEW_BOARDS = {
         {"x": "PE2", "z0": "PE4", "z1": "PE15", "z2": "PE1", "z3": "PE0", "e": "PE14"},
         "tmc2208",
     ),
+    "spider_king": (
+        "f407_32kib_8mhz",
+        {"x": "PG7", "z0": "PE5", "z1": "PE3", "z2": "PF15", "z3": "PE1", "e": "PF4"},
+        "tmc2209",
+    ),
 }
 
 

@@ -152,6 +152,15 @@ class CompatPageTests(unittest.TestCase):
             )
             self.assertTrue(row.endswith(f"| {label} |"), row)
 
+    def test_new_nine_and_ten_driver_boards_are_direct_awd(self):
+        text = build_compat.build()
+        for board_id in ("mellow_flyboard_407zg", "spider_king"):
+            board = next(board for board in self.boards if board["id"] == board_id)
+            self.assertEqual(build_compat.awd_label(board), "direct", board_id)
+            self.assertIn(f"`{board_id}`", text, board_id)
+        spider_king = next(board for board in self.boards if board["id"] == "spider_king")
+        self.assertIs(build_compat.can_state(spider_king), True)
+
     def test_can_marking_follows_native_can_support(self):
         native = next(board for board in self.boards if build_compat.can_state(board) is True)
         without = next(board for board in self.boards if build_compat.can_state(board) is False)
