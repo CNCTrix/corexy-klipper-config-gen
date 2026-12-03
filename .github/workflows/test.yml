@@ -38,17 +38,25 @@ jobs:
           sudo apt-get install -y libffi-dev
           python -m pip install --upgrade pip wheel setuptools
           python -m pip install -r "$RUNNER_TEMP/klipper/scripts/klippy-requirements.txt"
-      - name: Build a Klipper MCU dictionary
+      - name: Build Klipper MCU dictionaries
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
         run: |
           sudo apt-get update
           sudo apt-get install -y gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi
           cd "$RUNNER_TEMP/klipper"
-          # The AWD board is an STM32F407, so build its dictionary rather than an
-          # AVR one (whose UART pins would collide with STM32 pin names).
+          # Mainboards are STM32, so build an STM32 dictionary rather than an AVR
+          # one (whose UART pins would collide with STM32 pin names). The extra
+          # X/Y motors on eight-driver boards need a toolhead, so build an
+          # RP2040 dictionary for the USB toolhead board too.
           cp test/configs/stm32f407.config .config
           make olddefconfig
           make
+          cp out/klipper.dict "$RUNNER_TEMP/klipper-main.dict"
+          make clean
+          cp test/configs/rp2040.config .config
+          make olddefconfig
+          make
+          cp out/klipper.dict "$RUNNER_TEMP/klipper-toolhead.dict"
       - name: Klipper config-parse smoke test
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
         env:
@@ -58,5 +66,6 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
         env:
           KLIPPER_DIR: ${{ runner.temp }}/klipper
-          KLIPPER_DICT: ${{ runner.temp }}/klipper/out/klipper.dict
+          KLIPPER_DICT: ${{ runner.temp }}/klipper-main.dict
+          KLIPPER_TOOLHEAD_DICT: ${{ runner.temp }}/klipper-toolhead.dict
         run: python tests/test_klipper_load.py -v

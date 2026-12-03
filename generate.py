@@ -17,7 +17,7 @@ from datetime import date
 from pathlib import Path
 
 from corexycfg import __version__
-from corexycfg.model import Catalog, ConfigError
+from corexycfg.model import Catalog, ConfigError, awd_needs_toolhead
 
 # Bump only when the manifest layout changes in a way that can break a reader.
 MANIFEST_SCHEMA_VERSION = 1
@@ -365,6 +365,15 @@ def matrix_selections(catalog: Catalog):
                     ]
                     for firmware in board["firmware_options"]:
                         for drive in drives:
+                            toolhead = {}
+                            if drive == "awd" and awd_needs_toolhead(board):
+                                # The second X and Y motors take the E sockets, so the
+                                # extruder has to move to a toolhead board. A USB
+                                # board needs no CAN adapter, so it suits every board.
+                                toolhead = {
+                                    "toolhead_id": "btt_ebb_sb2209_usb",
+                                    "connection": "usb",
+                                }
                             yield catalog.resolve(
                                 printer_id,
                                 revision["id"],
@@ -373,6 +382,7 @@ def matrix_selections(catalog: Catalog):
                                 board["variants"][0]["id"],
                                 firmware["id"],
                                 xy_drive=drive,
+                                **toolhead,
                             )
 
 
