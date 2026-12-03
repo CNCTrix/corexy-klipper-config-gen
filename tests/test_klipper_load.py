@@ -10,7 +10,10 @@ a syntax-only parse cannot catch.
 Every bundle from ``--matrix`` is loaded, not just the AWD ones, so a board,
 toolhead, firmware or homing choice that renders a config the loader rejects
 fails here too. Loads run in parallel (``KLIPPER_LOAD_JOBS``, default up to 8)
-because each one is its own ``klippy`` process.
+because each one is its own ``klippy`` process. A load that hangs is a failure
+that reports the end of Klipper's log, and three of them stop the run so a
+systematic hang cannot burn an hour (``KLIPPER_LOAD_TIMEOUT``,
+``KLIPPER_LOAD_MAX_TIMEOUTS``).
 
 Set ``KLIPPER_DIR`` to a Klipper checkout, ``KLIPPER_DICT`` to a mainboard MCU
 protocol dictionary and ``KLIPPER_TOOLHEAD_DICT`` to an RP2040 one for the
@@ -29,7 +32,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -64,8 +67,12 @@ PLACEHOLDERS = {
 # coefficients before it will load a `control: pid` section at all.
 PID_VALUES = "pid_Kp: 22.2\npid_Ki: 1.08\npid_Kd: 114\n"
 
+# A load takes about a second; this only catches a klippy that never exits.
+TIMEOUT = float(os.environ.get("KLIPPER_LOAD_TIMEOUT", "60"))
 # How many bundles each failure report shows in full before it just counts.
-SHOWN_FAILURES = 20
+SHOWN_FAILURES = 3
+# Consecutive hung loads that end the run instead of waiting for 900 of them.
+MAX_TIMEOUTS = int(os.environ.get("KLIPPER_LOAD_MAX_TIMEOUTS", "3"))
 
 
 @unittest.skipUnless(
@@ -121,35 +128,40 @@ class KlipperLoadTests(unittest.TestCase):
             re.findall(r"^\[mcu ([^\]]+)\]", text, flags=re.MULTILINE)
         ):
             dictionaries.extend(["-d", f"{mcu_name}={self.toolhead_dictionary}"])
-        result = subprocess.run(
-            [
-                sys.executable,
-                str(self.klipper / "klippy" / "klippy.py"),
-                str(config_path),
-                "-i", str(gcode_path),
-                "-o", str(output_path),
-                *dictionaries,
-                "-l", str(log_path),
-            ],
-            cwd=str(self.klipper),
-            capture_output=True,
-            text=True,
-            timeout=300,
-        )
+        try:
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(self.klipper / "klippy" / "klippy.py"),
+                    str(config_path),
+                    "-i", str(gcode_path),
+                    "-o", str(output_path),
+                    *dictionaries,
+                    "-l", str(log_path),
+                ],
+                cwd=str(self.klipper),
+                capture_output=True,
+                text=True,
+                timeout=TIMEOUT,
+            )
+        except subprocess.TimeoutExpired:
+            detail = log_path.read_text(encoding="utf-8", errors="replace") \
+                if log_path.is_file() else ""
+            return 124, f"did not exit within {TIMEOUT:.0f}s\n{detail}"
         detail = ""
         if log_path.is_file():
             detail = log_path.read_text(encoding="utf-8", errors="replace")
         detail += result.stdout + result.stderr
         return result.returncode, detail
 
-    def load_one(self, index: int, selection) -> tuple[str, str] | None:
-        """Return ``(slug, error)`` when Klipper rejects this bundle."""
+    def load_one(self, index: int, selection) -> tuple[str, str, bool] | None:
+        """Return ``(slug, error, timed_out)`` when Klipper rejects a bundle."""
         code, detail = self.load(
             f"{index:04d}-{selection.slug}", self.rendered(selection)
         )
         if code == 0:
             return None
-        return selection.slug, self.error_lines(detail)[-1200:]
+        return selection.slug, self.error_lines(detail)[-900:], code == 124
 
     def awd_configs(self):
         return [
@@ -164,19 +176,37 @@ class KlipperLoadTests(unittest.TestCase):
         workers = int(os.environ.get("KLIPPER_LOAD_JOBS") or 0) or min(
             8, os.cpu_count() or 1
         )
+        failures = []
+        timeouts = 0
+        loaded = 0
         with ThreadPoolExecutor(max_workers=max(1, min(workers, len(selections)))) as pool:
-            results = list(
-                pool.map(lambda item: self.load_one(*item), enumerate(selections))
-            )
-        failures = [result for result in results if result]
+            futures = [
+                pool.submit(self.load_one, index, selection)
+                for index, selection in enumerate(selections)
+            ]
+            for future in as_completed(futures):
+                result = future.result()
+                loaded += 1
+                if not result:
+                    continue
+                failures.append(result)
+                timeouts += 1 if result[2] else 0
+                if timeouts >= MAX_TIMEOUTS:
+                    for pending in futures:
+                        pending.cancel()
+                    break
         if not failures:
             return
+        failures.sort()
         report = "\n\n".join(
-            f"--- {slug}\n{detail}" for slug, detail in failures[:SHOWN_FAILURES]
+            f"--- {slug}{' [no exit]' if timed_out else ''}\n{detail}"
+            for slug, detail, timed_out in failures[:SHOWN_FAILURES]
         )
         hidden = len(failures) - SHOWN_FAILURES
+        not_loaded = len(selections) - loaded
         self.fail(
-            f"Klipper rejected {len(failures)} of {len(selections)} bundles:\n\n"
+            f"Klipper rejected {len(failures)} of {len(selections)} bundles "
+            f"({timeouts} did not exit, {not_loaded} not attempted):\n\n"
             f"{report}"
             + (f"\n\n({hidden} more not shown)" if hidden > 0 else "")
         )
