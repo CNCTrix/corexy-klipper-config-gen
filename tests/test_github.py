@@ -42,6 +42,21 @@ class GitHubTests(unittest.TestCase):
         for adapter in data["adapters"]:
             self.assertIn(f"- '{adapter['id']}'", workflow)
 
+    def test_workflow_covers_build_area_hotend_fan_and_rgb(self):
+        workflow = (self.root / ".github/workflows/generate.yml").read_text(encoding="utf-8")
+        components = json.loads(
+            (self.root / "data/toolhead_components.json").read_text(encoding="utf-8")
+        )
+        self.assertIn("build_area:", workflow)
+        self.assertIn("BUILD_AREA: ${{ inputs.build_area }}", workflow)
+        self.assertNotIn("build_x:", workflow)
+        self.assertIn('args+=(--hotend-fan "$HOTEND_FAN")', workflow)
+        self.assertIn('args+=(--rgb "$RGB")', workflow)
+        for fan in components["hotend_fans"]:
+            self.assertIn(f"- '{fan['id']}'", workflow)
+        for rgb in components["rgb"]:
+            self.assertIn(f"- '{rgb['id']}'", workflow)
+
     def test_generate_workflow_input_limit(self):
         import re
         workflow = (self.root / ".github/workflows/generate.yml").read_text(encoding="utf-8")

@@ -39,11 +39,12 @@ It asks a few simple questions and gives you four files to copy onto your printe
   all documentation and generated examples.
 - Run the generator through **Actions → Generate Configuration Bundle → Run
   workflow**. The form exposes the same choices as the CLI: printer,
-  custom bed/build area, mainboard, toolhead electronics (including the
-  USB-to-CAN adapter), mechanical design, components, probe and XY/Z homing. This is the interactive path on a phone.
-  GitHub limits workflows to 25 inputs, so RGB/LED choice and advanced
-  probe-pin/offset overrides live in the guided web form and CLI rather than the
-  Actions form.
+  custom bed and one build-area field (`XxYxZ`), mainboard, toolhead
+  electronics (including the USB-to-CAN adapter), mechanical design,
+  components (including the hotend fan and RGB), probe and XY/Z homing. This
+  is the interactive path on a phone. GitHub limits workflows to 25 inputs,
+  so advanced probe-pin/offset overrides live in the guided web form and CLI
+  rather than the Actions form.
 - Download the finished bundle as a zip artifact to your phone's Files app.
 - On the guided web form, tap the **?** beside any field for a short, plain-language
   explanation on the same page. A link leads to the full field guide if needed.

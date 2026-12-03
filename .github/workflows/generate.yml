@@ -27,16 +27,8 @@ on:
         description: 'Bed size in mm (250/300/350 preset or any custom value)'
         type: string
         default: '300'
-      build_x:
-        description: 'Build area X in mm (blank = bed size)'
-        type: string
-        default: ''
-      build_y:
-        description: 'Build area Y in mm (blank = bed size)'
-        type: string
-        default: ''
-      build_z:
-        description: 'Build area Z in mm (blank = family default)'
+      build_area:
+        description: 'Build area XxYxZ in mm, e.g. 320x310x280 (blank = defaults, parts can be omitted)'
         type: string
         default: ''
       board:
@@ -204,6 +196,27 @@ on:
           - 'single_4010'
           - 'dual_3628'
           - 'cpap'
+      hotend_fan:
+        description: 'Hotend cooling fan (default = chosen by the toolhead design)'
+        type: choice
+        default: 'default'
+        options:
+          - 'default'
+          - 'hotend_2510'
+          - 'hotend_3007'
+          - 'hotend_3010'
+          - 'hotend_4010'
+          - 'hotend_4020'
+      rgb:
+        description: 'RGB / neopixel setup'
+        type: choice
+        default: 'default'
+        options:
+          - 'default'
+          - 'sb_3'
+          - 'sb_2'
+          - 'logo_1'
+          - 'none'
       can_adapter:
         description: 'USB-to-CAN adapter (needed when the mainboard has no native CAN)'
         type: choice
@@ -293,9 +306,7 @@ jobs:
           PRINTER: ${{ inputs.printer }}
           REVISION: ${{ inputs.revision }}
           BED: ${{ inputs.bed }}
-          BUILD_X: ${{ inputs.build_x }}
-          BUILD_Y: ${{ inputs.build_y }}
-          BUILD_Z: ${{ inputs.build_z }}
+          BUILD_AREA: ${{ inputs.build_area }}
           BOARD: ${{ inputs.board }}
           VARIANT: ${{ inputs.variant }}
           FIRMWARE: ${{ inputs.firmware }}
@@ -308,6 +319,8 @@ jobs:
           HOTEND: ${{ inputs.hotend }}
           MOTOR: ${{ inputs.motor }}
           FANS: ${{ inputs.fans }}
+          HOTEND_FAN: ${{ inputs.hotend_fan }}
+          RGB: ${{ inputs.rgb }}
           PROBE: ${{ inputs.probe }}
           XY_HOMING: ${{ inputs.xy_homing }}
           Z_HOMING: ${{ inputs.z_homing }}
@@ -318,9 +331,14 @@ jobs:
         run: |
           set -euo pipefail
           args=(--printer "$PRINTER" --revision "$REVISION" --bed "$BED" --board "$BOARD" --out "out/$OUTPUT")
-          [[ -n "$BUILD_X" ]] && args+=(--build-x "$BUILD_X")
-          [[ -n "$BUILD_Y" ]] && args+=(--build-y "$BUILD_Y")
-          [[ -n "$BUILD_Z" ]] && args+=(--build-z "$BUILD_Z")
+          if [[ -n "$BUILD_AREA" ]]; then
+            area="${BUILD_AREA//[Xx*]/x}"
+            area="${area// /}"
+            IFS='x' read -r AREA_X AREA_Y AREA_Z <<< "$area"
+            [[ -n "$AREA_X" ]] && args+=(--build-x "$AREA_X")
+            [[ -n "$AREA_Y" ]] && args+=(--build-y "$AREA_Y")
+            [[ -n "$AREA_Z" ]] && args+=(--build-z "$AREA_Z")
+          fi
           [[ -n "$VARIANT" ]] && args+=(--variant "$VARIANT")
           [[ -n "$FIRMWARE" ]] && args+=(--firmware "$FIRMWARE")
           if [[ "$TOOLHEAD" != "none" ]]; then
@@ -334,6 +352,8 @@ jobs:
           [[ "$HOTEND" != "default" ]] && args+=(--hotend "$HOTEND")
           [[ "$MOTOR" != "default" ]] && args+=(--motor "$MOTOR")
           [[ "$FANS" != "default" ]] && args+=(--fans "$FANS")
+          [[ "$HOTEND_FAN" != "default" ]] && args+=(--hotend-fan "$HOTEND_FAN")
+          [[ "$RGB" != "default" ]] && args+=(--rgb "$RGB")
           args+=(--probe "$PROBE")
           args+=(--xy-homing "$XY_HOMING" --z-homing "$Z_HOMING")
           [[ -n "$DIAG_X" ]] && args+=(--xy-diag-x "$DIAG_X")
