@@ -48,6 +48,50 @@ class HomingTests(unittest.TestCase):
         self.assertNotIn("\n[safe_z_home]\n", config)
         self.assertEqual(report.errors, [])
 
+    def test_physical_z_endstop_homes_xy_before_z(self):
+        _, config, report = self.render(probe="sensorless", xy_homing="sensorless")
+        seq = config.split("[gcode_macro HOME_SEQ]")[1].split("\n[")[0]
+        self.assertLess(seq.index("G28 Y0"), seq.index("G28 Z0"))
+        self.assertLess(seq.index("G28 X0"), seq.index("G28 Z0"))
+        self.assertNotIn("\n[safe_z_home]\n", config)
+        self.assertEqual(report.errors, [])
+
+    def test_probe_homing_also_homes_z_last(self):
+        _, config, report = self.render(xy_homing="sensorless")
+        seq = config.split("[gcode_macro HOME_SEQ]")[1].split("\n[")[0]
+        self.assertLess(seq.index("G28 Y0"), seq.index("G28 Z0"))
+        self.assertLess(seq.index("G28 X0"), seq.index("G28 Z0"))
+        self.assertEqual(report.errors, [])
+
+    def test_probe_homing_reaches_bed_center_before_z(self):
+        _, config, report = self.render(xy_homing="sensorless")
+        seq = config.split("[gcode_macro HOME_SEQ]")[1].split("\n[")[0]
+        self.assertLess(seq.index("G0 X150 Y150 F6000"), seq.index("G28 Z0"))
+        self.assertEqual(report.errors, [])
+
+    def test_qgl_runs_between_homing_and_final_z(self):
+        _, config, report = self.render(xy_homing="sensorless")
+        g32 = config.split("[gcode_macro G32]")[1].split("\n[gcode_macro")[0]
+        self.assertLess(g32.index("HOME_SEQ"), g32.index("QUAD_GANTRY_LEVEL"))
+        self.assertLess(g32.index("QUAD_GANTRY_LEVEL"), g32.index("G28 Z0"))
+        self.assertLess(g32.index("G28 Z0"), g32.index("G0 X"))
+        self.assertEqual(report.errors, [])
+
+    def test_z_tilt_runs_between_homing_and_final_z(self):
+        _, config, report = self.render(printer="moving_bed")
+        g32 = config.split("[gcode_macro G32]")[1].split("\n[gcode_macro")[0]
+        self.assertLess(g32.index("G28"), g32.index("Z_TILT_ADJUST"))
+        self.assertLess(g32.index("Z_TILT_ADJUST"), g32.index("G28 Z0"))
+        self.assertEqual(report.errors, [])
+
+    def test_physical_switch_rehomes_xy_for_the_final_z_home(self):
+        _, config, report = self.render(printer="moving_bed", probe="none")
+        g32 = config.split("[gcode_macro G32]")[1].split("\n[gcode_macro")[0]
+        self.assertNotIn("G28 Z0", g32)
+        self.assertLess(g32.index("G28\n"), g32.index("Z_TILT_ADJUST"))
+        self.assertIn("\n    G28\n", g32)
+        self.assertEqual(report.errors, [])
+
     def test_physical_z_endstop_omits_safe_z_home(self):
         selection, config, report = self.render(probe="none")
         self.assertEqual(selection.z_homing, "endstop")
