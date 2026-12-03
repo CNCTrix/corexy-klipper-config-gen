@@ -1,0 +1,55 @@
+# AGENTS.md
+
+Rules for any agent working in this repository. Follow them automatically; the
+user should never have to repeat them.
+
+## 1. Work only in the GitHub repository
+
+- This project lives only in its GitHub repository
+  (`CNCTrix/corexy-klipper-config-gen`). Use the checkout the session provides.
+- Never reference, look for, create or edit local paths such as
+  `G:\Projects\...` or any other machine-specific folder. If a path from an old
+  conversation points there, translate it to the repository-relative path.
+- Never assume a local Python, browser or Playwright install exists on a user
+  machine; use what the session provides and report what could not run.
+
+## 2. Read PROGRESS.md before doing anything
+
+- At the start of every session, and before answering a question or editing
+  code, read [`PROGRESS.md`](PROGRESS.md).
+- Treat its "Next step" and "Bugs" sections as the current plan unless the user
+  says otherwise.
+
+## 3. Update PROGRESS.md and publish at the end of every turn
+
+- Before ending a turn, update `PROGRESS.md` in place so it matches reality:
+  what works, known bugs, and the exact next step. Keep it under 60 lines; edit
+  the existing lines instead of appending a log.
+- Then commit and push every change from the turn to GitHub (`main`), including
+  the `PROGRESS.md` update. Do not wait for the user to ask.
+- Commit style: imperative sentence-case subject, a short body explaining why,
+  no PR numbers. End with:
+
+  ```
+  🤖 Generated with Codebuff
+  Co-Authored-By: Codebuff <noreply@codebuff.com>
+  ```
+
+- Never commit secrets, `.env` files, build output, temporary helper scripts
+  (`.tmp_*`), or anything under `out/`.
+
+## Project conventions
+
+- Python: standard library only, 3.10+ compatible. Generator entry point is
+  `generate.py`; code lives in `corexycfg/`; all hardware data is JSON in
+  `data/`.
+- After editing `generate.py`, `corexycfg/*.py` or `data/*.json`, run
+  `python tools/sync_docs.py` so `docs/` keeps its copies in step.
+- Tests: `python -m unittest discover -s tests` and
+  `npx playwright test --reporter=line`. The Klipper parser tests need
+  `KLIPPER_DIR` set to a Klipper checkout and skip without it.
+- Run `python generate.py --matrix --out out/matrix --fail-on-errors` when a
+  change can affect rendering.
+- The guided form (`docs/`) runs the same generator through Pyodide; keep
+  `docs/app.js` and the data files working with the Python side, and keep the
+  browser tests passing.
