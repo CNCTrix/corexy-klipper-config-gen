@@ -54,6 +54,7 @@ jobs:
         env:
           KLIPPER_DIR: ${{ runner.temp }}/klipper
           KLIPPER_DICTS: ${{ runner.temp }}/dicts
+          KLIPPER_REQUIRE_LOAD: '1'
         run: python tests/test_klipper_load.py -v
 
       - name: Install Klipper prerequisites

@@ -7,20 +7,23 @@ board requirements fail here instead of on a printer. The ``axis:`` option that
 ``generic_cartesian`` needs on each carriage is exactly the kind of requirement
 a syntax-only parse cannot catch.
 
-Every bundle from ``--matrix`` is loaded, not just the AWD ones. Each one is
-loaded with a dictionary built for its board's own MCU, because Klipper takes
-pin and bus names from the firmware: a Leviathan config on ``spi4`` cannot load
-against an STM32F407 dictionary. Loads run in parallel (``KLIPPER_LOAD_JOBS``,
-default up to 8) because each is its own ``klippy`` process; a load that hangs
-reports the end of Klipper's log, and three of them end the run
-(``KLIPPER_LOAD_TIMEOUT``, ``KLIPPER_LOAD_MAX_TIMEOUTS``).
+Klipper takes pin and bus names from the firmware, so every config is loaded
+with a dictionary built for the chip it actually targets: one per mainboard MCU
+for all 900 ``--matrix`` bundles, and one per toolhead chip (RP2040, STM32F072,
+STM32G0B1, STM32G431) for every toolhead board and connection. Loads run in
+parallel (``KLIPPER_LOAD_JOBS``, default up to 8) because each is its own
+``klippy`` process; a load that hangs reports the end of Klipper's log, and
+three of them end the run (``KLIPPER_LOAD_TIMEOUT``,
+``KLIPPER_LOAD_MAX_TIMEOUTS``).
 
-Set ``KLIPPER_DIR`` to a Klipper checkout plus either ``KLIPPER_DICTS`` to a
-directory of per-MCU dictionaries built by ``tools/klipper_dicts.py`` (what CI
-and ``tools/host_check.sh`` do) or ``KLIPPER_DICT`` and ``KLIPPER_TOOLHEAD_DICT``
-to single mainboard and RP2040 dictionaries, which is accurate enough for
-boards sharing a chip but cannot resolve buses another chip has. Without them
-the tests are skipped so the normal suite stays dependency free.
+Set ``KLIPPER_DIR`` to a Klipper checkout plus ``KLIPPER_DICTS`` to a directory
+of dictionaries built by ``tools/klipper_dicts.py`` (what CI and
+``tools/host_check.sh`` do). ``KLIPPER_DICT`` and ``KLIPPER_TOOLHEAD_DICT`` to
+single mainboard and RP2040 dictionaries still work for machines without the
+directory, but they cannot resolve buses another chip has and they load every
+toolhead against RP2040. Without either, the tests skip so the ordinary suite
+stays dependency free — except when ``KLIPPER_REQUIRE_LOAD=1``, which CI and the
+host check set so a skipped load test fails instead of looking green.
 """
 
 from __future__ import annotations
@@ -51,6 +54,18 @@ KLIPPER_DIR = os.environ.get("KLIPPER_DIR")
 KLIPPER_DICTS = os.environ.get("KLIPPER_DICTS")
 KLIPPER_DICT = os.environ.get("KLIPPER_DICT")
 KLIPPER_TOOLHEAD_DICT = os.environ.get("KLIPPER_TOOLHEAD_DICT")
+# Set by CI and tools/host_check.sh: a skipped load test is a failure there.
+REQUIRE_LOAD = os.environ.get("KLIPPER_REQUIRE_LOAD") == "1"
+
+# A board that takes every connection type, for the toolhead loads.
+BASE = {
+    "printer_id": "flying_gantry",
+    "revision_id": "r2_d",
+    "bed": "300",
+    "board_id": "octopus_v1_1",
+    "variant_id": None,
+    "firmware_id": None,
+}
 
 # A no-op command: klippy exits when the batch input ends, and this keeps the
 # run from depending on an empty file's end-of-file handling.
@@ -80,39 +95,57 @@ SHOWN_FAILURES = 3
 MAX_TIMEOUTS = int(os.environ.get("KLIPPER_LOAD_MAX_TIMEOUTS", "3"))
 
 
-@unittest.skipUnless(
-    KLIPPER_DIR
-    and (KLIPPER_DICTS or (KLIPPER_DICT and KLIPPER_TOOLHEAD_DICT)),
-    "set KLIPPER_DIR plus KLIPPER_DICTS (or KLIPPER_DICT and KLIPPER_TOOLHEAD_DICT)"
-    " to load configs with Klipper",
-)
 class KlipperLoadTests(unittest.TestCase):
     @classmethod
+    def skip_or_fail(cls, reason: str) -> None:
+        """Skip locally, but never in CI or the host check."""
+        if REQUIRE_LOAD:
+            raise RuntimeError(
+                f"{reason} (KLIPPER_REQUIRE_LOAD=1, so a skipped load test is a"
+                f" failure)"
+            )
+        raise unittest.SkipTest(reason)
+
+    @classmethod
+    def dictionary_file(cls, directory: Path, config: str) -> Path:
+        path = directory / f"{config}{klipper_dicts.DICT_SUFFIX}"
+        if not path.is_file():
+            raise RuntimeError(
+                f"{path} is missing; build the dictionaries with"
+                f" tools/klipper_dicts.py"
+            )
+        return path
+
+    @classmethod
     def setUpClass(cls) -> None:
+        if not (
+            KLIPPER_DIR and (KLIPPER_DICTS or (KLIPPER_DICT and KLIPPER_TOOLHEAD_DICT))
+        ):
+            cls.skip_or_fail(
+                "set KLIPPER_DIR plus KLIPPER_DICTS (or KLIPPER_DICT and"
+                " KLIPPER_TOOLHEAD_DICT) to load configs with Klipper"
+            )
         cls.klipper = Path(KLIPPER_DIR).resolve()
         if not (cls.klipper / "klippy" / "klippy.py").is_file():
-            raise unittest.SkipTest(f"{cls.klipper} is not a Klipper checkout")
+            cls.skip_or_fail(f"{cls.klipper} is not a Klipper checkout")
         cls.dictionaries: dict[str, Path] = {}
+        cls.toolhead_dictionaries: dict[str, Path] = {}
         if KLIPPER_DICTS:
             directory = Path(KLIPPER_DICTS).resolve()
             for mcu, config in klipper_dicts.MCU_CONFIGS.items():
-                path = directory / f"{config}{klipper_dicts.DICT_SUFFIX}"
-                if not path.is_file():
-                    raise RuntimeError(
-                        f"{path} is missing; build the dictionaries with"
-                        f" tools/klipper_dicts.py"
-                    )
-                cls.dictionaries[mcu] = path
+                cls.dictionaries[mcu] = cls.dictionary_file(directory, config)
+            for config in set(klipper_dicts.TOOLHEAD_CHIPS.values()):
+                cls.toolhead_dictionaries[config] = cls.dictionary_file(
+                    directory, config
+                )
             cls.dictionary = cls.dictionaries["STM32F446"]
-            toolhead = directory / f"{klipper_dicts.TOOLHEAD_CONFIG}{klipper_dicts.DICT_SUFFIX}"
+            cls.toolhead_dictionary = cls.toolhead_dictionaries["rp2040"]
         else:
             cls.dictionary = Path(KLIPPER_DICT).resolve()
-            toolhead = Path(KLIPPER_TOOLHEAD_DICT).resolve()
-        if not cls.dictionary.is_file():
-            raise unittest.SkipTest(f"{cls.dictionary} is not an MCU dictionary")
-        if not toolhead.is_file():
-            raise unittest.SkipTest(f"{toolhead} is not an MCU dictionary")
-        cls.toolhead_dictionary = toolhead
+            cls.toolhead_dictionary = Path(KLIPPER_TOOLHEAD_DICT).resolve()
+            for path in (cls.dictionary, cls.toolhead_dictionary):
+                if not path.is_file():
+                    cls.skip_or_fail(f"{path} is not an MCU dictionary")
         # klippy compiles klippy/chelper/c_helper.so on first use, and every
         # process that starts before it exists compiles to the same temporary
         # file, so concurrent first loads collide and crawl. Build it once here.
@@ -137,6 +170,28 @@ class KlipperLoadTests(unittest.TestCase):
             )
         return path
 
+    def toolhead_dictionary_for(self, selection) -> Path | None:
+        """The dictionary built for this bundle's toolhead chip."""
+        toolhead = getattr(selection, "toolhead", None)
+        if not toolhead:
+            return None
+        if not self.toolhead_dictionaries:
+            return self.toolhead_dictionary
+        chip = (toolhead.get("firmware") or {}).get("mcu")
+        config = klipper_dicts.toolhead_config(chip)
+        if config is None:
+            self.fail(
+                f"{toolhead['id']} names no MCU in data/toolheads.json, so no"
+                f" Klipper dictionary can be chosen for it"
+            )
+        path = self.toolhead_dictionaries.get(config)
+        if path is None:
+            self.fail(
+                f"no Klipper dictionary for {config}; add it to"
+                f" tools/klipper_dicts.py"
+            )
+        return path
+
     @staticmethod
     def rendered(selection) -> str:
         text = render_printer_cfg(selection, "2026-01-01")
@@ -153,7 +208,13 @@ class KlipperLoadTests(unittest.TestCase):
         ]
         return "\n".join(lines[-40:]) or detail[-2000:]
 
-    def load(self, name: str, text: str, dictionary: Path) -> tuple[int, str]:
+    def load(
+        self,
+        name: str,
+        text: str,
+        dictionary: Path,
+        toolhead_dictionary: Path | None,
+    ) -> tuple[int, str]:
         """Run one config through klippy in batch mode and return its result."""
         config_path = self.tmp / f"{name}.cfg"
         config_path.write_text(text, encoding="utf-8")
@@ -167,7 +228,9 @@ class KlipperLoadTests(unittest.TestCase):
         for mcu_name in dict.fromkeys(
             re.findall(r"^\[mcu ([^\]]+)\]", text, flags=re.MULTILINE)
         ):
-            dictionaries.extend(["-d", f"{mcu_name}={self.toolhead_dictionary}"])
+            if toolhead_dictionary is None:
+                raise AssertionError(f"{name} has [mcu {mcu_name}] but no dictionary")
+            dictionaries.extend(["-d", f"{mcu_name}={toolhead_dictionary}"])
         try:
             result = subprocess.run(
                 [
@@ -202,6 +265,7 @@ class KlipperLoadTests(unittest.TestCase):
             f"{index:04d}-{selection.slug}",
             self.rendered(selection),
             self.dictionary_for(selection),
+            self.toolhead_dictionary_for(selection),
         )
         if code == 0:
             return None
@@ -255,6 +319,43 @@ class KlipperLoadTests(unittest.TestCase):
             + (f"\n\n({hidden} more not shown)" if hidden > 0 else "")
         )
 
+    def test_every_toolhead_loads_with_its_own_dictionary(self):
+        unnamed = []
+        failures = []
+        for toolhead_id, toolhead in self.catalog.toolheads.items():
+            chip = (toolhead.get("firmware") or {}).get("mcu")
+            if klipper_dicts.toolhead_config(chip) is None:
+                unnamed.append(toolhead_id)
+                continue
+            for connection in toolhead["connections"]:
+                selection = self.catalog.resolve(
+                    **BASE, toolhead_id=toolhead_id, connection=connection
+                )
+                code, detail = self.load(
+                    f"toolhead-{toolhead_id}-{connection}",
+                    self.rendered(selection),
+                    self.dictionary_for(selection),
+                    self.toolhead_dictionary_for(selection),
+                )
+                if code:
+                    failures.append(
+                        (f"{toolhead_id}/{connection}", self.error_lines(detail)[-700:])
+                    )
+        self.assertEqual(
+            sorted(unnamed),
+            sorted(klipper_dicts.UNKNOWN_TOOLHEAD_MCUS),
+            "data/toolheads.json names an MCU for a different set of toolheads;"
+            " record the chip in the data and map it in tools/klipper_dicts.py",
+        )
+        if failures:
+            report = "\n\n".join(
+                f"--- {name}\n{detail}"
+                for name, detail in failures[:SHOWN_FAILURES]
+            )
+            self.fail(
+                f"Klipper rejected {len(failures)} toolhead config(s):\n\n{report}"
+            )
+
     def test_loader_rejects_a_carriage_without_axis(self):
         # Negative control: proves this check catches the requirement that a
         # syntax-only parse accepts.
@@ -263,7 +364,10 @@ class KlipperLoadTests(unittest.TestCase):
         broken = re.sub(r"^axis: [xyz]\n", "", text, flags=re.MULTILINE)
         self.assertNotEqual(text, broken, "no carriage axis to remove")
         code, detail = self.load(
-            "awd-without-carriage-axis", broken, self.dictionary_for(selection)
+            "awd-without-carriage-axis",
+            broken,
+            self.dictionary_for(selection),
+            self.toolhead_dictionary_for(selection),
         )
         self.assertNotEqual(
             code, 0, "Klipper loaded an AWD config with no carriage axis"

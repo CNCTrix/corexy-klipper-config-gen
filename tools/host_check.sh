@@ -137,6 +137,8 @@ klipper_check() {
 
     export KLIPPER_DIR=$KLIPPER
     export KLIPPER_DICTS=$WORK/dicts
+    # A skipped load test must not look like a passing host.
+    export KLIPPER_REQUIRE_LOAD=1
     run "Klipper config parser" "$LOGS/klipper-parse.log" \
         -- "$venv_python" tests/test_klipper_parse.py -v
     run "Klipper klippy loader" "$LOGS/klipper-load.log" \
