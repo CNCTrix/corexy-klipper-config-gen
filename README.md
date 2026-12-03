@@ -182,8 +182,8 @@ toolhead parts and custom settings. Every field has a **?** button that shows a 
 the same page, with a link to the full [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md)
 if you want more detail. The form never navigates away or loses your progress.
 
-**Hosting:** the repository is public and GitHub Pages is configured from the
-`/docs` folder. Open `https://cnctrix.github.io/corexy-klipper-config-gen/`.
+**Hosting:** GitHub Pages is configured from the `/docs` folder. Open
+`https://cnctrix.github.io/corexy-klipper-config-gen/`.
 The same folder can also be hosted on any static host (Netlify, Cloudflare
 Pages, Vercel, or a local `python -m http.server` for testing).
 
