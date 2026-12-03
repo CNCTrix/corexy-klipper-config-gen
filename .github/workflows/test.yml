@@ -30,16 +30,16 @@ jobs:
       - name: Smoke generate on this OS
         run: python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 --out out/smoke
       - name: Clone Klipper for config parser
-        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
+        if: startsWith(matrix.os, 'ubuntu') && matrix.python == '3.11'
         run: git clone --depth 1 https://github.com/Klipper3d/klipper.git "$RUNNER_TEMP/klipper"
       - name: Install Klipper host requirements
-        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
+        if: startsWith(matrix.os, 'ubuntu') && matrix.python == '3.11'
         run: |
           sudo apt-get install -y libffi-dev
           python -m pip install --upgrade pip wheel setuptools
           python -m pip install -r "$RUNNER_TEMP/klipper/scripts/klippy-requirements.txt"
       - name: Build Klipper MCU dictionaries
-        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
+        if: startsWith(matrix.os, 'ubuntu') && matrix.python == '3.11'
         run: |
           sudo apt-get update
           sudo apt-get install -y gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi
@@ -58,14 +58,33 @@ jobs:
           make
           cp out/klipper.dict "$RUNNER_TEMP/klipper-toolhead.dict"
       - name: Klipper config-parse smoke test
-        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
+        if: startsWith(matrix.os, 'ubuntu') && matrix.python == '3.11'
         env:
           KLIPPER_DIR: ${{ runner.temp }}/klipper
         run: python tests/test_klipper_parse.py -v
       - name: Klipper config-load smoke test
-        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
+        if: startsWith(matrix.os, 'ubuntu') && matrix.python == '3.11'
         env:
           KLIPPER_DIR: ${{ runner.temp }}/klipper
           KLIPPER_DICT: ${{ runner.temp }}/klipper-main.dict
           KLIPPER_TOOLHEAD_DICT: ${{ runner.temp }}/klipper-toolhead.dict
         run: python tests/test_klipper_load.py -v
+
+  raspberry-pi-32:
+    name: Raspberry Pi OS 32-bit (armv7)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - name: Run the suite on 32-bit ARM Linux
+        run: |
+          docker run --rm --platform linux/arm/v7 \
+            -v "$PWD:/src" -w /src debian:bookworm bash -c '
+              set -e
+              apt-get update -qq
+              apt-get install -y -qq python3 git
+              python3 --version
+              python3 -m unittest discover -s tests
+              git clone --depth 1 https://github.com/Klipper3d/klipper.git /tmp/klipper
+              KLIPPER_DIR=/tmp/klipper python3 tests/test_klipper_parse.py -v
+            '

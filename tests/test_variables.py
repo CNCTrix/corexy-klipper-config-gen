@@ -227,6 +227,39 @@ class CliWiringTests(unittest.TestCase):
             )
 
 
+class HostCoverageTests(unittest.TestCase):
+    """The documented host classes must match what CI actually runs."""
+
+    def test_host_guide_names_every_supported_host_class(self):
+        guide = (ROOT / "docs/HOST_SETUP.md").read_text(encoding="utf-8")
+        for host in ("x86_64", "arm64", "32-bit", "Raspberry Pi", "CB1", "CB2",
+                     "CM4", "CM5"):
+            self.assertIn(host, guide, f"HOST_SETUP.md does not mention {host}")
+
+    def test_ci_runs_the_host_classes(self):
+        workflow = (ROOT / ".github/workflows/test.yml").read_text(encoding="utf-8")
+        # x86_64 and arm64 Linux runners, plus a 32-bit armv7 container.
+        self.assertIn("ubuntu-latest", workflow)
+        self.assertIn("ubuntu-24.04-arm", workflow)
+        self.assertIn("linux/arm/v7", workflow)
+        self.assertIn("docker/setup-qemu-action", workflow)
+        # Klipper's parser and loader run on both Linux architectures.
+        self.assertIn("startsWith(matrix.os, 'ubuntu')", workflow)
+        self.assertIn("KLIPPER_DIR", workflow)
+        self.assertIn("KLIPPER_DICT", workflow)
+        self.assertIn("tests/test_klipper_load.py", workflow)
+
+    def test_every_board_that_carries_a_host_says_so(self):
+        catalog = Catalog()
+        hosts = {b["id"]: b["host"] for b in catalog.boards.values() if "host" in b}
+        self.assertTrue(hosts, "no board documents its integrated host")
+        for board_id, text in hosts.items():
+            self.assertIn("host", text.lower(), board_id)
+            self.assertTrue(
+                any(module in text for module in ("CB1", "CB2", "CM4", "CM5")), text
+            )
+
+
 class ManifestVariableTests(unittest.TestCase):
     """Every field of a resolved selection must survive manifest round trip."""
 

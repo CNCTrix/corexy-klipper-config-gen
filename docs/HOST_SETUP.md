@@ -6,9 +6,16 @@ It is deliberately generic: use the values in your bundle's `FIRMWARE.md` and
 
 ## 1. Prepare the host
 
-Use a Raspberry Pi, BTT CB1/CM4 module or another Linux host supported by Klipper.
+Klipper's host runs on Linux, so any of these works: a generic x86_64 PC, an
+arm64 board (Raspberry Pi 4/5 with 64-bit Raspberry Pi OS, CM4, CM5), a 32-bit
+Raspberry Pi OS install (Pi 3, Zero 2 W, CM3), or a big-tree-tech Manta host
+module (CB1, CB2, CM4, CM5). The generator is tested on x86_64 and arm64 Linux
+runners and in a 32-bit armv7 Debian container, with Klipper's own config parser
+and `klippy` loading every AWD bundle on both x86_64 and arm64.
 
 1. Install Klipper following the [official installation guide](https://www.klipper3d.org/Installation.html).
+   Python 3.10 or newer is required for the generator; Klipper itself needs the
+   host packages listed in its own install guide.
    KIAUH is a convenient helper but is not required.
 2. Install a web interface:
    - [Mainsail](https://docs.mainsail.xyz/) — uncomment `[include mainsail.cfg]` in the generated `printer.cfg`
