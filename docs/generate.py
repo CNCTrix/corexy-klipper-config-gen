@@ -29,8 +29,24 @@ from corexycfg.render import (
 from corexycfg.validate import validate_config
 
 
+class CorexyArgumentParser(argparse.ArgumentParser):
+    """ArgumentParser that accepts coordinate pairs starting with a minus sign.
+
+    ``--z-positions "-66,190;486,190"`` is a value, but argparse only recognises
+    plain negative numbers, so on Python 3.12 and older it takes the token for an
+    option and fails with "expected one argument". Measured corners and Z
+    positions routinely start below zero, so treat any single-dash token with a
+    comma in it as a value.
+    """
+
+    def _parse_optional(self, arg_string):
+        if arg_string.startswith("-") and not arg_string.startswith("--") and "," in arg_string:
+            return None
+        return super()._parse_optional(arg_string)
+
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = CorexyArgumentParser(
         description="Generate CoreXY / Klipper printer.cfg bundles from verified board and geometry data.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
