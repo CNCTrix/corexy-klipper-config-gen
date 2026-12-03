@@ -368,5 +368,50 @@
     ],
     "answer": "Generation works in the browser, but copying files to the host, flashing firmware, finding serial/CAN IDs and calibration need a terminal. See HOST_SETUP.md.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#what-still-needs-a-computer"
+  },
+  {
+    "id": "accelerometer",
+    "title": "Accelerometer and axes map",
+    "keywords": [
+      "accelerometer",
+      "adxl",
+      "lis2dw",
+      "lis3dh",
+      "axes_map",
+      "resonance",
+      "input shaping",
+      "shaper",
+      "orientation"
+    ],
+    "answer": "Each toolhead board has the sensor its vendor config enables: adxl345, lis2dw or lis3dh. Step 3 of the form shows the chip and the axes_map that will be emitted per bundle; a rotated mount emits a map such as z,x,y, and without one Klipper uses x,y,z. Before SHAPER_CALIBRATE, run ACCELEROMETER_QUERY at rest: one axis must read about 1 g on printer Z. tools/accel_check.py compares a pasted reading with the bundle's map.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/HARDWARE.md"
+  },
+  {
+    "id": "pin_confidence",
+    "title": "Measured and pin confidence",
+    "keywords": [
+      "measured",
+      "confidence",
+      "verified",
+      "pins",
+      "continuity",
+      "multimeter"
+    ],
+    "answer": "Measured=no means the board's pins are matched to the vendor's documentation and Klipper configs, not to a board on a bench. VERIFY.md lists the powered-off continuity checks to run before applying power; a date in the data's hardware_verified field turns Measured=no into that date once a board is actually measured.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/HARDWARE.md"
+  },
+  {
+    "id": "draft_or_complete",
+    "title": "Draft or complete bundle",
+    "keywords": [
+      "strict",
+      "placeholder",
+      "replace_with",
+      "complete",
+      "draft",
+      "ready"
+    ],
+    "answer": "A bundle still containing REPLACE_WITH values is a draft: the default run exits 0 and lists them under required input, while --strict exits 1 and names them. Use --strict in any script that must not ship a half-filled config; --matrix refuses --strict because matrix bundles are drafts.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/README.md"
   }
 ]

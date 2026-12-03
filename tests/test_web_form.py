@@ -41,12 +41,14 @@ class WebFormTests(unittest.TestCase):
     def test_chat_knowledge_covers_every_topic(self):
         entries = json.loads((self.site / "chat-knowledge.json").read_text(encoding="utf-8"))
         ids = {entry["id"] for entry in entries}
+        self.assertTrue(any("axes_map" in entry["answer"] for entry in entries))
         expected = {
             "printer_family", "bed_size", "build_area", "mainboard",
             "board_variant", "firmware", "toolhead_board", "connection",
             "toolhead_variant", "toolhead_design", "extruder", "hotend", "motor",
             "fans", "hotend_fan", "rgb", "probe", "probe_pins", "xy_homing", "z_homing",
             "starters", "output_name", "generated_files", "pc_steps",
+            "accelerometer", "pin_confidence", "draft_or_complete",
         }
         self.assertTrue(expected.issubset(ids))
         for entry in entries:
