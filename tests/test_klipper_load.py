@@ -93,6 +93,14 @@ class KlipperLoadTests(unittest.TestCase):
             raise unittest.SkipTest(
                 f"{cls.toolhead_dictionary} is not an MCU dictionary"
             )
+        # klippy compiles klippy/chelper/c_helper.so on first use, and every
+        # process that starts before it exists compiles to the same temporary
+        # file, so concurrent first loads collide and crawl. Build it once here.
+        sys.path.insert(0, str(cls.klipper))
+        from klippy import chelper
+
+        chelper.get_ffi()
+
         cls.catalog = Catalog()
         cls.tmp = Path(tempfile.mkdtemp(prefix="klipper-load-"))
         cls.addClassCleanup(shutil.rmtree, cls.tmp, True)
