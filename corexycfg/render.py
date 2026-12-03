@@ -1220,6 +1220,10 @@ def _shaping_lines(sel: Selection) -> list[str]:
         "- [ ] Only after both checks pass run `SHAPER_CALIBRATE`, confirm the "
         "reported frequencies look plausible for this frame, then `SAVE_CONFIG`; "
         "`TEST_RESONANCES AXIS=X` and `AXIS=Y` give the raw plots.",
+        "",
+        "Paste an `ACCELEROMETER_QUERY` reading into "
+        "`python tools/accel_check.py <bundle>/manifest.json x,y,z` and it names "
+        "the axis that must be carrying gravity for this map.",
     ]
 
 
