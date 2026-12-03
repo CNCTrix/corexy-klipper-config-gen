@@ -15,8 +15,8 @@ Updated: 2026-12-03
 - **GitHub Actions:** `generate.yml` (manual form), `generate-advanced.yml`
   (free-form CLI), `test.yml` (4 OS × 3 Python), `browser-tests.yml`,
   `live-smoke.yml`, `source-links.yml` (weekly provenance check).
-- **Tests:** `unittest` (194 tests, 9 skipped without Klipper env vars) and
-  Playwright (87 tests; 80 run, 7 Android generation tests skip).
+- **Tests:** `unittest` (202 tests, 9 skipped without Klipper env vars) and
+  Playwright (90 tests; 83 run, 7 Android generation tests skip).
 
 ## What works
 

@@ -397,6 +397,20 @@ test('AWD is only offered on mainboards with second X and Y drivers', async ({ p
   await expect(page.locator('#awd-support')).toContainText('AWD: not supported');
 });
 
+test('every mainboard in the data is offered in the form', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('#next').click();
+  const boards = await page.evaluate(async () => (
+    await (await fetch('./data/boards.json')).json()
+  ).boards);
+  await expect(page.locator('#board option')).toHaveCount(boards.length);
+  for (const board of boards) {
+    await expect(page.locator(`#board option[value="${board.id}"]`)).toHaveCount(1);
+  }
+  await expect(page.locator('#board option[value="spider_king"]')).toHaveText('FYSETC Spider King');
+});
+
 test('the board step labels AWD the same way as the hardware page', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();

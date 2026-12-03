@@ -128,7 +128,7 @@ not supported.
 Before anything is called ready, GitHub runs:
 
 - **Spec audit** — asserts documented hardware facts (NEMA 14 pancake = 200 steps, printer Z-motor counts, bed/Z geometry, probe list, CAN capability)
-- **Python tests** — 90+ tests covering generation, compatibility pairs, probes, homing, references and web-form assets
+- **Python tests** — 190+ tests covering generation, compatibility pairs, probes, homing, references and web-form assets
 - **Compatibility page drift check** — `tools/build_compat.py --check` fails when `docs/HARDWARE.md` falls behind `data/*.json`
 - **Source link check** — `tools/check_sources.py` fetches every `sources[]` URL in `data/*.json` and fails on 404/410 or a network error, and requires every reference file to exist; hosts that block automated requests need a reason in `tools/source_link_allowlist.json`. Runs weekly (Mondays) and on demand via [`.github/workflows/source-links.yml`](.github/workflows/source-links.yml)
 - **Klipper config parser** — parses every `--matrix` bundle plus every toolhead, connection, design, component, probe, homing and AWD choice (723 configs) with Klipper's own `ConfigFileReader` on Linux, and fails on repeated sections or options
