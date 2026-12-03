@@ -19,6 +19,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TARGET = ROOT / "docs" / "HARDWARE.md"
 
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from corexycfg.model import awd_needs_toolhead
+
 
 def load(name: str):
     return json.loads((ROOT / "data" / name).read_text(encoding="utf-8"))
@@ -43,6 +48,15 @@ def can_label(board: dict) -> str:
     if state is False:
         return "no"
     return "undocumented"
+
+
+def awd_label(board: dict) -> str:
+    """How the board reaches AWD: directly, through a toolhead, or not at all."""
+
+    pins = board["pins"]
+    if "x1" not in pins or "y1" not in pins:
+        return "—"
+    return "toolhead board required" if awd_needs_toolhead(board) else "direct"
 
 
 def adapter_label(board: dict) -> str:
@@ -197,6 +211,8 @@ def build() -> str:
 
     native = [board for board in boards if can_state(board) is True]
     without = [board for board in boards if can_state(board) is not True]
+    awd_boards = [board for board in boards if awd_label(board) != "—"]
+    awd_direct = [board for board in awd_boards if awd_label(board) == "direct"]
     can_toolheads = [t for t in toolheads if "can" in t["connections"]]
     hotend_fan_names = {fan["id"]: fan["name"] for fan in components["hotend_fans"]}
     component_counts = [
@@ -221,7 +237,9 @@ def build() -> str:
         f"{len(probes)} probe/homing choices, {len(designs)} mechanical toolhead designs and "
         f"{sum(len(components[key]) for _, key in component_counts)} mechanical components. "
         f"{len(native)} mainboards have a native CAN bus; the other {len(without)} need an "
-        f"adapter for a CAN toolhead. USB toolheads work on every mainboard.",
+        f"adapter for a CAN toolhead. USB toolheads work on every mainboard. "
+        f"{len(awd_boards)} mainboards support AWD: {len(awd_direct)} directly and "
+        f"{len(awd_boards) - len(awd_direct)} only with the extruder on a toolhead board.",
         "",
         "`CAN*` in the matrix marks a CAN toolhead on a mainboard without native CAN: it "
         "works, but only through a USB-to-CAN adapter from the table further down.",
@@ -244,12 +262,17 @@ def build() -> str:
         "",
         "## Mainboards",
         "",
-        "| Mainboard | Native CAN | USB-to-CAN adapter |",
-        "| --- | --- | --- |",
+        "AWD needs four XY drivers. On an eight-driver board the second X and Y motors "
+        "take the E sockets, so AWD there requires a toolhead board that drives the "
+        "extruder; a board without `x1`/`y1` roles cannot run AWD at all.",
+        "",
+        "| Mainboard | Native CAN | USB-to-CAN adapter | AWD |",
+        "| --- | --- | --- | --- |",
     ]
     for board in boards:
         lines.append(
-            f"| {board_name(board)} | {can_label(board)} | {adapter_label(board)} |"
+            f"| {board_name(board)} | {can_label(board)} | {adapter_label(board)} | "
+            f"{awd_label(board)} |"
         )
 
     lines += [
