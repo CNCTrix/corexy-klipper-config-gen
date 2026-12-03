@@ -134,6 +134,28 @@ test('moving bed generation uses the chosen revision', async ({ page }) => {
   expect(printerCfg).not.toContain('moving-bed CoreXY R1 ');
 });
 
+test('advanced mode sets the bed heat soak in the generated config', async ({ page }) => {
+  generationOnly();
+  test.setTimeout(180000);
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('#advanced-mode').check();
+
+  for (let step = 0; step < 6 && !(await page.locator('#bed_soak').isVisible()); step += 1) {
+    await page.locator('#next').click();
+  }
+  await expect(page.locator('#bed_soak')).toBeVisible();
+  await page.fill('#bed_soak', '45');
+  await toReview(page);
+  await expect(page.locator('#step')).toContainText('Bed soak: 45 s');
+  await page.locator('#generate').click();
+  await expect(page.locator('#downloads a')).toHaveCount(4, { timeout: 120000 });
+
+  const printerCfg = await downloadText(page, 'printer.cfg');
+  expect(printerCfg).toContain('variable_soak: 45');
+  expect(printerCfg).toContain('G4 P{SOAK * 1000}');
+});
+
 test('sensorless bundle homes X/Y before the physical Z switch', async ({ page }) => {
   generationOnly();
   test.setTimeout(180000);
