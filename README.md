@@ -334,9 +334,10 @@ See [`data/toolhead_designs.json`](data/toolhead_designs.json) and
 and are scaled when you choose a custom bed or smaller X/Y build area. The
 `[bed_mesh]` starter is calculated from the bed, build limits and probe offsets
 so the probe stays over the bed, with the probe count set from the mesh size; it
-is omitted when no Z probe is fitted. `PRINT_START` waits for the bed to reach
-temperature, homes and levels, then runs `BED_MESH_CALIBRATE` whenever a mesh is
-generated, so the mesh is measured hot.
+is omitted when no Z probe is fitted. `PRINT_START` heats and soaks the bed first, then homes, levels and runs
+`BED_MESH_CALIBRATE` while the bed is still at temperature. The soak length is
+the `variable_soak` value in `[gcode_macro PRINT_START]` (120 s by default);
+change it there, or pass `SOAK=` from the slicer for a single print.
 
 Probe options:
 
