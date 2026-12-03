@@ -83,7 +83,7 @@ jobs:
         env:
           PYTHON: python
           HOST_CHECK_WORK: ${{ runner.temp }}/host-check
-        run: tools/host_check.sh
+        run: bash tools/host_check.sh
 
   raspberry-pi-32:
     name: Raspberry Pi OS 32-bit (armv7)

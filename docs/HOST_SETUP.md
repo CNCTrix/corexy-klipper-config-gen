@@ -151,7 +151,7 @@ Python, filesystem or Klipper problem shows up before you flash firmware:
 ```bash
 git clone https://github.com/CNCTrix/corexy-klipper-config-gen.git
 cd corexy-klipper-config-gen
-tools/host_check.sh
+bash tools/host_check.sh
 ```
 
 It runs the unit suite, generates all 900 bundles, checks the compatibility
