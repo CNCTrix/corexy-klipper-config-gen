@@ -24,7 +24,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from generate import matrix_selections
-from corexycfg.model import Catalog
+from corexycfg.model import Catalog, awd_needs_toolhead
 from corexycfg.render import render_printer_cfg
 
 KLIPPER_DIR = os.environ.get("KLIPPER_DIR")
@@ -107,8 +107,14 @@ class KlipperParseTests(unittest.TestCase):
         ]
         self.assertTrue(boards, "no board exposes x1/y1 driver roles")
         for board_id in boards:
+            # Eight-driver boards only reach AWD with the extruder on a toolhead.
+            toolhead = (
+                {"toolhead_id": "btt_ebb_sb2209_usb", "connection": "usb"}
+                if awd_needs_toolhead(self.catalog.boards[board_id])
+                else {}
+            )
             selection = self.catalog.resolve(
-                **{**BASE, "board_id": board_id}, xy_drive="awd"
+                **{**BASE, "board_id": board_id}, xy_drive="awd", **toolhead
             )
             with self.subTest(board=board_id):
                 self.assert_config(selection)
