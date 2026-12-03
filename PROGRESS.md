@@ -40,8 +40,8 @@ Updated: 2026-12-03
   key round-trips; 6,000+ combinations render clean and `-60,-10` parses as a value.
 - Actions form: 25 inputs (GitHub's limit) with one `XxYxZ` `build_area` field,
   CAN adapter, hotend fan, RGB and the generic profiles under revision `custom`.
-- Klipper's `ConfigFileReader` parses every config, and `klippy` loads every AWD
-  bundle with STM32/RP2040 dictionaries, on x86_64 and arm64 Linux plus a 32-bit
+- Klipper's `ConfigFileReader` parses every config, and `klippy` loads all 900
+  bundles with STM32/RP2040 dictionaries, on x86_64 and arm64 Linux plus a 32-bit
   armv7 container; `tools/host_check.sh` runs the same stages on any Linux host.
 - `generate.py --from-manifest <bundle>/manifest.json` rebuilds a bundle from its
   own manifest, rejecting an unknown `schema_version` and retired ids; without

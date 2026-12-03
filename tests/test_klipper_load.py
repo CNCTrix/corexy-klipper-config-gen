@@ -7,6 +7,11 @@ board requirements fail here instead of on a printer. The ``axis:`` option that
 ``generic_cartesian`` needs on each carriage is exactly the kind of requirement
 a syntax-only parse cannot catch.
 
+Every bundle from ``--matrix`` is loaded, not just the AWD ones, so a board,
+toolhead, firmware or homing choice that renders a config the loader rejects
+fails here too. Loads run in parallel (``KLIPPER_LOAD_JOBS``, default up to 8)
+because each one is its own ``klippy`` process.
+
 Set ``KLIPPER_DIR`` to a Klipper checkout, ``KLIPPER_DICT`` to a mainboard MCU
 protocol dictionary and ``KLIPPER_TOOLHEAD_DICT`` to an RP2040 one for the
 toolhead boards AWD needs on eight-driver mainboards (Klipper's
@@ -24,6 +29,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -49,11 +55,17 @@ PLACEHOLDERS = {
     "REPLACE_WITH_YOUR_THERMISTOR": "EPCOS 100K B57560G104F",
     "REPLACE_WITH_YOUR_MCU_ID": "dummy-mcu-id",
     "REPLACE_WITH_YOUR_TOOLHEAD_ID": "dummy-toolhead-id",
+    "REPLACE_WITH_YOUR_TOOLHEAD_CAN_UUID": "dummy-can-uuid",
+    "REPLACE_WITH_YOUR_BLTOUCH_SENSOR_PIN": "PC1",
+    "REPLACE_WITH_YOUR_BLTOUCH_CONTROL_PIN": "PC2",
 }
 
 # The generator leaves PID tuning to the user, but Klipper needs the
 # coefficients before it will load a `control: pid` section at all.
 PID_VALUES = "pid_Kp: 22.2\npid_Ki: 1.08\npid_Kd: 114\n"
+
+# How many bundles each failure report shows in full before it just counts.
+SHOWN_FAILURES = 20
 
 
 @unittest.skipUnless(
@@ -130,6 +142,15 @@ class KlipperLoadTests(unittest.TestCase):
         detail += result.stdout + result.stderr
         return result.returncode, detail
 
+    def load_one(self, index: int, selection) -> tuple[str, str] | None:
+        """Return ``(slug, error)`` when Klipper rejects this bundle."""
+        code, detail = self.load(
+            f"{index:04d}-{selection.slug}", self.rendered(selection)
+        )
+        if code == 0:
+            return None
+        return selection.slug, self.error_lines(detail)[-1200:]
+
     def awd_configs(self):
         return [
             selection
@@ -137,18 +158,28 @@ class KlipperLoadTests(unittest.TestCase):
             if selection.xy_drive == "awd"
         ]
 
-    def test_awd_configs_load_through_klippy(self):
-        selections = self.awd_configs()
-        self.assertTrue(selections, "the matrix has no AWD bundle")
-        for selection in selections:
-            with self.subTest(config=selection.slug):
-                code, detail = self.load(selection.slug, self.rendered(selection))
-                self.assertEqual(
-                    code,
-                    0,
-                    f"Klipper rejected {selection.slug}:\n"
-                    f"{self.error_lines(detail)}",
-                )
+    def test_every_matrix_bundle_loads_through_klippy(self):
+        selections = list(matrix_selections(self.catalog))
+        self.assertGreaterEqual(len(selections), 900, "the matrix shrank")
+        workers = int(os.environ.get("KLIPPER_LOAD_JOBS") or 0) or min(
+            8, os.cpu_count() or 1
+        )
+        with ThreadPoolExecutor(max_workers=max(1, min(workers, len(selections)))) as pool:
+            results = list(
+                pool.map(lambda item: self.load_one(*item), enumerate(selections))
+            )
+        failures = [result for result in results if result]
+        if not failures:
+            return
+        report = "\n\n".join(
+            f"--- {slug}\n{detail}" for slug, detail in failures[:SHOWN_FAILURES]
+        )
+        hidden = len(failures) - SHOWN_FAILURES
+        self.fail(
+            f"Klipper rejected {len(failures)} of {len(selections)} bundles:\n\n"
+            f"{report}"
+            + (f"\n\n({hidden} more not shown)" if hidden > 0 else "")
+        )
 
     def test_loader_rejects_a_carriage_without_axis(self):
         # Negative control: proves this check catches the requirement that a
