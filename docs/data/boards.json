@@ -1669,7 +1669,8 @@
           "step_pin": "PA8",
           "dir_pin": "PD6",
           "enable_pin": "!PD7",
-          "driver_pin": "PD5"
+          "driver_pin": "PD5",
+          "endstop_pin": "PF0"
         },
         "e": {
           "step_pin": "PC7",
