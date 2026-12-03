@@ -39,6 +39,14 @@ KLIPPER_DICT = os.environ.get("KLIPPER_DICT")
 # run from depending on an empty file's end-of-file handling.
 GCODE = "M400\n"
 
+# The generator deliberately leaves these for the user to fill in. Klipper's
+# loader rejects an unknown thermistor name, so the load test substitutes real
+# values; they cannot mask a wiring or kinematics problem.
+PLACEHOLDERS = {
+    "REPLACE_WITH_YOUR_THERMISTOR": "EPCOS 100K B57560G104F",
+    "REPLACE_WITH_YOUR_MCU_ID": "dummy-mcu-id",
+}
+
 
 @unittest.skipUnless(
     KLIPPER_DIR and KLIPPER_DICT,
@@ -56,6 +64,22 @@ class KlipperLoadTests(unittest.TestCase):
         cls.catalog = Catalog()
         cls.tmp = Path(tempfile.mkdtemp(prefix="klipper-load-"))
         cls.addClassCleanup(shutil.rmtree, cls.tmp, True)
+
+    @staticmethod
+    def rendered(selection) -> str:
+        text = render_printer_cfg(selection, "2026-01-01")
+        for placeholder, value in PLACEHOLDERS.items():
+            text = text.replace(placeholder, value)
+        return text
+
+    @staticmethod
+    def error_lines(detail: str) -> str:
+        lines = [
+            line
+            for line in detail.splitlines()
+            if "error" in line.lower() or "shutdown" in line.lower()
+        ]
+        return "\n".join(lines[-40:]) or detail[-2000:]
 
     def load(self, name: str, text: str) -> tuple[int, str]:
         """Run one config through klippy in batch mode and return its result."""
@@ -98,20 +122,19 @@ class KlipperLoadTests(unittest.TestCase):
         self.assertTrue(selections, "the matrix has no AWD bundle")
         for selection in selections:
             with self.subTest(config=selection.slug):
-                code, detail = self.load(
-                    selection.slug, render_printer_cfg(selection, "2026-01-01")
-                )
+                code, detail = self.load(selection.slug, self.rendered(selection))
                 self.assertEqual(
                     code,
                     0,
-                    f"Klipper rejected {selection.slug}:\n{detail[-4000:]}",
+                    f"Klipper rejected {selection.slug}:\n"
+                    f"{self.error_lines(detail)}",
                 )
 
     def test_loader_rejects_a_carriage_without_axis(self):
         # Negative control: proves this check catches the requirement that a
         # syntax-only parse accepts.
         selection = self.awd_configs()[0]
-        text = render_printer_cfg(selection, "2026-01-01")
+        text = self.rendered(selection)
         broken = re.sub(r"^axis: [xyz]\n", "", text, flags=re.MULTILINE)
         self.assertNotEqual(text, broken, "no carriage axis to remove")
         code, detail = self.load("awd-without-carriage-axis", broken)
