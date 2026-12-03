@@ -279,6 +279,26 @@ class HostCoverageTests(unittest.TestCase):
         guide = (ROOT / "docs/HOST_SETUP.md").read_text(encoding="utf-8")
         self.assertIn("tools/host_check.sh", guide)
 
+    def test_every_board_mcu_has_a_klipper_dictionary(self):
+        import sys
+
+        if str(ROOT / "tools") not in sys.path:
+            sys.path.insert(0, str(ROOT / "tools"))
+        import klipper_dicts
+
+        for board_id, board in Catalog().boards.items():
+            for option in board["firmware_options"]:
+                self.assertIn(
+                    option["mcu"],
+                    klipper_dicts.MCU_CONFIGS,
+                    f"{board_id} option {option['id']} has no Klipper dictionary",
+                )
+        loader = (ROOT / "tests/test_klipper_load.py").read_text(encoding="utf-8")
+        self.assertIn("klipper_dicts.MCU_CONFIGS", loader)
+        self.assertIn("KLIPPER_DICTS", loader)
+        guide = (ROOT / "docs/HOST_SETUP.md").read_text(encoding="utf-8")
+        self.assertIn("tools/klipper_dicts.py", guide)
+
 class ManifestVariableTests(unittest.TestCase):
     """Every field of a resolved selection must survive manifest round trip."""
 

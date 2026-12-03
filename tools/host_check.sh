@@ -80,20 +80,6 @@ Arch:          sudo pacman -S git base-devel arm-none-eabi-gcc arm-none-eabi-new
 EOF
 }
 
-build_dict() { # build_dict <config> <output-name>
-    local config="test/configs/$1.config"
-    if [ ! -f "$KLIPPER/$config" ]; then
-        echo "no $config in $KLIPPER" >&2
-        return 1
-    fi
-    ( cd "$KLIPPER" \
-        && cp "$config" .config \
-        && make olddefconfig \
-        && make \
-        && cp out/klipper.dict "$WORK/$2" \
-        && make clean )
-}
-
 KLIPPER=""
 
 klipper_check() {
@@ -146,14 +132,11 @@ klipper_check() {
         return
     fi
 
-    run "Build STM32 MCU dictionary" "$LOGS/klipper-build-stm32.log" \
-        -- build_dict stm32f407 klipper-main.dict || return
-    run "Build RP2040 MCU dictionary" "$LOGS/klipper-build-rp2040.log" \
-        -- build_dict rp2040 klipper-toolhead.dict || return
+    run "Build Klipper MCU dictionaries" "$LOGS/klipper-dicts.log" \
+        -- "$PYTHON" tools/klipper_dicts.py "$KLIPPER" "$WORK/dicts" || return
 
     export KLIPPER_DIR=$KLIPPER
-    export KLIPPER_DICT=$WORK/klipper-main.dict
-    export KLIPPER_TOOLHEAD_DICT=$WORK/klipper-toolhead.dict
+    export KLIPPER_DICTS=$WORK/dicts
     run "Klipper config parser" "$LOGS/klipper-parse.log" \
         -- "$venv_python" tests/test_klipper_parse.py -v
     run "Klipper klippy loader" "$LOGS/klipper-load.log" \

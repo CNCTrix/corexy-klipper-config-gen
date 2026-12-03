@@ -43,20 +43,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi
-          cd "$RUNNER_TEMP/klipper"
-          # Mainboards are STM32, so build an STM32 dictionary rather than an AVR
-          # one (whose UART pins would collide with STM32 pin names). The extra
-          # X/Y motors on eight-driver boards need a toolhead, so build an
-          # RP2040 dictionary for the USB toolhead board too.
-          cp test/configs/stm32f407.config .config
-          make olddefconfig
-          make
-          cp out/klipper.dict "$RUNNER_TEMP/klipper-main.dict"
-          make clean
-          cp test/configs/rp2040.config .config
-          make olddefconfig
-          make
-          cp out/klipper.dict "$RUNNER_TEMP/klipper-toolhead.dict"
+          python tools/klipper_dicts.py "$RUNNER_TEMP/klipper" "$RUNNER_TEMP/dicts"
       - name: Klipper config-parse smoke test
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
         env:
@@ -66,8 +53,7 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
         env:
           KLIPPER_DIR: ${{ runner.temp }}/klipper
-          KLIPPER_DICT: ${{ runner.temp }}/klipper-main.dict
-          KLIPPER_TOOLHEAD_DICT: ${{ runner.temp }}/klipper-toolhead.dict
+          KLIPPER_DICTS: ${{ runner.temp }}/dicts
         run: python tests/test_klipper_load.py -v
 
       - name: Install Klipper prerequisites

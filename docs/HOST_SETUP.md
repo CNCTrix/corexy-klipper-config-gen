@@ -11,7 +11,8 @@ arm64 board (Raspberry Pi 4/5 with 64-bit Raspberry Pi OS, CM4, CM5), a 32-bit
 Raspberry Pi OS install (Pi 3, Zero 2 W, CM3), or a big-tree-tech Manta host
 module (CB1, CB2, CM4, CM5). The generator is tested on x86_64 and arm64 Linux
 runners and in a 32-bit armv7 Debian container, with Klipper's own config parser
-and `klippy` loading every generated bundle on both x86_64 and arm64.
+and `klippy` loading every generated bundle, each with the dictionary of
+its own board's MCU, on both x86_64 and arm64.
 
 1. Install Klipper following the [official installation guide](https://www.klipper3d.org/Installation.html).
    Python 3.10 or newer is required for the generator; Klipper itself needs the
@@ -155,8 +156,9 @@ bash tools/host_check.sh
 ```
 
 It runs the unit suite, generates all 900 bundles, checks the compatibility
-docs, then clones Klipper, builds STM32 and RP2040 MCU dictionaries and runs
-Klipper's own config parser and `klippy` loader over every bundle. The
+docs, then clones Klipper, builds a protocol dictionary for every mainboard
+MCU with `tools/klipper_dicts.py` and runs Klipper's own config parser and
+`klippy` loader over every bundle. The
 Klipper stages need `git`, `make` and the ARM toolchain; without them the
 script names what to install and skips them. On Debian or Raspberry Pi OS:
 
