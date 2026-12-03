@@ -115,10 +115,20 @@ class BrandBoardTests(unittest.TestCase):
         self.assertIn("48KiB", config)
         self.assertIn("8MHz", config)
         _, config, _ = self.render("flying_gantry", "mellow_super8_hv")
-        self.assertIn("DERIVED", config)
+        self.assertIn("Pin data confidence: verified", config)
         selection, config, _ = self.render("flying_gantry", "mellow_super8_pro")
         self.assertIn("128KiB", config)
         self.assertIs(selection.board["can"]["native"], True)
+
+    def test_super8_hv_uses_the_vendor_driver_table(self):
+        board = self.catalog.boards["mellow_super8_hv"]
+        self.assertEqual(board["confidence"], "verified")
+        self.assertEqual(board["pins"]["z0"]["step_pin"], "PE4")
+        self.assertEqual(board["pins"]["e"]["step_pin"], "PE14")
+        self.assertIn(
+            "https://mellow.klipper.cn/en/docs/ProductDoc/MainBoard/fly-super/fly-super8/pin",
+            board["sources"],
+        )
 
     def test_vendor_verified_boards_cite_their_vendor_config(self):
         for board_id, reference in (

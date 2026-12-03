@@ -335,7 +335,7 @@ Requires Python 3.10+. No third-party packages.
 | BigTreeTech Octopus Max EZ | STM32H723 / 128KiB / 25MHz | verified |
 | Makerbase (MKS) Monster8 V1.0 | STM32F407 / 48KiB / 8MHz | verified |
 | Makerbase (MKS) Monster8 V2.0 | STM32F407 / 48KiB / 8MHz | verified |
-| Mellow Super 8 HV | STM32F407 / 32KiB / 8MHz | derived |
+| Mellow Super 8 HV | STM32F407 / 32KiB / 8MHz | verified |
 | Mellow Fly-Super8 | STM32F407 / 32KiB / 8MHz | verified |
 | Mellow Fly-Super8 Pro (H723) | STM32H723 / 128KiB / 25MHz | verified |
 | Fysetc Spider v3.0 | STM32F446 / 32KiB / 12MHz | verified |

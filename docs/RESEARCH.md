@@ -192,7 +192,7 @@ spare sockets run AWD directly.
 | Makerbase (MKS) Monster8 V2.0 | verified | MKS V2.0 Voron 2.4 `printer_v2.cfg` (`reference/mks-monster8-v2.cfg`); pin map matches V1, layout differs |
 | Mellow Fly-Super8 | verified | Mellow vendor `super8_printer.cfg` and pinout |
 | Mellow Fly-Super8 Pro (H723) | verified | Mellow H723 aliases and Klipper guide |
-| Mellow Super 8 HV | derived | Klipper `generic-mellow-super-infinty-hv.cfg`; Mellow's Fly-Super8 sample assigns Z and E to opposite sockets, so the HV mapping still needs hardware confirmation |
+| Mellow Super 8 HV | verified | Klipper `generic-mellow-super-infinty-hv.cfg` plus Mellow's Fly-Super8 driver table; both map Z to Drive2 and E to Drive3. The older vendor sample comments label those two sockets the other way, so the pin table and silkscreen are authoritative |
 | FYSETC Spider King | verified | FYSETC `firmware/Klipper/printer.cfg` (`reference/klipper-spider-king.cfg`) plus the vendor wiki pinout |
 | FYSETC Spider v3.0 | verified | FYSETC wiki v2.x/v3.x pin table; adds native CAN on PD0/PD1 |
 
