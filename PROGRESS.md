@@ -74,6 +74,6 @@ Updated: 2026-12-03
 
 ## Next step
 
-Add the rest of the BigTreeTech, LDO, FYSETC, MKS and Mellow mainboard lineup, taking
-driver counts from vendor documentation because Klipper's generic configs only define
-one `[stepper_z]`; boards with fewer than 3 Z drivers are listed but not selectable.
+AWD (four XY motors) needs `kinematics: generic_cartesian` with carriage/stepper
+sections, a new render path; first 9-driver candidate is Mellow Flyboard FLY407ZG
+(Klipper `generic-flyboard.cfg`). A 4-motor moving bed needs 4-point screw/probe geometry.
