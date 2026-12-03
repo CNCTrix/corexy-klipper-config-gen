@@ -54,7 +54,7 @@ Updated: 2026-12-03
   `generate.py` is the single place to bump, and only for breaking changes.
 - `docs/HARDWARE.md` is generated from the data by `tools/build_compat.py` and
   covers printers (bed sizes, revisions, leveling), mainboards with every
-  firmware option, toolhead boards with their firmware, the compatibility
+  firmware option and direct/toolhead AWD support, toolhead boards with their firmware, the compatibility
   matrix, the adapters, probes and homing, all 46 toolhead designs with their
   extruder and hotend options, and the 42 mechanical components; `--check`
   and `tests/test_compat_page.py` fail when it falls behind.
@@ -74,6 +74,5 @@ Updated: 2026-12-03
 
 ## Next step
 
-AWD covers ten boards. Next: add the remaining nine- and ten-driver boards (Mellow Fly 9,
-FYSETC Spider King) with sourced pin maps, and list AWD support per board in
-`docs/HARDWARE.md`.
+Next: add the remaining nine- and ten-driver AWD boards (Mellow Fly 9, FYSETC Spider
+King) with sourced pin maps.

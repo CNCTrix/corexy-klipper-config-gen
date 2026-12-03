@@ -121,6 +121,37 @@ class CompatPageTests(unittest.TestCase):
             for size in printer["sizes"]:
                 self.assertIn(f"{size} x {size}", text)
 
+    def test_awd_support_follows_the_pin_roles(self):
+        text = build_compat.build()
+        self.assertIn("| Mainboard | Native CAN | USB-to-CAN adapter | AWD |", text)
+        direct = next(
+            board
+            for board in self.boards
+            if "x1" in board["pins"] and not build_compat.awd_needs_toolhead(board)
+        )
+        with_toolhead = next(
+            board
+            for board in self.boards
+            if "x1" in board["pins"] and build_compat.awd_needs_toolhead(board)
+        )
+        without = next(board for board in self.boards if "x1" not in board["pins"])
+        self.assertEqual(build_compat.awd_label(direct), "direct")
+        self.assertEqual(
+            build_compat.awd_label(with_toolhead), "toolhead board required"
+        )
+        self.assertEqual(build_compat.awd_label(without), "—")
+        for board, label in (
+            (direct, "direct"),
+            (with_toolhead, "toolhead board required"),
+            (without, "—"),
+        ):
+            row = next(
+                line
+                for line in text.splitlines()
+                if line.startswith(f"| {build_compat.board_name(board)} |")
+            )
+            self.assertTrue(row.endswith(f"| {label} |"), row)
+
     def test_can_marking_follows_native_can_support(self):
         native = next(board for board in self.boards if build_compat.can_state(board) is True)
         without = next(board for board in self.boards if build_compat.can_state(board) is False)
