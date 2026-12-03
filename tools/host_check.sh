@@ -5,7 +5,7 @@
 # dictionaries. Prints one PASS/FAIL/SKIP line per stage and exits non-zero if
 # a stage fails.
 #
-#   tools/host_check.sh
+#   bash tools/host_check.sh
 #
 # Environment:
 #   PYTHON           interpreter to use (default: python3, else python)
@@ -29,21 +29,47 @@ SKIPPED=0
 
 record() { SUMMARY="${SUMMARY}$1|$2|${3:-}"$'\n'; }
 
+# GitHub job logs need admin rights, but annotations are public, so a failed
+# stage reports the end of its log as an annotation when run in Actions.
+annotate() { # annotate <level> <text>
+    [ "${GITHUB_ACTIONS:-}" = "true" ] || return 0
+    printf '::%s::%s\n' "$1" "$(printf '%s' "$2" | tr '\n' ' ' | tr -s ' ' | cut -c1-1800)"
+}
+
+fail() { # fail <stage> <note> <log>
+    record "$1" FAIL "$2"
+    FAILED=$((FAILED + 1))
+    if [ -n "${3:-}" ] && [ -f "$3" ]; then
+        tail -n 25 "$3" | sed 's/^/    /'
+        annotate error "$1 failed: $2. $(tail -n 12 "$3")"
+    else
+        annotate error "$1 failed: $2"
+    fi
+}
+
 run() { # run <stage> <log> -- <command...>
     local name=$1 log=$2
     shift 2
     [ "${1:-}" = "--" ] && shift
+    local start=$SECONDS
     printf '==> %s\n' "$name"
     if "$@" >"$log" 2>&1; then
-        record "$name" PASS
+        record "$name" PASS "$((SECONDS - start))s"
         return 0
     else
         local rc=$?
-        record "$name" FAIL "exit $rc, see $log"
     fi
-    FAILED=$((FAILED + 1))
-    tail -n 25 "$log" | sed 's/^/    /'
+    fail "$name" "exit $rc, see $log" "$log"
     return "$rc"
+}
+
+skip() { # skip <stage> <note> <hint>
+    record "$1" SKIP "$2"
+    SKIPPED=$((SKIPPED + 1))
+    annotate warning "$1 skipped: $2"
+    if [ -n "${3:-}" ]; then
+        printf '%s\n' "$3" | sed 's/^/    /'
+    fi
 }
 
 hint_install() {
@@ -54,7 +80,7 @@ Arch:          sudo pacman -S git base-devel arm-none-eabi-gcc arm-none-eabi-new
 EOF
 }
 
-build_dict() { # build <config> <output-name>
+build_dict() { # build_dict <config> <output-name>
     ( cd "$KLIPPER" \
         && cp "test/configs/$1" .config \
         && make olddefconfig \
@@ -74,9 +100,7 @@ klipper_check() {
         || missing="$missing python3-venv"
     if [ -n "$missing" ]; then
         printf '==> Klipper checks skipped: missing%s\n' "$missing"
-        hint_install | sed 's/^/    /'
-        record "Klipper parser + loader" SKIP "missing$missing"
-        SKIPPED=$((SKIPPED + 1))
+        skip "Klipper parser + loader" "missing$missing" "$(hint_install)"
         return
     fi
 
@@ -85,11 +109,10 @@ klipper_check() {
         printf '==> Cloning Klipper\n'
         if ! git clone --depth 1 https://github.com/Klipper3d/klipper.git "$KLIPPER" \
                 >"$LOGS/klipper-clone.log" 2>&1; then
-            record "Clone Klipper" FAIL "see $LOGS/klipper-clone.log"
-            FAILED=$((FAILED + 1))
-            tail -n 15 "$LOGS/klipper-clone.log" | sed 's/^/    /'
+            fail "Clone Klipper" "see $LOGS/klipper-clone.log" "$LOGS/klipper-clone.log"
             return
         fi
+        record "Clone Klipper" PASS
     fi
 
     local venv=$WORK/klippy-env
@@ -97,9 +120,8 @@ klipper_check() {
         "$PYTHON" -m venv "$venv" >"$LOGS/klippy-env.log" 2>&1 || true
     fi
     if [ ! -x "$venv/bin/python" ]; then
-        record "Klipper host requirements" FAIL "cannot create a virtualenv, see $LOGS/klippy-env.log"
-        FAILED=$((FAILED + 1))
-        tail -n 15 "$LOGS/klippy-env.log" | sed 's/^/    /'
+        fail "Klipper host requirements" \
+            "cannot create a virtualenv, see $LOGS/klippy-env.log" "$LOGS/klippy-env.log"
         return
     fi
     if "$venv/bin/python" -m pip install --quiet --upgrade pip wheel \
@@ -108,10 +130,8 @@ klipper_check() {
             -r "$KLIPPER/scripts/klippy-requirements.txt" >>"$LOGS/klippy-env.log" 2>&1; then
         record "Klipper host requirements" PASS
     else
-        record "Klipper host requirements" FAIL \
-            "pip install failed, see $LOGS/klippy-env.log"
-        FAILED=$((FAILED + 1))
-        tail -n 15 "$LOGS/klippy-env.log" | sed 's/^/    /'
+        fail "Klipper host requirements" \
+            "pip install failed, see $LOGS/klippy-env.log" "$LOGS/klippy-env.log"
         return
     fi
 
