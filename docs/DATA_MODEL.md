@@ -82,7 +82,7 @@ pins are emitted as commented alternatives.
 
 ```
 probes[]
-  id, name, section (probe | bltouch | beacon | cartographer | sensorless)
+  id, name, section (probe | bltouch | beacon | cartographer | none | sensorless)
   uses_pin, needs_control_pin, virtual_endstop
   x_offset, y_offset, serial_placeholder (serial probes), source, notes
 ```

@@ -20,7 +20,6 @@ REQUIRED_SECTIONS = {
     "extruder",
     "heater_bed",
     "fan",
-    "safe_z_home",
     "gcode_macro G32",
 }
 
@@ -89,10 +88,13 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
             missing.add(f"mcu {selection.toolhead_mcu}")
         if (
             selection.probe
-            and selection.probe["section"] != "sensorless"
+            and selection.probe["section"] not in ("none", "sensorless")
             and selection.probe["section"] not in sections
         ):
             missing.add(selection.probe["section"])
+        if selection.z_homing == "probe" and "safe_z_home" not in sections:
+            # Probe homing needs a home_xy_position; a physical Z endstop homes in place.
+            missing.add("safe_z_home")
         leveling_section = (
             "quad_gantry_level"
             if selection.printer["leveling"] == "quad_gantry_level"
@@ -120,6 +122,9 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
                 report.errors.append(f"[{section_name}] {key} resolved to None")
             if "REPLACE_WITH" in value:
                 report.required_input.append(f"[{section_name}] {key}: {value}")
+            if key.startswith("spi_software_"):
+                # Software-SPI clock/data pins are shared by every driver on the bus.
+                continue
             if (key.endswith("_pin") or key == "pin") and value and "REPLACE" not in value:
                 used_pins.setdefault(value, []).append(f"[{section_name}] {key}")
 
@@ -226,21 +231,52 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
                     f"for a {selection.bed}mm {selection.printer['name']}"
                 )
 
-        limit_x = float(expected_x)
-        limit_y = float(expected_y)
+        bed_limit = float(selection.bed)
         for level_name in ("quad_gantry_level", "z_tilt"):
             for key, value in sections.get(level_name, []):
-                if key != "points":
+                if key != "points" or not value:
+                    # Empty values are the multi-line key line; coordinates follow.
                     continue
                 point = _coordinate(value)
                 if point is None:
+                    report.errors.append(
+                        f"[{level_name}] point {value!r} is not an X,Y pair"
+                    )
                     continue
                 x, y = point
-                if not (0 <= x <= limit_x and 0 <= y <= limit_y):
+                if not (0 <= x <= bed_limit and 0 <= y <= bed_limit):
                     report.errors.append(
-                        f"[{level_name}] point {value} is outside the build area "
-                        f"0..{limit_x:g} x 0..{limit_y:g}"
+                        f"[{level_name}] point {value} is outside the bed "
+                        f"0..{bed_limit:g} x 0..{bed_limit:g}"
                     )
+
+        mesh = dict(sections.get("bed_mesh", []))
+        if mesh:
+            if selection.probe and selection.probe["id"] in ("none", "sensorless"):
+                report.errors.append(
+                    "no Z probe is fitted but a [bed_mesh] section is present"
+                )
+            low = _coordinate(mesh.get("mesh_min", ""))
+            high = _coordinate(mesh.get("mesh_max", ""))
+            if low is None or high is None:
+                report.errors.append("[bed_mesh] mesh_min and mesh_max must be X,Y pairs")
+            else:
+                if low[0] >= high[0] or low[1] >= high[1]:
+                    report.errors.append(
+                        "[bed_mesh] mesh_min must be smaller than mesh_max on both axes"
+                    )
+                for label, (x, y) in (("mesh_min", low), ("mesh_max", high)):
+                    if not (0 <= x <= bed_limit and 0 <= y <= bed_limit):
+                        report.errors.append(
+                            f"[bed_mesh] {label} {x:g},{y:g} is outside the "
+                            f"{bed_limit:g}mm bed"
+                        )
+            counts = [part.strip() for part in str(mesh.get("probe_count", "")).split(",")]
+            try:
+                if any(int(count) < 2 for count in counts if count):
+                    report.errors.append("[bed_mesh] probe_count must be at least 2 per axis")
+            except ValueError:
+                report.errors.append("[bed_mesh] probe_count must be whole numbers")
 
         safe_home = dict(sections.get("safe_z_home", []))
         home_xy = safe_home.get("home_xy_position")
@@ -252,10 +288,10 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
                 )
             else:
                 x, y = point
-                if not (0 <= x <= limit_x and 0 <= y <= limit_y):
+                if not (0 <= x <= bed_limit and 0 <= y <= bed_limit):
                     report.errors.append(
                         f"[safe_z_home] home_xy_position {home_xy} is outside the "
-                        f"build area 0..{limit_x:g} x 0..{limit_y:g}"
+                        f"bed 0..{bed_limit:g} x 0..{bed_limit:g}"
                     )
 
     # Generic placeholder detection that does not depend on exact strings.

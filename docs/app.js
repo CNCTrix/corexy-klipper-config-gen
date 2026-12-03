@@ -25,6 +25,87 @@ const helpMap = {
   z_homing: 'z_homing', starters: 'starters', output_name: 'output_name',
 };
 
+const numericFields = {
+  custom_bed_size: { label: 'Bed size', positive: true, required: true },
+  build_x: { label: 'Build width X', positive: true },
+  build_y: { label: 'Build depth Y', positive: true },
+  build_z: { label: 'Build height Z', positive: true },
+  probe_x_offset: { label: 'Probe X offset' },
+  probe_y_offset: { label: 'Probe Y offset' },
+};
+
+// Which field a generator error belongs to, and where that field lives.
+const errorFields = [
+  { pattern: /bed size/i, field: 'custom_bed_size', step: 0 },
+  { pattern: /build x/i, field: 'build_x', step: 0 },
+  { pattern: /build y/i, field: 'build_y', step: 0 },
+  { pattern: /build z/i, field: 'build_z', step: 0 },
+  { pattern: /probe x offset/i, field: 'probe_x_offset', step: 4 },
+  { pattern: /probe y offset/i, field: 'probe_y_offset', step: 4 },
+];
+
+const fieldErrors = {};
+let busy = false;
+
+function validateNumber(id, value) {
+  const rule = numericFields[id];
+  if (!rule) return '';
+  const text = String(value === null || value === undefined ? '' : value).trim();
+  if (!text) return rule.required ? `${rule.label} is required.` : '';
+  const number = Number(text);
+  if (!Number.isFinite(number)) return `${rule.label} must be a number.`;
+  if (rule.positive && number <= 0) return `${rule.label} must be greater than zero.`;
+  return '';
+}
+
+function showFieldError(id, message) {
+  const box = $(`error-${id}`);
+  const input = $(id);
+  if (box) { box.textContent = message || ''; box.hidden = !message; }
+  if (input) input.classList.toggle('invalid', Boolean(message));
+}
+
+function applyFieldError(id) {
+  const input = $(id);
+  if (!input) return;
+  const message = validateNumber(id, input.value);
+  if (message) fieldErrors[id] = message; else delete fieldErrors[id];
+  showFieldError(id, message);
+  updateControls();
+}
+
+function updateControls() {
+  const invalid = Object.values(fieldErrors).some(Boolean);
+  $('next').disabled = invalid;
+  $('generate').disabled = invalid || busy;
+}
+
+function focusFieldForError(message) {
+  const match = errorFields.find((entry) => entry.pattern.test(message));
+  if (!match) return;
+  const target = activeSteps().findIndex((item) => steps.indexOf(item) === match.step);
+  if (target === -1) return;
+  step = target;
+  renderStep();
+  if (!$(match.field)) return;
+  fieldErrors[match.field] = message.split('\n')[0];
+  showFieldError(match.field, fieldErrors[match.field]);
+  updateControls();
+  const input = $(match.field);
+  if (input) input.focus();
+}
+
+function bindNumeric(id, key) {
+  const element = $(id);
+  if (!element) return;
+  const apply = () => {
+    state[key] = element.value;
+    applyFieldError(id);
+  };
+  element.addEventListener('input', apply);
+  element.addEventListener('change', apply);
+}
+
 function helpButton(fieldId) {
   const topic = helpMap[fieldId];
   if (!topic) return '';
@@ -131,6 +212,7 @@ async function boot() {
 function field(id, label, control, hint) {
   return `<div class="field"><label for="${id}">${escapeHtml(label)}${helpButton(id)}</label>${control}` +
     (hint ? `<p class="hint">${escapeHtml(hint)}</p>` : '') +
+    `<p class="field-error" id="error-${id}" hidden></p>` +
     `<div class="help-box" id="help-${id}" hidden></div></div>`;
 }
 
@@ -163,6 +245,7 @@ function revisionsFor(printerId) {
 
 function renderMachine() {
   const isPreset = ['250', '300', '350'].includes(state.bed);
+  if (isPreset) delete fieldErrors.custom_bed_size;
   const bedOptions = [['250', '250 mm'], ['300', '300 mm'], ['350', '350 mm'], ['custom', 'Custom size']];
   const familyOptions = data.printers.map((p) => [p.id,
     p.id === 'flying_gantry'
@@ -191,8 +274,11 @@ function renderMachine() {
     const value = $('bed').value;
     state.bed = value === 'custom' ? '' : value;
   });
-  bind('custom_bed_size', 'bed');
-  ['build_x', 'build_y', 'build_z'].forEach((key) => bind(key, key));
+  ['build_x', 'build_y', 'build_z'].forEach((key) => bindNumeric(key, key));
+  if (!isPreset) {
+    bindNumeric('custom_bed_size', 'bed');
+    applyFieldError('custom_bed_size');
+  }
 }
 
 function renderBoard() {
@@ -264,7 +350,8 @@ function renderProbe() {
     ['cartographer', 'Cartographer'],
     ['klicky', 'Klicky mechanical probe'],
     ['tap', 'TAP nozzle contact'],
-    ['sensorless', 'No probe — use motor stall homing'],
+    ['none', 'No probe — Z endstop, X/Y endstops'],
+    ['sensorless', 'No probe — Z endstop, X/Y stall homing'],
   ];
   const advanced = `
     <h3>Probe details</h3>
@@ -291,14 +378,16 @@ function renderProbe() {
     if ($('probe').value === 'sensorless') {
       state.xy_homing = 'sensorless';
       state.z_homing = 'endstop';
+    } else if ($('probe').value === 'none') {
+      state.z_homing = 'endstop';
     } else if (state.xy_homing === 'sensorless') {
       state.xy_homing = 'endstop';
       if (state.z_homing === 'endstop') state.z_homing = 'probe';
     }
   });
-  ['probe_pin', 'probe_control_pin', 'probe_x_offset', 'probe_y_offset',
-    'xy_homing', 'xy_diag_x', 'xy_diag_y', 'z_homing', 'starters', 'output_name']
-    .forEach((key) => bind(key, key));
+  ['probe_pin', 'probe_control_pin', 'xy_homing', 'xy_diag_x', 'xy_diag_y',
+    'z_homing', 'starters', 'output_name'].forEach((key) => bind(key, key));
+  ['probe_x_offset', 'probe_y_offset'].forEach((key) => bindNumeric(key, key));
 }
 
 function renderReview() {
@@ -330,6 +419,10 @@ function renderStep() {
   const last = step === list.length - 1;
   $('next').hidden = last;
   $('generate').hidden = !last;
+  for (const id of Object.keys(numericFields)) {
+    if ($(id)) showFieldError(id, fieldErrors[id] || '');
+  }
+  updateControls();
 }
 
 function buildArgs() {
@@ -372,8 +465,9 @@ function buildArgs() {
 async function generate() {
   const { args, safeName } = buildArgs();
   const button = $('generate');
-  button.disabled = true;
+  busy = true;
   button.textContent = 'Generating… (first load may take a minute)';
+  updateControls();
   $('error').hidden = true;
   $('error').textContent = '';
   pyStderr = [];
@@ -415,8 +509,9 @@ rc = generate.main(list(argv))
     `);
     const rc = Number(pyodide.globals.get('rc'));
     if (rc !== 0) {
-      const detail = pyStderr.filter(Boolean).slice(-12).join('\n');
-      throw new Error(detail || `Generator exited with code ${rc}.`);
+      const lines = pyStderr.map((line) => String(line).trim()).filter(Boolean);
+      const errorLine = [...lines].reverse().find((line) => /error:/i.test(line));
+      throw new Error(errorLine || lines.slice(-12).join('\n') || `Generator exited with code ${rc}.`);
     }
 
     const folder = `/work/out/${safeName}`;
@@ -441,8 +536,9 @@ rc = generate.main(list(argv))
   } catch (error) {
     showError(error);
   } finally {
-    button.disabled = false;
+    busy = false;
     button.textContent = 'Generate bundle';
+    updateControls();
   }
 }
 
@@ -454,6 +550,7 @@ function showError(error) {
   if (!message) message = String(error);
   $('error').hidden = false;
   $('error').textContent = `Something went wrong:\n${message}`;
+  if (!$('wizard').hidden) focusFieldForError(message);
 }
 
 $('advanced-mode').addEventListener('change', (event) => {

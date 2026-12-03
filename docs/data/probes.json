@@ -72,6 +72,17 @@
       "notes": ["Connects by USB serial or CAN. Set homing_retract_dist to 0 on Z."]
     },
     {
+      "id": "none",
+      "name": "No Z probe fitted",
+      "section": "none",
+      "uses_pin": false,
+      "virtual_endstop": false,
+      "x_offset": "0",
+      "y_offset": "0",
+      "source": "https://www.klipper3d.org/Config_Reference.html#probe",
+      "notes": ["Z homes on a physical endstop; X/Y use their endstops unless sensorless homing is selected."]
+    },
+    {
       "id": "sensorless",
       "name": "TMC sensorless homing (X/Y virtual endstops)",
       "section": "sensorless",

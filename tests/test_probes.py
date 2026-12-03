@@ -33,7 +33,7 @@ class ProbeTests(unittest.TestCase):
         options = self.catalog.probe_options()
         self.assertEqual(set(options), {
             "inductive", "klicky", "tap", "bltouch",
-            "beacon", "cartographer", "sensorless",
+            "beacon", "cartographer", "none", "sensorless",
         })
 
     def test_all_probe_types_render(self):
@@ -84,7 +84,23 @@ class ProbeTests(unittest.TestCase):
         z_section = config.split("[stepper_z]")[1].split("[")[0]
         self.assertIn("endstop_pin: PG10", z_section)
         self.assertNotIn("\n[bed_mesh]\n", config)
+        self.assertNotIn("BED_MESH_CALIBRATE", config)
+        self.assertNotIn("\n[safe_z_home]\n", config)
         self.assertEqual(validate_config(config, selection).errors, [])
+
+    def test_no_probe_option(self):
+        selection = self.select("none")
+        self.assertEqual(selection.z_homing, "endstop")
+        self.assertEqual(selection.xy_homing, "endstop")
+        config = render_printer_cfg(selection, self.today)
+        self.assertIn("No Z probe is fitted", config)
+        self.assertNotIn("[probe]", config)
+        self.assertNotIn("\n[bed_mesh]\n", config)
+        self.assertNotIn("[gcode_macro HOME_SEQ]", config)
+        self.assertNotIn("\n[safe_z_home]\n", config)
+        self.assertEqual(validate_config(config, selection).errors, [])
+        verify = render_verify_md(selection)
+        self.assertIn("No Z probe fitted", verify)
 
     def test_overrides(self):
         selection = self.select(

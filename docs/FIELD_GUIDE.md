@@ -81,7 +81,7 @@ Neopixel count and colour order for toolhead LEDs. If the selected electronics b
 
 ### Probe
 
-Seven sensing options: `inductive`, `klicky`, `tap`, `bltouch`, `beacon`, `cartographer` and `sensorless`. Switch probes use `[probe]`, BLTouch uses `[bltouch]`, Beacon and Cartographer are serial devices with their own sections. `sensorless` means **no Z probe is fitted**: it selects XY stall homing and a physical Z endstop, and the generator omits the probe and bed-mesh sections. See the [README](../README.md#bed-leveling-and-probing).
+Eight sensing options: `inductive`, `klicky`, `tap`, `bltouch`, `beacon`, `cartographer`, `none` and `sensorless`. Switch probes use `[probe]`, BLTouch uses `[bltouch]`, Beacon and Cartographer are serial devices with their own sections. `none` means **no Z probe at all**: Z homes on the physical endstop and X/Y on their endstops. `sensorless` is also no Z probe, but adds TMC StallGuard X/Y homing. Both omit the probe and bed-mesh sections. See the [README](../README.md#bed-leveling-and-probing).
 
 ### Probe pins and offsets
 
@@ -93,11 +93,11 @@ Pins come from the selected board unless overridden. X/Y offsets are the probe's
 
 ### Z homing
 
-By default Z homes with the selected probe through `probe:z_virtual_endstop`. Choose `endstop` only if you have a physical Z endstop wired; selecting `sensorless`/no probe forces this automatically. The generated `[safe_z_home]` uses the bed center as a safe default — change `home_xy_position` to the real Z endstop location.
+By default Z homes with the selected probe through `probe:z_virtual_endstop`. Choose `endstop` only if you have a physical Z endstop wired; selecting `none` or `sensorless` forces this automatically. For probe homing the generated `[safe_z_home]` uses the bed center. With a physical endstop the section is omitted, because Klipper homes Z at the current XY — add `[safe_z_home]` yourself if the switch is not near the XY home corner.
 
 ### Starter sections
 
-The generated `PRINT_START`/`PRINT_END` macros, bed mesh and input-shaper placeholders are starting points. The bed-mesh bounds are calculated from the bed size, build limits and probe offsets; with no Z probe, the mesh section is omitted. Tune everything after the basic checks pass.
+The generated `PRINT_START`/`PRINT_END` macros, bed mesh and input-shaper placeholders are starting points. The bed-mesh bounds are calculated from the bed size, build limits and probe offsets, the probe count scales with the mesh, and `PRINT_START` runs `BED_MESH_CALIBRATE`; with no Z probe, the mesh section is omitted. Tune everything after the basic checks pass.
 
 ## Output
 

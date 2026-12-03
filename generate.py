@@ -52,7 +52,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--motor", help="extruder motor id (NEMA 17 1.8/0.9, ...)")
     parser.add_argument("--fans", help="part cooling fan configuration id")
     parser.add_argument("--rgb", help="RGB/neopixel configuration id")
-    parser.add_argument("--probe", help="probe/sensor type: inductive, klicky, tap, bltouch, beacon, cartographer, sensorless")
+    parser.add_argument("--probe", help="probe/sensor type: inductive, klicky, tap, bltouch, beacon, cartographer, none, sensorless")
     parser.add_argument("--probe-pin", help="override the probe sensor pin")
     parser.add_argument("--probe-control-pin", help="override the BLTouch control pin")
     parser.add_argument("--probe-x-offset", help="override probe X offset in mm")

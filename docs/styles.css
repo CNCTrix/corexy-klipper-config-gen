@@ -95,6 +95,9 @@ button:disabled { opacity: 0.5; }
   white-space: pre-wrap;
 }
 
+.field-error { color: #f08a96; font-size: 0.85rem; margin: 4px 0 0; }
+input.invalid { border-color: #b64b5a; }
+
 .review { margin: 0; }
 .review div { padding: 6px 0; border-bottom: 1px solid var(--border); }
 .review strong { color: var(--accent); }
