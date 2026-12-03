@@ -61,6 +61,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--z-homing", choices=["endstop", "probe"], default="probe", help="Z homing method")
     parser.add_argument("--xy-diag-x", help="X driver DIAG pin for sensorless homing")
     parser.add_argument("--xy-diag-y", help="Y driver DIAG pin for sensorless homing")
+    parser.add_argument("--z-endstop-x", help="measured X of the physical Z endstop in mm")
+    parser.add_argument("--z-endstop-y", help="measured Y of the physical Z endstop in mm")
     parser.add_argument("--out", default="out", help="output directory (default: out)")
     parser.add_argument("--no-starters", action="store_true", help="omit starter macros and calibration sections")
     parser.add_argument(
@@ -198,6 +200,8 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         args.z_homing,
         args.xy_diag_x,
         args.xy_diag_y,
+        args.z_endstop_x,
+        args.z_endstop_y,
     )
 
 
