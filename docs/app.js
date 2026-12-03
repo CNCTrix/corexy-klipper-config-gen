@@ -614,6 +614,18 @@ function renderToolheadBoard() {
     ${variants.length ? select('toolhead_variant', 'Driver version', [['', 'Default']].concat(variants), state.toolhead_variant) : ''}
     ${connections.length ? select('connection', 'Data link', [['auto', 'Auto']].concat(connections.map((c) => [c, c === 'can' ? 'CAN — native CAN or USB-to-CAN adapter' : 'USB + power harness'])), state.connection) + (state.connection === 'usb' ? '<p class="hint">USB carries data and logic power only; the power harness supplies the heater and fans.</p>' : '') : ''}
     ${needsAdapter ? select('can_adapter', 'USB-to-CAN adapter', adapterOptions, state.can_adapter, canState === 'unknown' ? `CAN support on the ${mainboard.name} is undocumented; an adapter is the safe choice.` : `The ${mainboard.name} has no native CAN bus, so the host needs one of these.`) : ''}`;
+  const adxl = (board && board.pins && board.pins.adxl) || null;
+  const axesMap = (adxl && adxl.axes_map) || 'x,y,z';
+  const details = adxl
+    ? `<h3>Toolhead details</h3>
+      <div class="review">
+        <div><strong>Accelerometer:</strong> ${escapeHtml(adxl.chip)}</div>
+        <div><strong>Axes map:</strong> ${escapeHtml(axesMap)}</div>
+      </div>
+      <p class="hint">${adxl.axes_map
+        ? `This board mounts the sensor rotated, so printer.cfg emits axes_map: ${escapeHtml(axesMap)}. VERIFY.md has the ACCELEROMETER_QUERY check that proves it.`
+        : "The sensor is mounted in the default orientation, so printer.cfg keeps Klipper's x,y,z map."}</p>`
+    : '';
   $('step').innerHTML = `
     <div class="card">
       <h2>3. Toolhead wiring</h2>
@@ -624,6 +636,7 @@ function renderToolheadBoard() {
           t.name.startsWith(t.manufacturer) ? t.name : `${t.manufacturer} ${t.name}`,
         ])),
         state.toolhead)}
+      ${details}
       ${state.advanced ? advanced : `<p class="hint">Traditional wiring runs the extruder, hotend heater, thermistor, fans and probe to the mainboard. Choose a board to use CAN (native, or through a USB-to-CAN adapter) or USB plus its power harness.</p>`}
     </div>`;
   bind('toolhead', 'toolhead', () => {
