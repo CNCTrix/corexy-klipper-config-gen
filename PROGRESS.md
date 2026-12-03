@@ -15,13 +15,13 @@ Updated: 2026-12-03
 - **GitHub Actions:** `generate.yml` (manual form), `generate-advanced.yml`
   (free-form CLI), `test.yml` (4 OS × 3 Python), `browser-tests.yml`,
   `live-smoke.yml`, `source-links.yml` (weekly provenance check).
-- **Tests:** `unittest` (189 tests, 9 skipped without Klipper env vars) and
+- **Tests:** `unittest` (192 tests, 9 skipped without Klipper env vars) and
   Playwright (62 tests on desktop Chromium, iPhone WebKit, Android Chromium).
 
 ## What works
 
-- 399-bundle `--matrix` generates with 0 errors; 13 mainboards, 24 toolhead
-  boards, 46 designs, 8 probes, 6 USB-to-CAN adapters.
+- 579-bundle `--matrix` generates with 0 errors, 195 of them AWD; 13 mainboards,
+  24 toolhead boards, 46 designs, 8 probes, 6 USB-to-CAN adapters.
 - CAN adapters are offered only for CAN toolheads on boards without native CAN
   (7 boards are native CAN, 5 need an adapter), recorded in `printer.cfg`,
   `FIRMWARE.md`, `VERIFY.md` and `manifest.json`, and rejected for non-CAN
@@ -32,9 +32,9 @@ Updated: 2026-12-03
   across reloads, shares links, and falls back to defaults for retired ids.
 - Actions form: 25 inputs (GitHub's limit) with one `XxYxZ` `build_area` field,
   CAN adapter, hotend fan and RGB.
-- Klipper's own `ConfigFileReader` parses 543 generated configs in CI, plus a
-  repeated-section check, and `klippy` loads every AWD bundle in batch mode, so a
-  missing carriage `axis:` fails CI although a syntax parse accepts it.
+- Klipper's `ConfigFileReader` parses 723 generated configs in CI plus a
+  repeated-section check, and `klippy` loads every AWD bundle in batch mode with
+  STM32 and RP2040 dictionaries, so a missing carriage `axis:` fails CI.
 - `generate.py --from-manifest <bundle>/manifest.json` rebuilds a bundle from its
   own manifest, rejecting an unknown `schema_version` and retired ids; without
   `--out` it writes to `out/<config-name>`.
@@ -45,9 +45,9 @@ Updated: 2026-12-03
 - Restored values that only restate a probe or family default are skipped, so
   later data changes still reach rebuilt bundles; manifests written before those
   blocks existed still load, with the blocks treated as absent.
-- One step 1 dropdown covers flying gantry AB/AWD and fixed gantry 4/3/2 Z; AWD emits
-  `generic_cartesian` carriages with `axis:` plus four XY steppers, and the Mellow
-  Flyboard FLY407ZG is the first nine-driver board; Klipper parses and loads AWD in CI.
+- Step 1 covers AB/AWD and fixed-gantry 4/3/2 Z; AWD emits `generic_cartesian`
+  carriages with `axis:` on ten boards. Eight-driver boards reuse the E0 plus spare
+  socket, so they need a toolhead and `--matrix` adds a USB EBB.
 - Toolhead wiring: traditional cable, CAN (native or U2C + power feed) or USB + power harness; `wiring` in `manifest.json`.
 - `manifest.json` starts with `schema_version` (currently 1), documented in
   `docs/DATA_MODEL.md` with a consumer example; `MANIFEST_SCHEMA_VERSION` in
@@ -59,10 +59,10 @@ Updated: 2026-12-03
   extruder and hotend options, and the 42 mechanical components; `--check`
   and `tests/test_compat_page.py` fail when it falls behind.
 - `tools/check_sources.py` checks provenance: every `sources[]` entry in
-  `data/*.json` is fetched (21 URLs) or must exist as a reference file (41
-  files), failing on 404/410, network errors and unlisted bot blocks; hosts
-  that block automated requests need a reason in
-  `tools/source_link_allowlist.json`. `source-links.yml` runs it weekly.
+  `data/*.json` is fetched (21 URLs) or must exist as a reference file (44
+  files), failing on 404/410 and network errors; hosts that block automated
+  requests need a reason in `tools/source_link_allowlist.json`, and
+  `source-links.yml` runs it weekly.
 
 ## Bugs / known gaps
 
@@ -74,6 +74,6 @@ Updated: 2026-12-03
 
 ## Next step
 
-AWD runs on the Flyboard only: add `x1`/`y1` driver roles to Octopus, Spider, M8P and
-Kraken from their generic configs, then finish the 9- and 10-driver boards (Mellow Fly 9,
-FYSETC Spider King) with sourced pin maps.
+AWD covers ten boards. Next: add the remaining nine- and ten-driver boards (Mellow Fly 9,
+FYSETC Spider King) with sourced pin maps, and list AWD support per board in
+`docs/HARDWARE.md`.

@@ -27,8 +27,10 @@ placeholder leveling points with a warning.
 `G32` macro. `z_motors` determines how many `stepper_*` sections are rendered;
 `xy_drives` and `z_motor_options` list the combinations the form offers, and
 `xy_drive` (`ab` or `awd`) picks regular CoreXY or `generic_cartesian`. AWD boards
-add `x1` and `y1` driver roles next to `x` and `y`;
-the board must have a matching `z0` … `zN-1` set of pin entries.
+add `x1` and `y1` driver roles next to `x` and `y`; the board must have a matching
+`z0` … `zN-1` set of pin entries. On an eight-driver board `x1`/`y1` reuse the E0
+and spare sockets, so `corexycfg.model.awd_needs_toolhead` reports it and the
+generator requires a toolhead board that drives the extruder.
 
 ## `data/boards.json`
 

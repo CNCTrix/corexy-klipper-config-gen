@@ -93,6 +93,18 @@
           "heater_pin": "PA2",
           "sensor_pin": "PF4"
         },
+        "x1": {
+          "step_pin": "PE2",
+          "dir_pin": "PE3",
+          "enable_pin": "!PD4",
+          "driver_pin": "PE1"
+        },
+        "y1": {
+          "step_pin": "PE6",
+          "dir_pin": "PA14",
+          "enable_pin": "!PE0",
+          "driver_pin": "PD3"
+        },
         "bed": {
           "heater_pin": "PA3",
           "sensor_pin": "PF3"
@@ -113,7 +125,8 @@
       ],
       "notes": [
         "Heater bed pin PA3 is the documented SSR wiring; PA1 is the alternative BED_OUT wiring.",
-        "Probe alternatives: ~!PB7 (PROBE port), PG15 (DIAG_7, needs BAT85 diode), ~!PC5 (Octopus Pro PROBE port)."
+        "Probe alternatives: ~!PB7 (PROBE port), PG15 (DIAG_7, needs BAT85 diode), ~!PC5 (Octopus Pro PROBE port).",
+        "AWD uses the E0 and E1 sockets for the second X and Y motors, so it needs a toolhead board that drives the extruder."
       ],
       "can": {
         "native": true,
@@ -218,6 +231,18 @@
           "heater_pin": "PA2",
           "sensor_pin": "PF4"
         },
+        "x1": {
+          "step_pin": "PE2",
+          "dir_pin": "PE3",
+          "enable_pin": "!PD4",
+          "driver_pin": "PE1"
+        },
+        "y1": {
+          "step_pin": "PE6",
+          "dir_pin": "PA14",
+          "enable_pin": "!PE0",
+          "driver_pin": "PD3"
+        },
         "bed": {
           "heater_pin": "PA3",
           "sensor_pin": "PF3"
@@ -237,7 +262,8 @@
         }
       ],
       "notes": [
-        "This board was sold with three different MCUs. The generator will not guess: pick the firmware option matching the chip marking."
+        "This board was sold with three different MCUs. The generator will not guess: pick the firmware option matching the chip marking.",
+        "AWD uses the E0 and E1 sockets for the second X and Y motors, so it needs a toolhead board that drives the extruder."
       ],
       "can": {
         "native": true,
@@ -327,6 +353,18 @@
           "heater_pin": "PA0",
           "sensor_pin": "PF4"
         },
+        "x1": {
+          "step_pin": "PE2",
+          "dir_pin": "PE3",
+          "enable_pin": "!PD4",
+          "driver_pin": "PE1"
+        },
+        "y1": {
+          "step_pin": "PE6",
+          "dir_pin": "PA14",
+          "enable_pin": "!PE0",
+          "driver_pin": "PD3"
+        },
         "bed": {
           "heater_pin": "PA3",
           "sensor_pin": "PF3"
@@ -346,7 +384,8 @@
         }
       ],
       "notes": [
-        "Z1 enable and extruder heater differ from Octopus V1.1: !PA2 and PA0 respectively."
+        "Z1 enable and extruder heater differ from Octopus V1.1: !PA2 and PA0 respectively.",
+        "AWD uses the E0 and E1 sockets for the second X and Y motors, so it needs a toolhead board that drives the extruder."
       ],
       "can": {
         "native": true,
@@ -563,6 +602,18 @@
           "heater_pin": "PE3",
           "sensor_pin": "PA1"
         },
+        "x1": {
+          "step_pin": "PD10",
+          "dir_pin": "PD8",
+          "enable_pin": "!PD9",
+          "driver_pin": "PC7"
+        },
+        "y1": {
+          "step_pin": "PD3",
+          "dir_pin": "PD2",
+          "enable_pin": "!PD5",
+          "driver_pin": "PD4"
+        },
         "bed": {
           "heater_pin": "PB5",
           "sensor_pin": "PA0"
@@ -582,7 +633,8 @@
         }
       ],
       "notes": [
-        "M8P v1.x uses STM32G0B1; M8P v2.0 uses STM32H723. Make sure the board version matches the generated firmware notes."
+        "M8P v1.x uses STM32G0B1; M8P v2.0 uses STM32H723. Make sure the board version matches the generated firmware notes.",
+        "AWD reuses the E0 socket and the spare Motor4 socket, so it needs a toolhead board that drives the extruder."
       ],
       "can": {
         "native": "unknown",
@@ -672,6 +724,18 @@
           "heater_pin": "PE3",
           "sensor_pin": "PA1"
         },
+        "x1": {
+          "step_pin": "PD8",
+          "dir_pin": "PC6",
+          "enable_pin": "!PC7",
+          "driver_pin": "PD10"
+        },
+        "y1": {
+          "step_pin": "PD3",
+          "dir_pin": "PD2",
+          "enable_pin": "!PD5",
+          "driver_pin": "PD4"
+        },
         "bed": {
           "heater_pin": "PB5",
           "sensor_pin": "PA0"
@@ -704,6 +768,7 @@
       "name": "BigTreeTech Manta M8P V2.0",
       "confidence": "verified",
       "sources": [
+        "reference/klipper-m8p-v2.0.cfg",
         "reference/flying-gantry-m8p-v2.0.cfg",
         "reference/moving-bed-m8p-v2.0.cfg"
       ],
@@ -782,6 +847,18 @@
           "heater_pin": "PA0",
           "sensor_pin": "PB0"
         },
+        "x1": {
+          "step_pin": "PC7",
+          "dir_pin": "PC8",
+          "enable_pin": "!PD2",
+          "driver_pin": "PC6"
+        },
+        "y1": {
+          "step_pin": "PB4",
+          "dir_pin": "PB3",
+          "enable_pin": "!PB6",
+          "driver_pin": "PB5"
+        },
         "bed": {
           "heater_pin": "PA1",
           "sensor_pin": "PB1"
@@ -801,7 +878,8 @@
         }
       ],
       "notes": [
-        "V2.0 is a different MCU family from v1.x (STM32H723 vs STM32G0B1). Firmware binaries are not interchangeable."
+        "V2.0 is a different MCU family from v1.x (STM32H723 vs STM32G0B1). Firmware binaries are not interchangeable.",
+        "AWD reuses the E0 socket and the spare Motor4 socket, so it needs a toolhead board that drives the extruder."
       ],
       "can": {
         "native": "unknown",
@@ -813,6 +891,7 @@
       "name": "BigTreeTech Kraken",
       "confidence": "verified",
       "sources": [
+        "reference/klipper-kraken.cfg",
         "reference/flying-gantry-kraken.cfg",
         "reference/moving-bed-kraken.cfg"
       ],
@@ -897,6 +976,18 @@
           "heater_pin": "PF6",
           "sensor_pin": "PB1"
         },
+        "x1": {
+          "step_pin": "PE2",
+          "dir_pin": "PE1",
+          "enable_pin": "!PE0",
+          "driver_pin": "PD4"
+        },
+        "y1": {
+          "step_pin": "PB9",
+          "dir_pin": "PB8",
+          "enable_pin": "!PB7",
+          "driver_pin": "PD3"
+        },
         "bed": {
           "heater_pin": "PF7",
           "sensor_pin": "PB0"
@@ -916,7 +1007,7 @@
         }
       ],
       "notes": [
-        "No generic-bigtreetech-kraken.cfg exists in Klipper's config directory; pin data comes from the official upstream templates.",
+        "BTT's generic config documents S4 as the spare driver; the Voron templates put Z0 on S5 and the extruder on S3. AWD reuses S3 and S4, so it needs a toolhead board.",
         "Bed heater alternative BED_OUT wiring is PF5."
       ],
       "can": {
@@ -1006,6 +1097,18 @@
           "heater_pin": "PB15",
           "sensor_pin": "PC0"
         },
+        "x1": {
+          "step_pin": "PD5",
+          "dir_pin": "PD6",
+          "enable_pin": "!PD4",
+          "driver_pin": "PD7"
+        },
+        "y1": {
+          "step_pin": "PE1",
+          "dir_pin": "!PE0",
+          "enable_pin": "!PC5",
+          "driver_pin": "PD11"
+        },
         "bed": {
           "heater_pin": "PB4",
           "sensor_pin": "PC3"
@@ -1041,7 +1144,8 @@
       ],
       "notes": [
         "Spider 2.2 moves the bed thermistor to PB0 and the fans to PA13/PA14. Select the matching variant.",
-        "Spider has no native CAN bus; a toolhead board needs a separate USB/CAN adapter setup."
+        "Spider has no native CAN bus; a toolhead board needs a separate USB/CAN adapter setup.",
+        "AWD reuses the E0 socket and the spare extruder4 socket, so it needs a toolhead board that drives the extruder."
       ],
       "can": {
         "native": false,
@@ -1129,6 +1233,18 @@
           "heater_pin": "PF6",
           "sensor_pin": "PB0"
         },
+        "x1": {
+          "step_pin": "PA10",
+          "dir_pin": "PA9",
+          "enable_pin": "!PA15",
+          "driver_pin": "PD6"
+        },
+        "y1": {
+          "step_pin": "PA8",
+          "dir_pin": "PC7",
+          "enable_pin": "!PC9",
+          "driver_pin": "PG8"
+        },
         "bed": {
           "heater_pin": "PF5",
           "sensor_pin": "PB1"
@@ -1149,7 +1265,7 @@
       "notes": [
         "Z2 and Z3 use the Motor-6 and Motor-7 sockets (documented as extruder1/extruder2 in Klipper's generic file); the extruder stays on Motor-5 with HE0/T0.",
         "Probe input is PF11 (IND-Probe); the BLTouch header is PB15 sensor / PB14 control.",
-        "Motor-8 to Motor-10 stay free for extra extruders or accessories.",
+        "Motor-8 to Motor-10 stay free; AWD puts the second X and Y motors on Motor-8 and Motor-9, leaving Motor-10 free.",
         "No Voron 2.4 template exists for this board; verify the motor-socket assignment against your wiring."
       ],
       "can": {

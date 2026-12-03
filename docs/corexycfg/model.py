@@ -186,6 +186,20 @@ def index_by_id(items: list[dict[str, Any]], kind: str) -> dict[str, dict[str, A
     return result
 
 
+def awd_needs_toolhead(board: dict) -> bool:
+    """True when AWD's second X and Y motors take the extruder's socket.
+
+    An eight-driver board has no spare socket once X, Y and the printer's Z
+    motors are wired, so ``x1`` and ``y1`` reuse the E sockets and the extruder
+    has to run on a toolhead board instead.
+    """
+    pins = board["pins"]
+    e_step = (pins.get("e") or {}).get("step_pin")
+    return bool(e_step) and any(
+        (pins.get(role) or {}).get("step_pin") == e_step for role in ("x1", "y1")
+    )
+
+
 class Catalog:
     def __init__(self) -> None:
         self.printers = index_by_id(_load("printers.json")["printers"], "printer")
@@ -683,6 +697,13 @@ class Catalog:
                         "four XY drivers (a nine-driver board such as the Mellow "
                         "Flyboard FLY407ZG has them)"
                     )
+            if not toolhead_drives_extruder and awd_needs_toolhead(board):
+                raise ConfigError(
+                    f"board {board_id} has no free driver socket once X, Y and the "
+                    "Z motors are wired, so AWD moves the second X and Y motors into "
+                    "the E sockets; add a toolhead board that drives the extruder, or "
+                    "choose a board with nine or more driver sockets"
+                )
         needed = ["x", "y"] + (["x1", "y1"] if resolved_drive == "awd" else []) + ["z0", "bed"]
         if not toolhead_drives_extruder:
             needed.append("e")

@@ -7,10 +7,12 @@ board requirements fail here instead of on a printer. The ``axis:`` option that
 ``generic_cartesian`` needs on each carriage is exactly the kind of requirement
 a syntax-only parse cannot catch.
 
-Set ``KLIPPER_DIR`` to a Klipper checkout and ``KLIPPER_DICT`` to an MCU
-protocol dictionary built from it (Klipper's ``out/klipper.dict``). CI builds
-one with ``make`` before running this module; without either variable the tests
-are skipped so the normal suite stays dependency free.
+Set ``KLIPPER_DIR`` to a Klipper checkout, ``KLIPPER_DICT`` to a mainboard MCU
+protocol dictionary and ``KLIPPER_TOOLHEAD_DICT`` to an RP2040 one for the
+toolhead boards AWD needs on eight-driver mainboards (Klipper's
+``out/klipper.dict`` after each ``make``). CI builds both before running this
+module; without them the tests are skipped so the normal suite stays dependency
+free.
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ from corexycfg.render import render_printer_cfg
 
 KLIPPER_DIR = os.environ.get("KLIPPER_DIR")
 KLIPPER_DICT = os.environ.get("KLIPPER_DICT")
+KLIPPER_TOOLHEAD_DICT = os.environ.get("KLIPPER_TOOLHEAD_DICT")
 
 # A no-op command: klippy exits when the batch input ends, and this keeps the
 # run from depending on an empty file's end-of-file handling.
@@ -45,6 +48,7 @@ GCODE = "M400\n"
 PLACEHOLDERS = {
     "REPLACE_WITH_YOUR_THERMISTOR": "EPCOS 100K B57560G104F",
     "REPLACE_WITH_YOUR_MCU_ID": "dummy-mcu-id",
+    "REPLACE_WITH_YOUR_TOOLHEAD_ID": "dummy-toolhead-id",
 }
 
 # The generator leaves PID tuning to the user, but Klipper needs the
@@ -53,18 +57,23 @@ PID_VALUES = "pid_Kp: 22.2\npid_Ki: 1.08\npid_Kd: 114\n"
 
 
 @unittest.skipUnless(
-    KLIPPER_DIR and KLIPPER_DICT,
-    "set KLIPPER_DIR and KLIPPER_DICT to load configs with Klipper",
+    KLIPPER_DIR and KLIPPER_DICT and KLIPPER_TOOLHEAD_DICT,
+    "set KLIPPER_DIR, KLIPPER_DICT and KLIPPER_TOOLHEAD_DICT to load configs with Klipper",
 )
 class KlipperLoadTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.klipper = Path(KLIPPER_DIR).resolve()
         cls.dictionary = Path(KLIPPER_DICT).resolve()
+        cls.toolhead_dictionary = Path(KLIPPER_TOOLHEAD_DICT).resolve()
         if not (cls.klipper / "klippy" / "klippy.py").is_file():
             raise unittest.SkipTest(f"{cls.klipper} is not a Klipper checkout")
         if not cls.dictionary.is_file():
             raise unittest.SkipTest(f"{cls.dictionary} is not an MCU dictionary")
+        if not cls.toolhead_dictionary.is_file():
+            raise unittest.SkipTest(
+                f"{cls.toolhead_dictionary} is not an MCU dictionary"
+            )
         cls.catalog = Catalog()
         cls.tmp = Path(tempfile.mkdtemp(prefix="klipper-load-"))
         cls.addClassCleanup(shutil.rmtree, cls.tmp, True)
@@ -93,6 +102,13 @@ class KlipperLoadTests(unittest.TestCase):
         gcode_path.write_text(GCODE, encoding="utf-8")
         output_path = self.tmp / f"{name}.debug"
         log_path = self.tmp / f"{name}.log"
+        # Every MCU other than the unnamed main one (a toolhead board) needs its
+        # own protocol dictionary; batch mode reads it from -d <name>=<file>.
+        dictionaries = ["-d", str(self.dictionary)]
+        for mcu_name in dict.fromkeys(
+            re.findall(r"^\[mcu ([^\]]+)\]", text, flags=re.MULTILINE)
+        ):
+            dictionaries.extend(["-d", f"{mcu_name}={self.toolhead_dictionary}"])
         result = subprocess.run(
             [
                 sys.executable,
@@ -100,7 +116,7 @@ class KlipperLoadTests(unittest.TestCase):
                 str(config_path),
                 "-i", str(gcode_path),
                 "-o", str(output_path),
-                "-d", str(self.dictionary),
+                *dictionaries,
                 "-l", str(log_path),
             ],
             cwd=str(self.klipper),

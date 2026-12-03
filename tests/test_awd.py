@@ -46,8 +46,36 @@ class AwdTests(unittest.TestCase):
 
     def test_awd_needs_a_board_with_extra_xy_slots(self):
         with self.assertRaises(ConfigError) as caught:
-            self.resolve(board="spider", xy_drive="awd")
+            self.resolve(board="leviathan_v1_2", xy_drive="awd")
         self.assertIn("four XY drivers", str(caught.exception))
+
+    def test_eight_driver_board_needs_a_toolhead_for_awd(self):
+        with self.assertRaises(ConfigError) as caught:
+            self.resolve(board="octopus_v1_1", xy_drive="awd")
+        self.assertIn("toolhead board", str(caught.exception))
+
+    def test_eight_driver_board_puts_awd_in_the_e_sockets(self):
+        selection = self.resolve(
+            board="spider",
+            xy_drive="awd",
+            toolhead_id="btt_ebb_sb2209_usb",
+            connection="usb",
+        )
+        config = render_printer_cfg(selection, "2026-12-03")
+        self.assertIn("[stepper a1]", config)
+        self.assertIn("[stepper b1]", config)
+        self.assertIn("step_pin: PD5", config)  # E0 socket moves the second X
+        self.assertIn("step_pin: PE1", config)  # spare socket moves the second Y
+        self.assertNotIn("[tmc2209 stepper e]", config)
+
+    def test_ten_driver_board_keeps_the_onboard_extruder(self):
+        selection = self.resolve(board="octopus_max_ez", xy_drive="awd")
+        config = render_printer_cfg(selection, "2026-12-03")
+        self.assertIn("step_pin: PA10", config)  # Motor-8 drives the second X
+        self.assertIn("step_pin: PA8", config)  # Motor-9 drives the second Y
+        # The extruder stays on the mainboard's own driver.
+        self.assertIn("[tmc2209 extruder]", config)
+        self.assertIn("uart_pin: PG10", config)
 
     def test_awd_rejects_sensorless_homing(self):
         with self.assertRaises(ConfigError) as caught:
@@ -74,6 +102,23 @@ class AwdTests(unittest.TestCase):
         slugs = [selection.slug for selection in selections]
         self.assertEqual(len(slugs), len(set(slugs)), "duplicate matrix bundle")
         self.assertTrue(any(selection.xy_drive == "awd" for selection in selections))
+        # Eight-driver boards only reach AWD with the extruder on a toolhead.
+        self.assertTrue(
+            any(
+                selection.xy_drive == "awd"
+                and selection.board["id"] == "octopus_v1_1"
+                and selection.toolhead
+                for selection in selections
+            )
+        )
+        self.assertTrue(
+            any(
+                selection.xy_drive == "awd"
+                and selection.board["id"] == "octopus_max_ez"
+                and not selection.toolhead
+                for selection in selections
+            )
+        )
 
     def test_nine_driver_board_exposes_all_slots(self):
         board = self.catalog.boards[BOARD]
