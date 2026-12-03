@@ -79,6 +79,7 @@ toolheads[]
   variants[]                  optional driver overrides, e.g. tmc2209 / tmc2240
   firmware
     mcu, bootloader, clock, can_pins, usb_pins, can_speed
+  hardware_verified           optional YYYY-MM-DD a board was measured pin by pin
   driver
     type (tmc2209 | tmc2240 | tmc5160), mode (uart | spi_bus | spi_software)
     driver_pin, spi_bus | spi{miso,mosi,sclk}, sense_resistor, run_current, extra

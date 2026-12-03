@@ -1162,6 +1162,28 @@ def _geometry_origin(sel: Selection) -> str:
     return "from the printer profile"
 
 
+def _power_check_lines(sel: Selection) -> list[str]:
+    """The powered-off checks that catch a wrong pin before anything burns."""
+    return [
+        "## Before applying power",
+        "",
+        "Pin data in this bundle is matched to the board vendor's documentation; "
+        "no board in this catalogue has been measured, so a wrong pin can put "
+        "24 V on a signal or fire a heater. Do these with mains and 24 V "
+        "disconnected.",
+        "",
+        "- [ ] Continuity from each connector to the pin named in `printer.cfg`: "
+        "heater to `heater_pin`, hotend and bed thermistors to their "
+        "`sensor_pin`, every fan to its `[fan]`/`[heater_fan]` pin, probe signal "
+        "to `probe_pin`",
+        "- [ ] No continuity between any of those pins and 24 V or ground",
+        "- [ ] Hotend and bed thermistors read about 100 kOhm at room "
+        "temperature and fall when warmed by hand; a shorted one reads near 0",
+        "- [ ] 24 V input and heater polarity checked a second time, then power "
+        "up with heaters off and confirm `STATUS` reports no errors",
+    ]
+
+
 def _shaping_lines(sel: Selection) -> list[str]:
     """The orientation check that has to pass before input shaping."""
     adxl = ((sel.toolhead or {}).get("pins") or {}).get("adxl") or {}
@@ -1418,6 +1440,7 @@ def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str
         ]
     lines += _leveling_geometry_lines(sel, bundle_dir)
     lines += _shaping_lines(sel)
+    lines += _power_check_lines(sel)
     lines += [
         "",
         "## Specific warnings for this build",
