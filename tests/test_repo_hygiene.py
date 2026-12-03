@@ -5,7 +5,9 @@ but a CR that is followed by another CRLF (``\r\r\n``) survives normalisation
 as a literal character. It then shows up in every later diff of that file, and
 because git re-adds a CR on checkout, the file stays broken on every machine.
 ``docs/app.js`` and ``tests/browser/form.spec.js`` both drifted that way, so
-this test reads the staged/committed blobs and fails if any text file has a CR.
+this test reads the staged/committed blobs and fails if any text file has a CR,
+and a second test keeps the ``.gitattributes`` rule for shell, JS, Python and
+markdown in place so checkouts stay on LF.
 """
 
 from __future__ import annotations
@@ -38,8 +40,28 @@ class LineEndingTests(unittest.TestCase):
             [],
             "these tracked files contain a carriage return that is not a line"
             " ending, so every edit produces a whole-file diff; save them with LF"
-            " (`.gitattributes` keeps *.js and *.sh on LF)",
+            " (`.gitattributes` keeps *.sh, *.js, *.py and *.md on LF)",
         )
+
+
+    def test_gitattributes_pins_source_files_to_lf(self):
+        rules = {}
+        for line in (ROOT / ".gitattributes").read_text(encoding="utf-8").splitlines():
+            parts = line.split()
+            if len(parts) >= 2 and not line.lstrip().startswith("#"):
+                rules[parts[0]] = set(parts[1:])
+        for pattern in ("*.sh", "*.js", "*.py", "*.md"):
+            attributes = rules.get(pattern, set())
+            self.assertIn(
+                "text",
+                attributes,
+                f"{pattern} needs a text rule so git normalises it on commit",
+            )
+            self.assertIn(
+                "eol=lf",
+                attributes,
+                f"{pattern} needs eol=lf so every checkout is on LF",
+            )
 
 
 if __name__ == "__main__":
