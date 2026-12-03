@@ -320,7 +320,7 @@ Requires Python 3.10+. No third-party packages.
 | Mechanical toolhead | `--toolhead-design`, `--extruder`, `--hotend`, `--motor`, `--fans`, `--hotend-fan`, `--rgb` |
 | Probe/sensing | `--probe`, `--probe-pin`, `--probe-control-pin`, `--probe-x-offset`, `--probe-y-offset` |
 | Homing | `--xy-homing endstop\|sensorless`, `--z-homing endstop\|probe`, `--xy-diag-x`, `--xy-diag-y`, `--z-endstop-x`, `--z-endstop-y` |
-| Output/testing | `--list`, `--out`, `--from-manifest`, `--no-starters`, `--bed-soak`, `--matrix`, `--fail-on-errors`, `--version` |
+| Output/testing | `--list`, `--out`, `--from-manifest`, `--no-starters`, `--bed-soak`, `--matrix`, `--fail-on-errors`, `--strict`, `--version` |
 
 ## Mainboards and firmware
 
