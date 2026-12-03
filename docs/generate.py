@@ -171,6 +171,13 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
                 "sensor": selection.probe_pin,
                 "control": selection.probe_control_pin,
             },
+            "probe_offsets": {
+                "x": selection.probe_x_offset,
+                "y": selection.probe_y_offset,
+            },
+            "diag_pins": {"x": selection.xy_diag_x, "y": selection.xy_diag_y},
+            "z_endstop": {"x": selection.z_endstop_x, "y": selection.z_endstop_y},
+            "bed_soak": selection.bed_soak,
             "toolhead_design": selection.design["id"] if selection.design else None,
             "components": {
                 "extruder": selection.extruder["id"] if selection.extruder else None,
@@ -236,6 +243,18 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
 
 
 
+DIAG_PLACEHOLDERS = {"REPLACE_WITH_X_DIAG_PIN", "REPLACE_WITH_Y_DIAG_PIN"}
+
+
+def _manifest_override(value, default):
+    """Keep a recorded override, but drop values that are just the default."""
+    if value is None or value == "":
+        return None
+    if default is not None and str(value) == str(default):
+        return None
+    return value
+
+
 def read_manifest(path: Path) -> dict:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -262,7 +281,11 @@ def selection_from_manifest(catalog: Catalog, manifest: dict):
     overridden = bool(selection.get("build_overridden"))
     homing = selection.get("homing") or {}
     pins = selection.get("probe_pins") or {}
+    offsets = selection.get("probe_offsets") or {}
+    diag = selection.get("diag_pins") or {}
+    switch = selection.get("z_endstop") or {}
     components = selection.get("components") or {}
+    probe = catalog.probes.get(selection.get("probe")) or {}
     return catalog.resolve(
         selection.get("printer"),
         selection.get("revision"),
@@ -288,10 +311,15 @@ def selection_from_manifest(catalog: Catalog, manifest: dict):
         selection.get("probe"),
         pins.get("sensor"),
         pins.get("control"),
-        None,
-        None,
+        _manifest_override(offsets.get("x"), probe.get("x_offset")),
+        _manifest_override(offsets.get("y"), probe.get("y_offset")),
         homing.get("xy") or "endstop",
         homing.get("z") or "probe",
+        None if diag.get("x") in (None, "") or diag.get("x") in DIAG_PLACEHOLDERS else diag["x"],
+        None if diag.get("y") in (None, "") or diag.get("y") in DIAG_PLACEHOLDERS else diag["y"],
+        switch.get("x") or None,
+        switch.get("y") or None,
+        selection.get("bed_soak"),
     )
 
 def matrix_selections(catalog: Catalog):

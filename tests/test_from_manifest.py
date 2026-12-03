@@ -54,6 +54,43 @@ class FromManifestTests(unittest.TestCase):
         self.assertEqual(rebuilt.can_adapter["id"], "fysetc_ucan")
         self.assertEqual(rebuilt.hotend_fan["id"], "hotend_4010")
 
+    def test_round_trip_restores_probe_and_homing_overrides(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = self.write_bundle(
+                Path(tmp),
+                board_id="octopus_v1_1",
+                probe_id="bltouch",
+                probe_pin="PA2",
+                probe_control_pin="PA1",
+                probe_x_offset="-5",
+                probe_y_offset="30",
+                xy_homing="sensorless",
+                xy_diag_x="PG6",
+                xy_diag_y="PG9",
+                z_homing="endstop",
+                z_endstop_x="125",
+                z_endstop_y="125",
+                bed_soak="180",
+            )
+            original = (Path(tmp) / "printer.cfg").read_text(encoding="utf-8")
+            recorded = manifest["selection"]
+            self.assertEqual(recorded["probe_pins"], {"sensor": "PA2", "control": "PA1"})
+            self.assertEqual(recorded["probe_offsets"], {"x": "-5", "y": "30"})
+            self.assertEqual(recorded["diag_pins"], {"x": "PG6", "y": "PG9"})
+            self.assertEqual(recorded["z_endstop"], {"x": "125", "y": "125"})
+            self.assertEqual(recorded["bed_soak"], 180)
+            rebuilt = selection_from_manifest(self.catalog, manifest)
+        self.assertEqual(render_printer_cfg(rebuilt, TODAY), original)
+
+    def test_manifest_without_the_override_blocks_still_rebuilds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = self.write_bundle(Path(tmp))
+        for key in ("probe_offsets", "diag_pins", "z_endstop", "bed_soak"):
+            manifest["selection"].pop(key, None)
+        selection = selection_from_manifest(self.catalog, manifest)
+        self.assertEqual(selection.xy_diag_x, "REPLACE_WITH_X_DIAG_PIN")
+        self.assertEqual(selection.probe_x_offset, "0")
+
     def test_unknown_schema_version_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             manifest = self.write_bundle(Path(tmp))
