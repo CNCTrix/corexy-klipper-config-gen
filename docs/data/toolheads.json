@@ -173,7 +173,7 @@
       ],
       "firmware": {
         "mcu": "RP2040",
-        "bootloader": "see board documentation",
+        "bootloader": "None (RP2040 UF2)",
         "clock": "not applicable",
         "can_pins": "gpio4/gpio5",
         "usb_pins": "USB",
@@ -410,7 +410,7 @@
       ],
       "firmware": {
         "mcu": "RP2040",
-        "bootloader": "see board documentation",
+        "bootloader": "None (RP2040 UF2)",
         "clock": "not applicable",
         "can_pins": null,
         "usb_pins": "USB",
@@ -512,7 +512,7 @@
       ],
       "firmware": {
         "mcu": "RP2040",
-        "bootloader": "see board documentation",
+        "bootloader": "None (RP2040 UF2)",
         "clock": "not applicable",
         "can_pins": "see board documentation",
         "usb_pins": "USB",
@@ -572,7 +572,7 @@
       ],
       "firmware": {
         "mcu": "RP2040",
-        "bootloader": "see board documentation",
+        "bootloader": "None (RP2040 UF2)",
         "clock": "not applicable",
         "can_pins": "see board documentation",
         "usb_pins": "USB",
@@ -642,7 +642,7 @@
       ],
       "firmware": {
         "mcu": "RP2040",
-        "bootloader": "see board documentation",
+        "bootloader": "None (RP2040 UF2)",
         "clock": "not applicable",
         "can_pins": "CAN or RS232",
         "usb_pins": "USB",
@@ -698,7 +698,7 @@
       ],
       "firmware": {
         "mcu": "RP2040",
-        "bootloader": "see board documentation",
+        "bootloader": "None (RP2040 UF2)",
         "clock": "not applicable",
         "can_pins": "CAN or RS232",
         "usb_pins": "USB",
@@ -754,7 +754,7 @@
       ],
       "firmware": {
         "mcu": "RP2040",
-        "bootloader": "see board documentation",
+        "bootloader": "None (RP2040 UF2)",
         "clock": "not applicable",
         "can_pins": "see board documentation",
         "usb_pins": "USB",
@@ -877,7 +877,7 @@
       ],
       "firmware": {
         "mcu": "RP2040",
-        "bootloader": "see board documentation",
+        "bootloader": "None (RP2040 UF2)",
         "clock": "not applicable",
         "can_pins": "see board documentation",
         "usb_pins": "USB",

@@ -967,6 +967,16 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     return "\n".join(out).rstrip() + "\n"
 
 
+def _firmware_field(value: str, sources: list[str] | None) -> str:
+    """Point a vendor-specific firmware value at the board's own page."""
+    if "see board documentation" not in str(value):
+        return str(value)
+    for source in sources or []:
+        if str(source).startswith("http"):
+            return f"see the [board documentation]({source})"
+    return str(value)
+
+
 def render_firmware_md(selection: Selection) -> str:
     sel = selection
     fw = sel.firmware
@@ -977,8 +987,8 @@ def render_firmware_md(selection: Selection) -> str:
         "| Parameter | Value |",
         "| --- | --- |",
         f"| MCU | {fw['mcu']} |",
-        f"| Bootloader | {fw['bootloader']} |",
-        f"| Clock reference | {fw['clock']} |",
+        f"| Bootloader | {_firmware_field(fw['bootloader'], sel.board.get('sources'))} |",
+        f"| Clock reference | {_firmware_field(fw['clock'], sel.board.get('sources'))} |",
         f"| Driver | {_driver_summary(sel.driver)} |",
         f"| Pin data confidence | {sel.board['confidence']} |",
         f"| Bed | {sel.bed} mm |",
@@ -1033,8 +1043,8 @@ def render_firmware_md(selection: Selection) -> str:
             "| --- | --- |",
             f"| Connection | {sel.connection.upper()} |",
             f"| MCU | {tfw['mcu']} |",
-            f"| Bootloader | {tfw['bootloader']} |",
-            f"| Clock reference | {tfw['clock']} |",
+            f"| Bootloader | {_firmware_field(tfw['bootloader'], th['sources'])} |",
+            f"| Clock reference | {_firmware_field(tfw['clock'], th['sources'])} |",
             f"| Driver | {sel.toolhead_driver['type']} ({sel.toolhead_driver['mode']}) |",
             f"| Pin data confidence | {th['confidence']} |",
             "",
@@ -1372,7 +1382,10 @@ def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str
         "https://www.klipper3d.org/Config_checks.html",
         "",
         "- [ ] MCU serial in `printer.cfg` matches `ls /dev/serial/by-id/`",
-        "- [ ] Firmware was built for " f"{sel.firmware['mcu']} / {sel.firmware['bootloader']} / {sel.firmware['clock']}",
+        "- [ ] Firmware was built for "
+        f"{sel.firmware['mcu']} / "
+        f"{_firmware_field(sel.firmware['bootloader'], sel.board.get('sources'))} / "
+        f"{_firmware_field(sel.firmware['clock'], sel.board.get('sources'))}",
         "- [ ] Thermistor types for hotend and bed match the installed sensors",
         "- [ ] Hotend and bed heaters are on the correct output; temperatures rise and fall correctly",
         "- [ ] Each X/Y/Z motor direction moves the toolhead the expected way (test one axis at a time, low current)",

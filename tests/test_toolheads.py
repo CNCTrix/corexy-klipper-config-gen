@@ -125,6 +125,24 @@ class ToolheadTests(unittest.TestCase):
         with self.assertRaises(ConfigError):
             self.select("btt_ebb_sb2240_2209_can", "can", variant="does_not_exist")
 
+    def test_rp2040_toolheads_name_their_flashing_method(self):
+        for toolhead_id, toolhead in self.catalog.toolheads.items():
+            fw = toolhead.get("firmware") or {}
+            if "RP2040" not in str(fw.get("mcu")):
+                continue
+            if "Katapult" in str(fw.get("bootloader")):
+                continue
+            self.assertEqual(
+                fw.get("bootloader"),
+                "None (RP2040 UF2)",
+                f"{toolhead_id} must say how an RP2040 is flashed",
+            )
+
+    def test_vendor_specific_firmware_links_to_the_board_page(self):
+        firmware = render_firmware_md(self.select("mellow_sht36_v2", "can"))
+        self.assertIn("see the [board documentation](", firmware)
+        self.assertIn("https://", firmware)
+
     def test_verify_md_lists_the_powered_off_pin_checks(self):
         verify = render_verify_md(self.select("mellow_sht36_lis3dh", "usb"))
         self.assertIn("## Before applying power", verify)

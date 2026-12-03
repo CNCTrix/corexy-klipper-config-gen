@@ -341,6 +341,61 @@ class KlipperLoadTests(unittest.TestCase):
                 f"Klipper rejected {len(failures)} toolhead config(s):\n\n{report}"
             )
 
+    def test_rebuilt_and_custom_bundles_load(self):
+        """A manifest round-trip and CLI-only overrides must not break loading."""
+        from generate import (
+            build_parser,
+            resolve_args,
+            selection_from_manifest,
+            write_bundle,
+        )
+
+        selections = list(matrix_selections(self.catalog))
+        picks = [selections[index] for index in (0, 300, 600, len(selections) - 1)]
+        failures = []
+        with tempfile.TemporaryDirectory() as tmp:
+            for index, selection in enumerate(picks):
+                manifest = write_bundle(
+                    selection, Path(tmp) / f"rebuilt{index}", "2026-12-03"
+                )
+                rebuilt = selection_from_manifest(self.catalog, manifest)
+                code, detail = self.load(
+                    f"rebuilt{index}",
+                    self.rendered(rebuilt),
+                    self.dictionary_for(rebuilt),
+                    self.toolhead_dictionary_for(rebuilt),
+                )
+                if code != 0:
+                    failures.append((rebuilt.slug, self.error_lines(detail)[-600:]))
+        customs = (
+            (
+                "custom-geometry",
+                [
+                    "--printer", "flying_gantry", "--bed", "250",
+                    "--board", "octopus_v1_1", "--build-x", "200",
+                    "--build-y", "260", "--build-z", "180",
+                ],
+            ),
+            (
+                "no-starters",
+                [
+                    "--printer", "moving_bed", "--bed", "300",
+                    "--board", "octopus_v1_1", "--no-starters",
+                ],
+            ),
+        )
+        for label, argv in customs:
+            selection = resolve_args(self.catalog, build_parser().parse_args(argv))
+            code, detail = self.load(
+                label,
+                self.rendered(selection),
+                self.dictionary_for(selection),
+                self.toolhead_dictionary_for(selection),
+            )
+            if code != 0:
+                failures.append((label, self.error_lines(detail)[-600:]))
+        self.assertEqual(failures, [], f"rebuilt or custom bundles failed: {failures}")
+
     def test_loader_rejects_a_carriage_without_axis(self):
         # Negative control: proves this check catches the requirement that a
         # syntax-only parse accepts.

@@ -38,11 +38,11 @@ Updated: 2026-12-03
 - `tests/test_variables.py` audits the wiring: every flag is consumed, documented and
   accepted by the form, Actions and `--from-manifest`; every `Selection` field and data
   key round-trips; 6,000+ combinations render clean and `-60,-10` parses as a value.
-- Actions form: 25 inputs (GitHub's limit) with one `XxYxZ` `build_area` field,
-  CAN adapter, hotend fan, RGB and the generic profiles under revision `custom`.
+- Actions form: 25 inputs (GitHub's limit), one `XxYxZ` `build_area`, adapter, fan, RGB.
 - Klipper's `ConfigFileReader` parses every config, and `klippy` loads all 900
   bundles and all 24 toolhead boards with accelerometers and axes_map, per-chip
   dictionaries, on x86_64/arm64/armv7; `KLIPPER_REQUIRE_LOAD` fails skipped loads.
+  The loader also covers `--from-manifest` rebuilds and custom geometry selections.
   Klipper is cloned at commit `e6c3e65` by `tools/clone_klipper.sh`; a weekly job
   loads everything against master so upstream drift fails CI, not a printer.
   `tests/test_reference_parity.py` holds every other pin, and no bare STM32 bus alias.
@@ -50,8 +50,7 @@ Updated: 2026-12-03
   own manifest, rejecting an unknown `schema_version` and retired ids; it restores
   pins, offsets, DIAG pins, Z endstop, bed soak, geometry and machine overrides
   and writes to `out/<config-name>` without `--out`.
-- Restored values that restate a default are skipped, so later data changes reach
-  rebuilt bundles; older manifests without these blocks still load.
+- Restored defaults are skipped so later data reaches rebuilt bundles; old manifests load.
 - Step 1 covers AB/AWD and fixed-gantry 2/3/4 Z; `custom_flying` and
   `custom_moving` derive QGL/Z-tilt corners, points and Z positions from the
   build dimensions, as does a custom bed or X/Y/Z override on a preset; the
