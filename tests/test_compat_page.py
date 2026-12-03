@@ -21,6 +21,10 @@ class CompatPageTests(unittest.TestCase):
         cls.boards = build_compat.load("boards.json")["boards"]
         cls.toolheads = build_compat.load("toolheads.json")["toolheads"]
         cls.adapters = build_compat.load("can_adapters.json")["adapters"]
+        cls.printers = build_compat.load("printers.json")["printers"]
+        cls.probes = build_compat.load("probes.json")["probes"]
+        cls.designs = build_compat.load("toolhead_designs.json")["designs"]
+        cls.components = build_compat.load("toolhead_components.json")
 
     def test_page_matches_the_data(self):
         self.assertTrue(build_compat.TARGET.exists(), "docs/HARDWARE.md is missing")
@@ -49,8 +53,73 @@ class CompatPageTests(unittest.TestCase):
 
     def test_every_option_is_listed(self):
         text = build_compat.build()
-        for item in [*self.boards, *self.toolheads, *self.adapters]:
-            self.assertIn(f"`{item['id']}`", text)
+        for item in [*self.boards, *self.toolheads, *self.adapters, *self.printers, *self.probes, *self.designs]:
+            self.assertIn(f"`{item['id']}`", text, f"{item['id']} is missing from the page")
+        for key in ("extruders", "hotends", "motors", "fans", "hotend_fans", "rgb"):
+            for component in self.components[key]:
+                self.assertIn(f"`{component['id']}`", text, f"{component['id']} is missing")
+
+    def test_firmware_choices_are_listed(self):
+        text = build_compat.build()
+        for board in self.boards:
+            for option in board.get("firmware_options") or []:
+                self.assertIn(
+                    f"`{board['id']}`) `{option['id']}`",
+                    text,
+                    f"{board['id']} {option['id']} is missing",
+                )
+                for field in ("mcu", "bootloader", "clock"):
+                    if option.get(field):
+                        self.assertIn(str(option[field]), text)
+        for toolhead in self.toolheads:
+            firmware = toolhead.get("firmware") or {}
+            if firmware.get("mcu"):
+                self.assertIn(firmware["mcu"], text)
+
+    def test_every_section_is_present(self):
+        text = build_compat.build()
+        for heading in (
+            "## Printers",
+            "## Mainboards",
+            "## Mainboard firmware",
+            "## Toolhead boards",
+            "## Toolhead board firmware",
+            "## Compatibility matrix",
+            "## USB-to-CAN adapters",
+            "## Probes and Z homing",
+            "## Toolhead designs",
+            "## Mechanical components",
+            "### Extruders",
+            "### Hotends",
+            "### Motors",
+            "### Part-cooling fans",
+            "### Hotend fans",
+            "### RGB",
+        ):
+            self.assertIn(heading, text)
+
+    def test_probes_show_section_pins_and_offsets(self):
+        text = build_compat.build()
+        for probe in self.probes:
+            self.assertIn(probe["name"], text)
+            self.assertIn(f"`{probe['section']}`", text)
+        self.assertIn("PROBE_CALIBRATE", text)
+        self.assertIn("sensorless", text)
+
+    def test_design_options_are_listed(self):
+        text = build_compat.build()
+        for design in self.designs:
+            for key in ("extruder_options", "hotend_options"):
+                for option in design.get(key) or []:
+                    self.assertIn(f"`{option}`", text, f"{design['id']} {option} is missing")
+
+    def test_printer_geometry_is_listed(self):
+        text = build_compat.build()
+        for printer in self.printers:
+            self.assertIn(printer["kinematics"], text)
+            self.assertIn(printer["leveling"], text)
+            for size in printer["sizes"]:
+                self.assertIn(f"{size} x {size}", text)
 
     def test_can_marking_follows_native_can_support(self):
         native = next(board for board in self.boards if build_compat.can_state(board) is True)

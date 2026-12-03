@@ -15,7 +15,7 @@ Updated: 2026-12-03
 - **GitHub Actions:** `generate.yml` (manual form), `generate-advanced.yml`
   (free-form CLI), `test.yml` (4 OS × 3 Python), `browser-tests.yml`,
   `live-smoke.yml`, `source-links.yml` (weekly provenance check).
-- **Tests:** `unittest` (158 tests, 6 skipped without `KLIPPER_DIR`) and
+- **Tests:** `unittest` (163 tests, 6 skipped without `KLIPPER_DIR`) and
   Playwright (60 tests on desktop Chromium, iPhone WebKit, Android Chromium).
 
 ## What works
@@ -47,9 +47,12 @@ Updated: 2026-12-03
 - `manifest.json` starts with `schema_version` (currently 1), documented in
   `docs/DATA_MODEL.md` with a consumer example; `MANIFEST_SCHEMA_VERSION` in
   `generate.py` is the single place to bump, and only for breaking changes.
-- `docs/HARDWARE.md` is generated from the data by `tools/build_compat.py`:
-  mainboards, toolhead boards, a full compatibility matrix and the adapters;
-  `--check` and `tests/test_compat_page.py` fail when it falls behind.
+- `docs/HARDWARE.md` is generated from the data by `tools/build_compat.py` and
+  covers printers (bed sizes, revisions, leveling), mainboards with every
+  firmware option, toolhead boards with their firmware, the compatibility
+  matrix, the adapters, probes and homing, all 46 toolhead designs with their
+  extruder and hotend options, and the 42 mechanical components; `--check`
+  and `tests/test_compat_page.py` fail when it falls behind.
 - `tools/check_sources.py` checks provenance: every `sources[]` entry in
   `data/*.json` is fetched (21 URLs) or must exist as a reference file (41
   files), failing on 404/410, network errors and unlisted bot blocks; hosts
@@ -67,6 +70,6 @@ Updated: 2026-12-03
 
 ## Next step
 
-Add probes, toolhead designs and firmware options to `docs/HARDWARE.md`, built
-from `data/*.json` in `tools/build_compat.py` with the same `--check` drift test,
-so those choices are readable without running `--list`.
+Show each mainboard's probe and DIAG pin availability in `docs/HARDWARE.md`, so a
+probe or sensorless-homing choice can be checked against the board without
+opening `data/boards.json`.

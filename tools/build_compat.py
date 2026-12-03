@@ -1,10 +1,13 @@
-"""Render the board x toolhead compatibility page from ``data/*.json``.
+"""Render the hardware compatibility page from ``data/*.json``.
 
     python tools/build_compat.py          # write docs/HARDWARE.md
     python tools/build_compat.py --check  # fail if the page is out of date
 
 The page is committed so it can be read on GitHub Pages; ``--check`` and
-``tests/test_compat_page.py`` keep it in step with the data.
+``tests/test_compat_page.py`` keep it in step with the data. Every catalog the
+generator reads is listed: printers, mainboards and their firmware options,
+toolhead boards and their firmware, USB-to-CAN adapters, probes and homing,
+mechanical toolhead designs, and the extruder/hotend/motor/fan/RGB components.
 """
 
 from __future__ import annotations
@@ -71,27 +74,173 @@ def matrix_cell(board: dict, toolhead: dict) -> str:
     return " + ".join(parts) or "—"
 
 
+def ids(values: list[str]) -> str:
+    return ", ".join(f"`{escape(value)}`" for value in values) or "—"
+
+
+def optional(value: object) -> str:
+    return escape(value) if value not in (None, "") else "—"
+
+
+def size_label(printer: dict) -> str:
+    sizes = printer.get("sizes", {})
+    if not sizes:
+        return "—"
+    labels = []
+    for size, geometry in sizes.items():
+        z = geometry.get("z_max")
+        labels.append(f"{size} x {size} x {z}" if z else f"{size} x {size}")
+    return ", ".join(labels)
+
+
+def revision_label(printer: dict) -> str:
+    revisions = printer.get("revisions", [])
+    return ", ".join(escape(revision["label"]) for revision in revisions) or "—"
+
+
+def firmware_label(option: dict) -> str:
+    parts = [option.get("mcu"), option.get("bootloader"), option.get("clock")]
+    return ", ".join(escape(part) for part in parts if part)
+
+
+def can_speed_label(speed: object) -> str:
+    try:
+        value = int(speed)
+    except (TypeError, ValueError):
+        return optional(speed)
+    if value and value % 1_000_000 == 0:
+        return f"{value // 1_000_000} Mbit/s"
+    if value and value % 1000 == 0:
+        return f"{value // 1000} kbit/s"
+    return str(value)
+
+
+def probe_pins(probe: dict) -> str:
+    if not probe.get("uses_pin"):
+        return "none"
+    if probe.get("needs_control_pin"):
+        return "sensor + control"
+    return "sensor"
+
+
+def probe_name(probe: dict) -> str:
+    source = probe.get("source")
+    name = escape(probe["name"])
+    linked = f"[{name}]({source})" if source else name
+    return f"{linked} (`{probe['id']}`)"
+
+
+def probe_note(probe: dict) -> str:
+    notes = probe.get("notes") or []
+    if isinstance(notes, str):
+        notes = [notes]
+    return escape(" ".join(notes)) if notes else "—"
+
+
+def design_name(design: dict) -> str:
+    name = escape(design["name"])
+    url = design.get("url")
+    linked = f"[{name}]({url})" if url else name
+    return f"{linked} (`{design['id']}`)"
+
+
+def design_printers(design: dict) -> str:
+    printers = design.get("printers", "")
+    if isinstance(printers, list):
+        return escape(", ".join(printers)) or "—"
+    return optional(printers)
+
+
+def design_options(design: dict, key: str) -> str:
+    options = design.get(key) or []
+    return ", ".join(f"`{escape(option)}`" for option in options) or "—"
+
+
+def firmware_rows(boards: list[dict]) -> list[str]:
+    rows = [
+        "| Mainboard | MCU | Bootloader | Clock | Note |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for board in boards:
+        for option in board.get("firmware_options") or []:
+            note = optional(option.get("note"))
+            rows.append(
+                f"| {board_name(board)} `{escape(option['id'])}` | "
+                f"{optional(option.get('mcu'))} | {optional(option.get('bootloader'))} | "
+                f"{optional(option.get('clock'))} | {note} |"
+            )
+    return rows
+
+
+def adapter_rows(adapters: list[dict]) -> list[str]:
+    rows = [
+        "| Adapter | MCU | Firmware |",
+        "| --- | --- | --- |",
+    ]
+    for adapter in adapters:
+        rows.append(
+            f"| {escape(adapter['manufacturer'])} {escape(adapter['name'])} "
+            f"(`{adapter['id']}`) | {escape(adapter['mcu'])} | {escape(adapter['firmware'])} |"
+        )
+    return rows
+
+
 def build() -> str:
+    printers = load("printers.json")["printers"]
     boards = load("boards.json")["boards"]
     toolheads = load("toolheads.json")["toolheads"]
     adapters = load("can_adapters.json")["adapters"]
+    probes = load("probes.json")["probes"]
+    designs = load("toolhead_designs.json")["designs"]
+    components = load("toolhead_components.json")
+    firmware_option_count = sum(len(board.get("firmware_options") or []) for board in boards)
 
     native = [board for board in boards if can_state(board) is True]
     without = [board for board in boards if can_state(board) is not True]
     can_toolheads = [t for t in toolheads if "can" in t["connections"]]
+    hotend_fan_names = {fan["id"]: fan["name"] for fan in components["hotend_fans"]}
+    component_counts = [
+        (label, key) for key, label in (
+            ("extruders", "extruders"),
+            ("hotends", "hotends"),
+            ("motors", "motors"),
+            ("fans", "part-cooling fans"),
+            ("hotend_fans", "hotend fans"),
+            ("rgb", "RGB options"),
+        )
+    ]
 
     lines = [
         "# Hardware compatibility",
         "",
         "<!-- Generated by tools/build_compat.py from data/*.json. Do not edit by hand. -->",
         "",
-        f"This page lists every combination the generator accepts: {len(boards)} mainboards, "
-        f"{len(toolheads)} toolhead boards and {len(adapters)} USB-to-CAN adapters. "
+        f"This page lists everything the generator accepts: {len(printers)} printer families, "
+        f"{len(boards)} mainboards with {firmware_option_count} firmware options, "
+        f"{len(toolheads)} toolhead boards, {len(adapters)} USB-to-CAN adapters, "
+        f"{len(probes)} probe/homing choices, {len(designs)} mechanical toolhead designs and "
+        f"{sum(len(components[key]) for _, key in component_counts)} mechanical components. "
         f"{len(native)} mainboards have a native CAN bus; the other {len(without)} need an "
         f"adapter for a CAN toolhead. USB toolheads work on every mainboard.",
         "",
         "`CAN*` in the matrix marks a CAN toolhead on a mainboard without native CAN: it "
         "works, but only through a USB-to-CAN adapter from the table further down.",
+        "",
+        "## Printers",
+        "",
+        "Bed sizes are the `X x Y x Z` build volumes in mm that `--bed` accepts.",
+        "",
+        "| Printer | Kinematics | Leveling | Z motors | Bed sizes (mm) | Revisions |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for printer in printers:
+        lines.append(
+            f"| {escape(printer['name'])} (`{printer['id']}`) | {escape(printer['kinematics'])} | "
+            f"{escape(printer['leveling'])} | {printer['z_motors']} | {size_label(printer)} | "
+            f"{revision_label(printer)} |"
+        )
+
+    lines += [
         "",
         "## Mainboards",
         "",
@@ -105,6 +254,13 @@ def build() -> str:
 
     lines += [
         "",
+        "## Mainboard firmware",
+        "",
+        "Each row is one `--firmware` choice. Check the chip marking before flashing: an "
+        "option list is not a promise that the board shipped with that MCU.",
+        "",
+        *firmware_rows(boards),
+        "",
         "## Toolhead boards",
         "",
         "| Toolhead board | Connections | Adapter on boards without native CAN |",
@@ -114,6 +270,24 @@ def build() -> str:
         needs = "yes (CAN)" if "can" in toolhead["connections"] else "no"
         lines.append(
             f"| {toolhead_name(toolhead)} | {connections_label(toolhead)} | {needs} |"
+        )
+
+    lines += [
+        "",
+        "## Toolhead board firmware",
+        "",
+        "CAN toolheads are flashed over CAN (CanBoot/Katapult); USB toolheads over USB.",
+        "",
+        "| Toolhead board | MCU | Bootloader | Clock | CAN pins | CAN speed | USB pins |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for toolhead in toolheads:
+        firmware = toolhead.get("firmware") or {}
+        lines.append(
+            f"| {toolhead_name(toolhead)} | {optional(firmware.get('mcu'))} | "
+            f"{optional(firmware.get('bootloader'))} | {optional(firmware.get('clock'))} | "
+            f"{optional(firmware.get('can_pins'))} | {can_speed_label(firmware.get('can_speed'))} | "
+            f"{optional(firmware.get('usb_pins'))} |"
         )
 
     lines += [
@@ -133,20 +307,137 @@ def build() -> str:
         "",
         "## USB-to-CAN adapters",
         "",
-        "| Adapter | MCU | Firmware |",
-        "| --- | --- | --- |",
-    ]
-    for adapter in adapters:
-        lines.append(
-            f"| {escape(adapter['manufacturer'])} {escape(adapter['name'])} "
-            f"(`{adapter['id']}`) | {escape(adapter['mcu'])} | {escape(adapter['firmware'])} |"
-        )
-
-    lines += [
+        *adapter_rows(adapters),
         "",
         f"All {len(can_toolheads)} CAN toolheads need one of these adapters on a mainboard "
         "without native CAN; the generator records the chosen adapter in `printer.cfg`, "
         "`FIRMWARE.md`, `VERIFY.md` and `manifest.json`.",
+        "",
+        "## Probes and Z homing",
+        "",
+        "Offsets are starting values: run `PROBE_CALIBRATE` before printing. `--z-homing probe` "
+        "homes Z on the probe; `--z-homing endstop` uses a physical Z endstop, which is what "
+        "the `none` row below means.",
+        "",
+        "| Probe / homing choice | `[section]` | Pin | Virtual endstop | X offset | Y offset | Note |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for probe in probes:
+        lines.append(
+            f"| {probe_name(probe)} | `{escape(probe['section'])}` | {probe_pins(probe)} | "
+            f"{'yes' if probe.get('virtual_endstop') else 'no'} | "
+            f"{optional(probe.get('x_offset'))} | {optional(probe.get('y_offset'))} | "
+            f"{probe_note(probe)} |"
+        )
+
+    lines += [
+        "",
+        "X/Y home on physical endstops, or on TMC sensorless homing when `--xy-diag-x` / "
+        "`--xy-diag-y` are set; sensorless needs real DIAG pins and `SGTHRS` tuning. The "
+        "`sensorless` row above is the X/Y virtual-endstop choice, not a Z probe.",
+        "",
+        "## Toolhead designs",
+        "",
+        "Mechanical toolheads, the extruders and hotends each accepts, and the fan/RGB setup "
+        "it normally ships with. Values are editable starting points, not manufacturer "
+        "specifications.",
+        "",
+        "| Design | Designer | License | Printers | Typical fans | Hotend fan | RGB LEDs | Extruder options | Hotend options |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for design in designs:
+        lines.append(
+            f"| {design_name(design)} | {optional(design.get('designer'))} | "
+            f"{optional(design.get('license'))} | {design_printers(design)} | "
+            f"{optional(design.get('typical_fans'))} | "
+            f"{optional(hotend_fan_names.get(design.get('hotend_fan'), design.get('hotend_fan')))} | "
+            f"{optional(design.get('typical_rgb_count'))} | "
+            f"{design_options(design, 'extruder_options')} | "
+            f"{design_options(design, 'hotend_options')} |"
+        )
+
+    lines += [
+        "",
+        "## Mechanical components",
+        "",
+        f"Starting values for {sum(len(components[key]) for _, key in component_counts)} "
+        "components. Run current, rotation distance and pressure advance are tuning points: "
+        "calibrate them on the printer.",
+        "",
+        "### Extruders",
+        "",
+        "| Extruder | Gear ratio | Rotation distance | Full steps/rotation | Run current |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for extruder in components["extruders"]:
+        lines.append(
+            f"| {escape(extruder['name'])} (`{extruder['id']}`) | "
+            f"{optional(extruder.get('gear_ratio'))} | {optional(extruder.get('rotation_distance'))} | "
+            f"{optional(extruder.get('full_steps_per_rotation'))} | "
+            f"{optional(extruder.get('run_current'))} |"
+        )
+
+    lines += [
+        "",
+        "### Hotends",
+        "",
+        "| Hotend | Max temp | Thermistor | Nozzle |",
+        "| --- | --- | --- | --- |",
+    ]
+    for hotend in components["hotends"]:
+        lines.append(
+            f"| {escape(hotend['name'])} (`{hotend['id']}`) | {optional(hotend.get('max_temp'))} | "
+            f"{optional(hotend.get('thermistor'))} | {optional(hotend.get('nozzle_diameter'))} |"
+        )
+
+    lines += [
+        "",
+        "### Motors",
+        "",
+        "| Motor | Full steps/rotation | Run current | Note |",
+        "| --- | --- | --- | --- |",
+    ]
+    for motor in components["motors"]:
+        lines.append(
+            f"| {escape(motor['name'])} (`{motor['id']}`) | "
+            f"{optional(motor.get('full_steps_per_rotation'))} | "
+            f"{optional(motor.get('run_current'))} | {optional(motor.get('notes'))} |"
+        )
+
+    lines += [
+        "",
+        "### Part-cooling fans",
+        "",
+        "| Fan | Count |",
+        "| --- | --- |",
+    ]
+    for fan in components["fans"]:
+        lines.append(f"| {escape(fan['name'])} (`{fan['id']}`) | {fan.get('count', '—')} |")
+
+    lines += [
+        "",
+        "### Hotend fans",
+        "",
+        "| Hotend fan | Size |",
+        "| --- | --- |",
+    ]
+    for fan in components["hotend_fans"]:
+        lines.append(f"| {escape(fan['name'])} (`{fan['id']}`) | {optional(fan.get('size'))} |")
+
+    lines += [
+        "",
+        "### RGB",
+        "",
+        "| Option | LEDs | Color order |",
+        "| --- | --- | --- |",
+    ]
+    for rgb in components["rgb"]:
+        lines.append(
+            f"| {escape(rgb['name'])} (`{rgb['id']}`) | {optional(rgb.get('chain_count'))} | "
+            f"{optional(rgb.get('color_order'))} |"
+        )
+
+    lines += [
         "",
         "Regenerate with `python tools/build_compat.py` after changing `data/*.json`; "
         "`tools/build_compat.py --check` fails when this page is out of date.",
