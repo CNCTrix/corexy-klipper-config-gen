@@ -13,7 +13,7 @@ Updated: 2026-12-03
   generator in the browser through Pyodide 0.27.7; hosted on GitHub Pages.
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`.
-- **Tests:** `unittest` (253 tests, 9 skipped without Klipper env vars) and
+- **Tests:** `unittest` (254 tests, 9 skipped without Klipper env vars) and
   Playwright (99 tests; 91 run, 8 Android generation tests skip).
 
 ## What works
@@ -41,8 +41,8 @@ Updated: 2026-12-03
 - Actions form: 25 inputs (GitHub's limit) with one `XxYxZ` `build_area` field,
   CAN adapter, hotend fan, RGB and the generic profiles under revision `custom`.
 - Klipper's `ConfigFileReader` parses every config, and `klippy` loads all 900
-  bundles with STM32/RP2040 dictionaries, on x86_64 and arm64 Linux plus a 32-bit
-  armv7 container; `tools/host_check.sh` runs the same stages on any Linux host.
+  bundles, each with the dictionary of its board's MCU, on x86_64 and arm64
+  Linux plus a 32-bit armv7 container; `tools/host_check.sh` runs the same stages.
 - `generate.py --from-manifest <bundle>/manifest.json` rebuilds a bundle from its
   own manifest, rejecting an unknown `schema_version` and retired ids; without
   `--out` it writes to `out/<config-name>`.
