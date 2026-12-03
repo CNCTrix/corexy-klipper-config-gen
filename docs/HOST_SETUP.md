@@ -169,3 +169,13 @@ sudo apt install git build-essential gcc-arm-none-eabi binutils-arm-none-eabi li
 It prints one PASS/FAIL/SKIP line per stage and exits non-zero if anything
 failed. Scratch files, logs and the Klipper checkout stay in
 `/tmp/corexy-host-check`; nothing is written inside the checkout.
+
+## 9. Klipper version
+
+This generator is verified against Klipper commit `e6c3e65` (2026-11-28), the
+commit CI builds its MCU dictionaries from. Boards whose reference config uses
+`[lis3dh]` or the AWD carriages need that version or newer. The weekly
+`Klipper master drift` workflow runs the parser and loader against
+`Klipper3d/klipper` master, so an upstream change fails a job there instead of
+surfacing on a printer. Bump `PINNED` in `tools/clone_klipper.sh` and the commit
+named here when a newer Klipper is verified.

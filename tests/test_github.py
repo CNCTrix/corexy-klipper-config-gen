@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -85,6 +86,23 @@ class GitHubTests(unittest.TestCase):
         for token in ("ubuntu-latest", "ubuntu-24.04-arm", "macos-latest",
                       "windows-latest", "python -m unittest discover", "python generate.py"):
             self.assertIn(token, workflow)
+
+    def test_klipper_is_pinned_and_drift_is_watched(self):
+        script = (self.root / "tools/clone_klipper.sh").read_text(encoding="utf-8")
+        pinned = re.search(r"^PINNED=([0-9a-f]{40})", script, re.MULTILINE)
+        self.assertIsNotNone(pinned, "clone_klipper.sh must pin a 40-character commit")
+        workflow = (self.root / ".github/workflows/test.yml").read_text(encoding="utf-8")
+        self.assertIn("tools/clone_klipper.sh", workflow)
+        self.assertNotIn(
+            "git clone --depth 1 https://github.com/Klipper3d/klipper.git", workflow
+        )
+        drift = (self.root / ".github/workflows/klipper-latest.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("--latest", drift)
+        self.assertIn("cron:", drift)
+        guide = (self.root / "docs/HOST_SETUP.md").read_text(encoding="utf-8")
+        self.assertIn(pinned.group(1)[:7], guide)
 
     def test_advanced_and_browser_workflows_exist(self):
         advanced = (self.root / ".github/workflows/generate-advanced.yml").read_text(encoding="utf-8")

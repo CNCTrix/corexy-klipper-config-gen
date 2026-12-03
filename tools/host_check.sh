@@ -98,7 +98,7 @@ klipper_check() {
     KLIPPER=${KLIPPER_DIR:-$WORK/klipper}
     if [ ! -f "$KLIPPER/klippy/klippy.py" ]; then
         printf '==> Cloning Klipper\n'
-        if ! git clone --depth 1 https://github.com/Klipper3d/klipper.git "$KLIPPER" \
+        if ! bash "$ROOT/tools/clone_klipper.sh" "$KLIPPER" \
                 >"$LOGS/klipper-clone.log" 2>&1; then
             fail "Clone Klipper" "see $LOGS/klipper-clone.log" "$LOGS/klipper-clone.log"
             return

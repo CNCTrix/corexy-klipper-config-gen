@@ -31,7 +31,7 @@ jobs:
         run: python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 --out out/smoke
       - name: Clone Klipper for config parser
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
-        run: git clone --depth 1 https://github.com/Klipper3d/klipper.git "$RUNNER_TEMP/klipper"
+        run: bash tools/clone_klipper.sh "$RUNNER_TEMP/klipper"
       - name: Install Klipper host requirements
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
         run: |
@@ -87,6 +87,6 @@ jobs:
               apt-get install -y -qq python3 git
               python3 --version
               python3 -m unittest discover -s tests
-              git clone --depth 1 https://github.com/Klipper3d/klipper.git /tmp/klipper
+              bash tools/clone_klipper.sh /tmp/klipper
               KLIPPER_DIR=/tmp/klipper python3 tests/test_klipper_parse.py -v
             '

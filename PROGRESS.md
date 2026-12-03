@@ -43,8 +43,9 @@ Updated: 2026-12-03
 - Klipper's `ConfigFileReader` parses every config, and `klippy` loads all 900
   bundles and all 24 toolhead boards with accelerometers and axes_map, per-chip
   dictionaries, on x86_64/arm64/armv7; `KLIPPER_REQUIRE_LOAD` fails skipped loads.
-  `tests/test_reference_parity.py` holds every other pin to the same cfgs, and
-  no STM32 board or toolhead uses a bare `spi2`-style bus name.
+  Klipper is cloned at commit `e6c3e65` by `tools/clone_klipper.sh`; a weekly job
+  loads everything against master so upstream drift fails CI, not a printer.
+  `tests/test_reference_parity.py` holds every other pin, and no bare STM32 bus alias.
 - `generate.py --from-manifest <bundle>/manifest.json` rebuilds a bundle from its
   own manifest, rejecting an unknown `schema_version` and retired ids; it restores
   pins, offsets, DIAG pins, Z endstop, bed soak, geometry and machine overrides
