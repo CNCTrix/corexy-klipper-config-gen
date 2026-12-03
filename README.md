@@ -190,6 +190,12 @@ the address bar always holds a link to your current choices, so a refresh, a
 closed tab or a link sent to someone else reopens the same configuration.
 Unknown or retired options in an old link fall back to the defaults.
 
+AWD is offered only when the chosen mainboard has second X and Y driver roles
+(`x1`/`y1` in the pin data). The board step shows the same `direct` or
+`toolhead board required` label as [`docs/HARDWARE.md`](docs/HARDWARE.md); on an
+eight-driver board the form adds the toolhead wiring step and will not generate
+until a toolhead board is chosen.
+
 **Hosting:** GitHub Pages is configured from the `/docs` folder. Open
 `https://cnctrix.github.io/corexy-klipper-config-gen/`.
 The same folder can also be hosted on any static host (Netlify, Cloudflare

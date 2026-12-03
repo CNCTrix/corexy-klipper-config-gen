@@ -82,7 +82,7 @@ function applyFieldError(id) {
 function updateControls() {
   const invalid = Object.values(fieldErrors).some(Boolean);
   $('next').disabled = invalid;
-  $('generate').disabled = invalid || busy;
+  $('generate').disabled = invalid || busy || Boolean(awdRequirement());
 }
 
 function focusFieldForError(message) {
@@ -168,6 +168,53 @@ const state = {
   z_endstop_x: '', z_endstop_y: '',
   starters: 'yes', output_name: 'configuration', bed_soak: '', advanced: false,
 };
+
+function currentBoard() {
+  return data.boards.find((b) => b.id === state.board) || data.boards[0];
+}
+
+// The same labels docs/HARDWARE.md shows: a board runs AWD directly when its
+// second X and Y roles have their own step pins, and needs a toolhead board
+// when those roles reuse the extruder sockets.
+function awdLabel(board) {
+  const pins = (board && board.pins) || {};
+  if (!pins.x1 || !pins.y1) return 'not supported';
+  const step = (pins.e || {}).step_pin;
+  return step && [pins.x1, pins.y1].some((role) => role.step_pin === step)
+    ? 'toolhead board required'
+    : 'direct';
+}
+
+function awdNeedsToolhead() {
+  return printerChoice(state.printer).drive === 'awd'
+    && awdLabel(currentBoard()) === 'toolhead board required';
+}
+
+function driveChoices() {
+  const supported = awdLabel(currentBoard()) !== 'not supported';
+  return printerChoices().filter((choice) => choice.drive !== 'awd' || supported);
+}
+
+function reconcileDrive() {
+  const choice = printerChoice(state.printer);
+  if (choice.drive === 'awd' && awdLabel(currentBoard()) === 'not supported') {
+    state.printer = `${choice.printer}:ab:${choice.z}`;
+  }
+}
+
+function awdRequirement() {
+  const choice = printerChoice(state.printer);
+  if (choice.drive !== 'awd') return '';
+  const board = currentBoard();
+  const label = awdLabel(board);
+  if (label === 'not supported') {
+    return `${board.name} has no second X and Y driver roles, so it cannot run AWD. Choose AB motors or a different mainboard.`;
+  }
+  if (label === 'toolhead board required' && state.toolhead === 'none') {
+    return `AWD on the ${board.name} uses the extruder sockets for the second X and Y motors. Choose a toolhead board in step 3.`;
+  }
+  return '';
+}
 
 const STATE_KEY = 'corexycfg.selection';
 const STATE_VERSION = 1;
@@ -256,6 +303,7 @@ function sanitizeState() {
   const board = data.boards.find((item) => item.id === state.board) || data.boards[0];
   if (!board.variants.some((item) => item.id === state.variant)) state.variant = '';
   if (!board.firmware_options.some((item) => item.id === state.firmware)) state.firmware = '';
+  reconcileDrive();
   if (state.toolhead !== 'none' && !optionExists(data.toolheads, state.toolhead)) {
     state.toolhead = 'none';
   }
@@ -299,7 +347,10 @@ function sanitizeState() {
 }
 
 function activeSteps() {
-  return state.advanced ? steps : [steps[0], steps[1], steps[4], steps[5]];
+  if (state.advanced) return steps;
+  return awdNeedsToolhead()
+    ? [steps[0], steps[1], steps[2], steps[4], steps[5]]
+    : [steps[0], steps[1], steps[4], steps[5]];
 }
 
 const steps = [
@@ -403,7 +454,15 @@ function renderMachine() {
   const isPreset = ['250', '300', '350'].includes(state.bed);
   if (isPreset) delete fieldErrors.custom_bed_size;
   const bedOptions = [['250', '250 mm'], ['300', '300 mm'], ['350', '350 mm'], ['custom', 'Custom size']];
-  const familyOptions = printerChoices().map((choice) => [choice.id, choice.label]);
+  const board = currentBoard();
+  const awdSupport = awdLabel(board);
+  const awdHint = awdSupport === 'not supported'
+    ? `AWD: not supported on the ${board.name}.`
+    : `AWD on the ${board.name}: ${awdSupport}.`
+      + (awdSupport === 'toolhead board required'
+        ? ' This board uses the extruder sockets, so a toolhead board is required and the toolhead step is shown.'
+        : '');
+  const familyOptions = driveChoices().map((choice) => [choice.id, choice.label]);
   const advanced = `
     ${text('build_x', 'Build width X (mm)', state.build_x, 'Leave blank to use the bed size.')}
     ${text('build_y', 'Build depth Y (mm)', state.build_y, 'Leave blank to use the bed size.')}
@@ -414,7 +473,7 @@ function renderMachine() {
       ${select('printer', 'Which kind of printer do you have?', familyOptions, state.printer)}
       ${select('bed', 'How big is the bed?', bedOptions, isPreset ? state.bed : 'custom')}
       ${isPreset ? '' : text('custom_bed_size', 'Bed size in mm', state.bed || '', 'Enter the length of one side.')}
-      <p class="hint">AWD runs four XY motors through Klipper's generic Cartesian kinematics and needs four XY driver slots.</p>
+      <p class="hint" id="awd-support">AWD runs four XY motors through Klipper's generic Cartesian kinematics and needs four XY driver slots. ${escapeHtml(awdHint)}</p>
       ${state.advanced ? advanced : '<p class="hint">Need custom travel limits? Turn on Advanced mode above.</p>'}
     </div>`;
   bind('printer', 'printer');
@@ -439,11 +498,12 @@ function renderBoard() {
   $('step').innerHTML = `
     <div class="card">
       <h2>2. Mainboard</h2>
-      ${select('board', 'Which mainboard is in your printer?', data.boards.map((b) => [b.id, b.name]), state.board)}
+      ${select('board', 'Which mainboard is in your printer?', data.boards.map((b) => [b.id, b.name]), state.board, `AWD: ${awdLabel(board)}.`)}
       ${state.advanced ? advanced : '<p class="hint">Using the standard firmware for this board. Turn on Advanced mode for board versions and firmware choices.</p>'}
     </div>`;
   bind('board', 'board', () => {
     state.variant = ''; state.firmware = ''; state.can_adapter = '';
+    reconcileDrive();
   });
   bind('variant', 'variant');
   bind('firmware', 'firmware');
@@ -468,6 +528,7 @@ function renderToolheadBoard() {
   $('step').innerHTML = `
     <div class="card">
       <h2>3. Toolhead wiring</h2>
+      ${awdRequirement() ? `<p class="field-error" id="awd-requirement">${escapeHtml(awdRequirement())}</p>` : ''}
       ${select('toolhead', 'How is the toolhead wired?',
         [['none', 'Traditional wiring — cable bundle to the mainboard']].concat(data.toolheads.map((t) => [
           t.id,
@@ -563,6 +624,8 @@ function renderProbe() {
 function renderReview() {
   const rows = Object.entries({
     'Printer': printerChoice(state.printer).label,
+    'XY drive': printerChoice(state.printer).drive === 'awd'
+      ? `AWD — ${awdLabel(currentBoard())}` : 'AB motors',
     'Bed': state.bed,
     'Build area': [state.build_x, state.build_y, state.build_z].filter(Boolean).join(' x ') || 'presets',
     'Mainboard': [state.board, state.variant, state.firmware].filter(Boolean).join(' / '),
@@ -578,7 +641,7 @@ function renderReview() {
       ? { 'Z switch': `${state.z_endstop_x},${state.z_endstop_y}` } : {}),
     ...(state.bed_soak ? { 'Bed soak': `${state.bed_soak} s` } : {}),
   }).map(([key, value]) => `<div><strong>${escapeHtml(key)}:</strong> ${escapeHtml(value || '—')}</div>`).join('');
-  $('step').innerHTML = `<div class="card"><h2>Review and download</h2><div class="review">${rows}</div>
+  $('step').innerHTML = `<div class="card"><h2>Review and download</h2>${awdRequirement() ? `<p class="field-error" id="awd-requirement">${escapeHtml(awdRequirement())}</p>` : ''}<div class="review">${rows}</div>
     <p class="hint">Generation runs locally in this browser. You still need a computer to install
     the files, flash firmware and calibrate the printer.</p></div>`;
 }
@@ -648,6 +711,8 @@ function buildArgs() {
 }
 
 async function generate() {
+  const requirement = awdRequirement();
+  if (requirement) { showError(new Error(requirement)); return; }
   const { args, safeName } = buildArgs();
   const button = $('generate');
   busy = true;
