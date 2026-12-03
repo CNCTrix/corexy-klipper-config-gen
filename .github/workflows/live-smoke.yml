@@ -53,6 +53,9 @@ jobs:
         run: |
           set -euo pipefail
           base="https://cnctrix.github.io/corexy-klipper-config-gen"
-          curl -fsS "$base/data/printers.json" | grep -q 'flying_gantry'
-          curl -fsS "$base/data/toolhead_components.json" | grep -q 'nema14_pancake_20'
+          tmp=$(mktemp -d)
+          curl -fsS "$base/data/printers.json" -o "$tmp/printers.json"
+          grep -q 'flying_gantry' "$tmp/printers.json"
+          curl -fsS "$base/data/toolhead_components.json" -o "$tmp/toolhead_components.json"
+          grep -q 'nema14_pancake_20' "$tmp/toolhead_components.json"
           echo "Live data content OK"
