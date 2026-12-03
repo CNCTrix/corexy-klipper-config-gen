@@ -37,6 +37,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=f"corexy-config-gen {__version__}")
     parser.add_argument("--list", action="store_true", help="list available printers, boards and options")
+    parser.add_argument(
+        "--from-manifest",
+        help="regenerate a bundle from its manifest.json instead of passing options",
+    )
     parser.add_argument("--printer", help="printer id (see --list)")
     parser.add_argument("--revision", help="revision id (default: first for the printer)")
     parser.add_argument("--bed", help="bed size in mm (presets: 250, 300, 350; other values are custom)")
@@ -173,6 +177,7 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
                 "hotend": selection.hotend["id"] if selection.hotend else None,
                 "motor": selection.motor["id"] if selection.motor else None,
                 "fans": selection.fans["id"] if selection.fans else None,
+            "hotend_fan": selection.hotend_fan["id"] if selection.hotend_fan else None,
                 "rgb": selection.rgb["id"] if selection.rgb else None,
             },
         },
@@ -230,6 +235,65 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
     )
 
 
+
+def read_manifest(path: Path) -> dict:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise ConfigError(f"could not read {path}: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise ConfigError(f"{path} is not valid JSON: {exc}") from exc
+
+
+def selection_from_manifest(catalog: Catalog, manifest: dict):
+    """Rebuild a selection from a bundle's manifest.json."""
+    version = manifest.get("schema_version")
+    if version != MANIFEST_SCHEMA_VERSION:
+        raise ConfigError(
+            f"manifest schema_version {version!r} is not supported by this generator "
+            f"(expected {MANIFEST_SCHEMA_VERSION}); regenerate the bundle from the form or CLI"
+        )
+    selection = manifest.get("selection")
+    if not isinstance(selection, dict):
+        raise ConfigError("manifest has no selection block; regenerate the bundle")
+    build = selection.get("build_area_mm") or {}
+    # Only pass travel limits back when the bundle overrode them; passing the
+    # preset values would look like a custom build area and rescale QGL/Z-tilt.
+    overridden = bool(selection.get("build_overridden"))
+    homing = selection.get("homing") or {}
+    pins = selection.get("probe_pins") or {}
+    components = selection.get("components") or {}
+    return catalog.resolve(
+        selection.get("printer"),
+        selection.get("revision"),
+        selection.get("bed_mm"),
+        selection.get("board"),
+        selection.get("variant"),
+        selection.get("firmware"),
+        selection.get("toolhead"),
+        selection.get("toolhead_variant"),
+        selection.get("connection"),
+        selection.get("can_adapter"),
+        selection.get("toolhead_design"),
+        components.get("extruder"),
+        components.get("hotend"),
+        components.get("motor"),
+        components.get("fans"),
+        components.get("hotend_fan"),
+        components.get("rgb"),
+        build.get("x") if overridden else None,
+        build.get("y") if overridden else None,
+        build.get("z") if overridden else None,
+        selection.get("starters", True),
+        selection.get("probe"),
+        pins.get("sensor"),
+        pins.get("control"),
+        None,
+        None,
+        homing.get("xy") or "endstop",
+        homing.get("z") or "probe",
+    )
+
 def matrix_selections(catalog: Catalog):
     """Yield the selections used by ``--matrix``: every printer, revision,
     bed size, board and firmware option."""
@@ -279,15 +343,23 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Generated {count} bundles in {root}")
             return 1 if had_errors and args.fail_on_errors else 0
 
-        selection = resolve_args(catalog, args)
-        manifest = write_bundle(selection, Path(args.out), generated_on)
+        if args.from_manifest:
+            manifest_payload = read_manifest(Path(args.from_manifest))
+            selection = selection_from_manifest(catalog, manifest_payload)
+            out_dir = Path(args.out)
+            if args.out == parser.get_default("out"):
+                out_dir = out_dir / selection.slug
+        else:
+            selection = resolve_args(catalog, args)
+            out_dir = Path(args.out)
+        manifest = write_bundle(selection, out_dir, generated_on)
     except ConfigError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
     report = manifest["validation"]
     print(f"Wrote bundle for {selection.name}")
-    print(f"  output: {args.out}")
+    print(f"  output: {out_dir}")
     print(f"  errors: {len(report['errors'])}  warnings: {len(report['warnings'])}")
     for error in report["errors"]:
         print(f"  ERROR: {error}", file=sys.stderr)

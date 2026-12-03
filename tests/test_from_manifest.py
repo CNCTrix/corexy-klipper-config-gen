@@ -1,0 +1,110 @@
+"""Regenerate a bundle from its own manifest.json."""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from generate import (
+    MANIFEST_SCHEMA_VERSION,
+    main,
+    selection_from_manifest,
+    write_bundle,
+)
+from corexycfg.model import Catalog, ConfigError
+from corexycfg.render import render_printer_cfg
+
+TODAY = "2026-12-03"
+
+
+class FromManifestTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.catalog = Catalog()
+
+    def write_bundle(self, out_dir: Path, **overrides) -> dict:
+        base = {
+            "printer_id": "flying_gantry",
+            "revision_id": "r2_d",
+            "bed": "300",
+            "board_id": "spider",
+            "variant_id": None,
+            "firmware_id": None,
+        }
+        selection = self.catalog.resolve(**{**base, **overrides})
+        return write_bundle(selection, out_dir, TODAY)
+
+    def test_round_trip_reproduces_the_config(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = self.write_bundle(
+                Path(tmp),
+                toolhead_id="btt_ebb36_42_can_v1_2",
+                connection="can",
+                can_adapter_id="fysetc_ucan",
+                hotend_fan_id="hotend_4010",
+            )
+            original = (Path(tmp) / "printer.cfg").read_text(encoding="utf-8")
+            self.assertEqual(manifest["selection"]["components"]["hotend_fan"], "hotend_4010")
+            rebuilt = selection_from_manifest(self.catalog, manifest)
+        self.assertEqual(render_printer_cfg(rebuilt, TODAY), original)
+        self.assertEqual(rebuilt.can_adapter["id"], "fysetc_ucan")
+        self.assertEqual(rebuilt.hotend_fan["id"], "hotend_4010")
+
+    def test_unknown_schema_version_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = self.write_bundle(Path(tmp))
+        manifest["schema_version"] = MANIFEST_SCHEMA_VERSION + 1
+        with self.assertRaises(ConfigError) as caught:
+            selection_from_manifest(self.catalog, manifest)
+        self.assertIn("schema_version", str(caught.exception))
+
+    def test_retired_board_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = self.write_bundle(Path(tmp))
+        manifest["selection"]["board"] = "retired_board"
+        with self.assertRaises(ConfigError) as caught:
+            selection_from_manifest(self.catalog, manifest)
+        self.assertIn("retired_board", str(caught.exception))
+
+    def test_cli_regenerates_a_bundle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "first"
+            manifest = self.write_bundle(source)
+            target = Path(tmp) / "second"
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = main(
+                    [
+                        "--from-manifest",
+                        str(source / "manifest.json"),
+                        "--out",
+                        str(target),
+                        "--fail-on-errors",
+                    ]
+                )
+            self.assertEqual(rc, 0)
+            regenerated = json.loads((target / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(regenerated["selection"], manifest["selection"])
+            self.assertEqual(regenerated["schema_version"], MANIFEST_SCHEMA_VERSION)
+            self.assertTrue((target / "printer.cfg").exists())
+            self.assertTrue((target / "FIRMWARE.md").exists())
+
+    def test_missing_manifest_is_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                rc = main(
+                    [
+                        "--from-manifest",
+                        str(Path(tmp) / "missing.json"),
+                        "--out",
+                        str(Path(tmp) / "out"),
+                    ]
+                )
+            self.assertEqual(rc, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

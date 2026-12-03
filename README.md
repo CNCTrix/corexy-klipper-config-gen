@@ -209,7 +209,9 @@ Pages, Vercel, or a local `python -m http.server` for testing).
    `--extruder`, `--hotend`, `--motor`, `--fans`, `--hotend-fan` and `--rgb`.
 6. Choose a probe with `--probe` and, if needed, override its pins and offsets.
 7. Generate the bundle with `--out <folder>`.
-8. Follow [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md): install Klipper and a web UI,
+8. Rebuild later with `python generate.py --from-manifest out/<name>/manifest.json`
+   if the pin data or firmware notes change; the manifest records what was chosen.
+9. Follow [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md): install Klipper and a web UI,
    flash firmware for each MCU, find serial IDs/CAN UUIDs and copy the bundle into
    `~/printer_data/config/`.
 9. Fill the placeholders listed at the top of `printer.cfg` and in `manifest.json`.
@@ -295,7 +297,7 @@ Requires Python 3.10+. No third-party packages.
 | Mechanical toolhead | `--toolhead-design`, `--extruder`, `--hotend`, `--motor`, `--fans`, `--hotend-fan`, `--rgb` |
 | Probe/sensing | `--probe`, `--probe-pin`, `--probe-control-pin`, `--probe-x-offset`, `--probe-y-offset` |
 | Homing | `--xy-homing endstop\|sensorless`, `--z-homing endstop\|probe`, `--xy-diag-x`, `--xy-diag-y`, `--z-endstop-x`, `--z-endstop-y` |
-| Output/testing | `--list`, `--out`, `--no-starters`, `--bed-soak`, `--matrix`, `--fail-on-errors`, `--version` |
+| Output/testing | `--list`, `--out`, `--from-manifest`, `--no-starters`, `--bed-soak`, `--matrix`, `--fail-on-errors`, `--version` |
 
 ## Mainboards and firmware
 
