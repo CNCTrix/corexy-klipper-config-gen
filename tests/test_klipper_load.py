@@ -10,7 +10,7 @@ a syntax-only parse cannot catch.
 Klipper takes pin and bus names from the firmware, so every config is loaded
 with a dictionary built for the chip it actually targets: one per mainboard MCU
 for all 900 ``--matrix`` bundles, and one per toolhead chip (RP2040, STM32F072,
-STM32G0B1, STM32G431) for every toolhead board and connection. Loads run in
+STM32G0B1, STM32G431) for every toolhead board, variant and connection. Loads run in
 parallel (``KLIPPER_LOAD_JOBS``, default up to 8) because each is its own
 ``klippy`` process; a load that hangs reports the end of Klipper's log, and
 three of them end the run (``KLIPPER_LOAD_TIMEOUT``,
@@ -327,20 +327,25 @@ class KlipperLoadTests(unittest.TestCase):
             if klipper_dicts.toolhead_config(chip) is None:
                 unnamed.append(toolhead_id)
                 continue
-            for connection in toolhead["connections"]:
-                selection = self.catalog.resolve(
-                    **BASE, toolhead_id=toolhead_id, connection=connection
-                )
-                code, detail = self.load(
-                    f"toolhead-{toolhead_id}-{connection}",
-                    self.rendered(selection),
-                    self.dictionary_for(selection),
-                    self.toolhead_dictionary_for(selection),
-                )
-                if code:
-                    failures.append(
-                        (f"{toolhead_id}/{connection}", self.error_lines(detail)[-700:])
+            for variant_id in self.catalog.toolhead_variant_options(toolhead_id):
+                for connection in toolhead["connections"]:
+                    selection = self.catalog.resolve(
+                        **BASE,
+                        toolhead_id=toolhead_id,
+                        toolhead_variant_id=(
+                            None if variant_id == "default" else variant_id
+                        ),
+                        connection=connection,
                     )
+                    name = f"{toolhead_id}-{variant_id}-{connection}"
+                    code, detail = self.load(
+                        f"toolhead-{name}",
+                        self.rendered(selection),
+                        self.dictionary_for(selection),
+                        self.toolhead_dictionary_for(selection),
+                    )
+                    if code:
+                        failures.append((name, self.error_lines(detail)[-700:]))
         self.assertEqual(
             sorted(unnamed),
             sorted(klipper_dicts.UNKNOWN_TOOLHEAD_MCUS),

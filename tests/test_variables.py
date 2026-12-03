@@ -333,6 +333,28 @@ class HostCoverageTests(unittest.TestCase):
         self.assertIn('os.environ.get("KLIPPER_REQUIRE_LOAD")', loader)
         self.assertIn("skip_or_fail", loader)
 
+    def test_every_toolhead_accelerometer_names_its_spi_pins(self):
+        for toolhead_id, toolhead in Catalog().toolheads.items():
+            adxl = (toolhead.get("pins") or {}).get("adxl")
+            if not adxl:
+                continue
+            self.assertTrue(
+                adxl.get("spi") or adxl.get("spi_bus"),
+                f"{toolhead_id} has no accelerometer SPI bus or pins, so Klipper"
+                f" would fall back to its MCU's first bus",
+            )
+
+    def test_tmc2240_sections_have_no_sense_resistor(self):
+        selection = Catalog().resolve(
+            "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
+            toolhead_id="mellow_sb2040_pro", connection="usb",
+        )
+        text = render_printer_cfg(selection, "2026-01-01")
+        blocks = [block for block in text.split("[") if block.startswith("tmc2240")]
+        self.assertTrue(blocks, "no tmc2240 section to check")
+        for block in blocks:
+            self.assertNotIn("sense_resistor", block[:600])
+
 class ManifestVariableTests(unittest.TestCase):
     """Every field of a resolved selection must survive manifest round trip."""
 
