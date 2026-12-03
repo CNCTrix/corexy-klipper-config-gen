@@ -13,7 +13,7 @@ Updated: 2026-12-03
   generator in the browser through Pyodide 0.27.7; hosted on GitHub Pages.
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`.
-- **Tests:** `unittest` (263 tests, 8 skipped without Klipper env vars) and
+- **Tests:** `unittest` (264 tests, 8 skipped without Klipper env vars) and
   Playwright (102 tests; 94 run, 8 Android generation tests skip).
 
 ## What works
