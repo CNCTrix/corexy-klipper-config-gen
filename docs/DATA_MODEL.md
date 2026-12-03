@@ -78,6 +78,19 @@ Klipper's `!`, `^` and `~` modifiers preserved) and emits `[mcu toolhead]` using
 mainboard probe pin; a toolhead fan pin replaces the mainboard fan pin. Endstop
 pins are emitted as commented alternatives.
 
+## `data/can_adapters.json`
+
+```
+adapters[]
+  id, manufacturer, name, mcu, firmware, sources[], notes[]
+```
+
+USB-to-CAN adapters used when a mainboard has no native CAN bus
+(`can.native` is `false` or `unknown`). They are host-side hardware: the
+renderer only documents them in `printer.cfg`, `FIRMWARE.md` and `VERIFY.md`,
+and never emits a Klipper section for them. Select with `--can-adapter`; it is
+rejected unless the toolhead uses `--connection can`.
+
 ## `data/probes.json`
 
 ```

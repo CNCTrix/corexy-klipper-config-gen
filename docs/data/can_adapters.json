@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "description": "USB-to-CAN adapters for CAN toolhead boards when the mainboard has no native CAN bus. Adapters sit between the Klipper host's USB port and the CAN bus; they never appear in printer.cfg. Names, MCUs and firmware modes come from each vendor's documentation (see sources).",
+  "adapters": [
+    {
+      "id": "btt_u2c_v2_1",
+      "manufacturer": "BigTreeTech",
+      "name": "U2C V2.1",
+      "mcu": "STM32F072",
+      "firmware": "Candlelight (gs_usb) or Klipper USB-to-CAN bridge",
+      "sources": [
+        "https://github.com/bigtreetech/U2C",
+        "https://www.klipper3d.org/CANBUS.html"
+      ],
+      "notes": [
+        "Flash Candlelight for a Linux can0 interface through the gs_usb driver, or Klipper's USB-to-CAN bridge firmware to make the adapter a CAN node with its own canbus_uuid.",
+        "Check the 120-ohm termination jumpers; exactly two terminators belong on the bus."
+      ]
+    },
+    {
+      "id": "mellow_utoc_1",
+      "manufacturer": "Mellow (FLY)",
+      "name": "FLY-UTOC 1",
+      "mcu": "STM32F072 / APM32F072",
+      "firmware": "Candlelight (gs_usb) or Klipper USB-to-CAN bridge",
+      "sources": [
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ExtensionBoard/fly-utoc"
+      ],
+      "notes": [
+        "Two XH2.54-4P CAN interfaces that can power external CAN devices from a 12-24V input.",
+        "The adapter itself is powered over USB Type-C."
+      ]
+    },
+    {
+      "id": "mellow_utoc_3",
+      "manufacturer": "Mellow (FLY)",
+      "name": "FLY-UTOC 3",
+      "mcu": "STM32F072 / APM32F072",
+      "firmware": "Candlelight (gs_usb) or Klipper USB-to-CAN bridge",
+      "sources": [
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ExtensionBoard/fly-utoc"
+      ],
+      "notes": [
+        "Adds two USB ports to the UTOC 1 for devices that have a CAN controller but no transceiver.",
+        "Same CAN interfaces and 12-24V pass-through as the UTOC 1."
+      ]
+    },
+    {
+      "id": "fysetc_ucan",
+      "manufacturer": "FYSETC",
+      "name": "UCAN",
+      "mcu": "STM32F072CBT6",
+      "firmware": "Candlelight (gs_usb); CANable-compatible",
+      "sources": [
+        "https://github.com/FYSETC/UCAN",
+        "https://wiki.fysetc.com/docs/UCAN"
+      ],
+      "notes": [
+        "Open-source USB-to-CAN board compatible with the Candlelight V1 hardware pinout.",
+        "On-board termination resistors are enabled by default; disable them if the bus is already terminated."
+      ]
+    },
+    {
+      "id": "isiks_pican",
+      "manufacturer": "Isik's Tech",
+      "name": "PiCAN",
+      "mcu": "STM32F072",
+      "firmware": "Candlelight (gs_usb), pre-flashed",
+      "sources": [
+        "https://docs.isiks.tech/pican/manual/",
+        "https://github.com/xbst/PiCAN"
+      ],
+      "notes": [
+        "USB-drive-shaped adapter that ships with firmware installed; reflash only when needed.",
+        "The Raspberry Pi ground must be connected to the CAN device ground."
+      ]
+    },
+    {
+      "id": "isiks_toquecan",
+      "manufacturer": "Isik's Tech",
+      "name": "ToqueCAN",
+      "mcu": "STM32F072",
+      "firmware": "Candlelight (gs_usb) or Klipper USB-to-CAN bridge",
+      "sources": [
+        "https://docs.isiks.tech/toquecan/manual/"
+      ],
+      "notes": [
+        "Sits on a Raspberry Pi with GPIO pass-through and adds two CAN outputs with termination jumpers.",
+        "Includes a 3-port USB hub and a 5V converter that powers the Pi; 24V input."
+      ]
+    }
+  ]
+}

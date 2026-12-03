@@ -7,7 +7,7 @@
 It asks a few simple questions and gives you four files to copy onto your printer. You do not need to understand Klipper to use it.
 
 - **Basic mode** (default): printer type, bed size, mainboard, probe. Four short steps.
-- **Advanced mode**: tick the box in the form to also choose custom bed/build sizes, board versions, firmware, toolhead design, extruder, hotend, motor, part-cooling fan, hotend fan, LEDs, probe pins, homing method and macros.
+- **Advanced mode**: tick the box in the form to also choose custom bed/build sizes, board versions, firmware, toolhead design, extruder, hotend, motor, part-cooling fan, hotend fan, LEDs, CAN adapter, probe pins, homing method and macros.
 
 > **Important:** the files are ready to install, but you still need a computer to copy them to the printer, flash firmware and calibrate. Never power motors or heaters until `VERIFY.md` is complete.
 
@@ -197,7 +197,8 @@ Pages, Vercel, or a local `python -m http.server` for testing).
    travel independently of the bed.
 3. Choose a mainboard, its variant and firmware option.
 4. Add a toolhead electronics board with `--toolhead`, `--toolhead-variant` and
-   `--connection can|usb` if you have one on the print head.
+   `--connection can|usb` if you have one on the print head. With CAN on a
+   mainboard that has no native CAN bus, add `--can-adapter`.
 5. Add a mechanical toolhead design with `--toolhead-design` and, optionally,
    `--extruder`, `--hotend`, `--motor`, `--fans`, `--hotend-fan` and `--rgb`.
 6. Choose a probe with `--probe` and, if needed, override its pins and offsets.
@@ -284,7 +285,7 @@ Requires Python 3.10+. No third-party packages.
 | --- | --- |
 | Machine | `--printer`, `--revision`, `--bed`, `--build-x`, `--build-y`, `--build-z` |
 | Mainboard | `--board`, `--variant`, `--firmware` |
-| Toolhead electronics | `--toolhead`, `--toolhead-variant`, `--connection` |
+| Toolhead electronics | `--toolhead`, `--toolhead-variant`, `--connection`, `--can-adapter` |
 | Mechanical toolhead | `--toolhead-design`, `--extruder`, `--hotend`, `--motor`, `--fans`, `--hotend-fan`, `--rgb` |
 | Probe/sensing | `--probe`, `--probe-pin`, `--probe-control-pin`, `--probe-x-offset`, `--probe-y-offset` |
 | Homing | `--xy-homing endstop\|sensorless`, `--z-homing endstop\|probe`, `--xy-diag-x`, `--xy-diag-y`, `--z-endstop-x`, `--z-endstop-y` |
@@ -317,6 +318,21 @@ Requires Python 3.10+. No third-party packages.
 A second `[mcu toolhead]` section is emitted with `canbus_uuid` or `serial`, and
 the extruder, fans, probe, LEDs and accelerometer are mapped onto that MCU.
 See [`data/toolheads.json`](data/toolheads.json).
+
+### USB-to-CAN adapters
+
+When the selected toolhead board uses CAN but the mainboard has no native CAN
+bus (for example the Fysetc Spider), the form's print-head step asks for a
+USB-to-CAN adapter. `--can-adapter` selects the same thing from the CLI:
+
+- **BigTreeTech:** U2C V2.1
+- **Mellow (FLY):** FLY-UTOC 1, FLY-UTOC 3
+- **FYSETC:** UCAN
+- **Isik's Tech:** PiCAN, ToqueCAN
+
+The adapter connects the host's USB port to the CAN bus, so it is documented in
+`printer.cfg`, `FIRMWARE.md` and `VERIFY.md` but has no Klipper section. Boards
+with native CAN are never offered one. See [`data/can_adapters.json`](data/can_adapters.json).
 
 ## Mechanical toolheads and components
 
@@ -400,6 +416,7 @@ the build:
 - Extruder/hotend choices not supported by the selected toolhead design
 - Fan setup differing from the design's typical configuration
 - Hotend fan differing from the size the design normally uses
+- A CAN toolhead on a mainboard without native CAN and no USB-to-CAN adapter
 - Toolhead electronics board physically unmapped to the chosen design
 - Build area larger or smaller than the bed (non-positive build sizes are rejected)
 - CAN capability, Z-motor count, driver variants and derived pin data
@@ -458,6 +475,7 @@ README.md, LICENSE, .gitignore
 | [`data/toolhead_designs.json`](data/toolhead_designs.json) | Mechanical designs with designer links, licences and typical BOM notes. |
 | [`data/toolhead_components.json`](data/toolhead_components.json) | Extruder/hotend/motor/part-cooling fan/hotend fan/RGB starting values with sources. |
 | [`data/probes.json`](data/probes.json) | Probe definitions, section names, offsets and sources. |
+| [`data/can_adapters.json`](data/can_adapters.json) | USB-to-CAN adapters for mainboards without native CAN. |
 | [`docs/RESEARCH.md`](docs/RESEARCH.md) | Where every value came from: upstream URLs, firmware matrix, compatibility risks. |
 | [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) | Field-by-field schema and instructions for adding hardware. |
 | [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md) | End-to-end host, firmware, CAN, calibration and first-print guide. |
@@ -592,6 +610,7 @@ does not redistribute CAD/STL files or claim authorship of upstream work.
 | FYSETC | SB CAN Toolhead, SB Combo V2, H36 Combo V2 and H42 Combo V1.0 configs | [FYSETC_SB_CAN_TOOLHEAD](https://github.com/FYSETC/FYSETC_SB_CAN_TOOLHEAD) · [SB_Combo_V2](https://github.com/FYSETC/SB_Combo_V2) |
 | Makerbase (MKS) | Monster8 V1.0 pin map and Voron 2.4 reference config | [MKS-Monster8](https://github.com/makerbase-mks/MKS-Monster8) |
 | Klipper sample configs | Hermit Crab CAN and generic EBB mappings | [Klipper config directory](https://github.com/Klipper3d/klipper/tree/master/config) |
+| USB-to-CAN adapters | BTT U2C, Mellow FLY-UTOC 1/3, FYSETC UCAN and Isik's Tech PiCAN/ToqueCAN product documentation | [BTT U2C](https://github.com/bigtreetech/U2C) · [Mellow FLY-UTOC](https://mellow.klipper.cn/en/docs/ProductDoc/ExtensionBoard/fly-utoc) · [FYSETC UCAN](https://github.com/FYSETC/UCAN) · [PiCAN](https://docs.isiks.tech/pican/manual/) · [ToqueCAN](https://docs.isiks.tech/toquecan/manual/) |
 
 ### Mechanical toolheads and components
 
