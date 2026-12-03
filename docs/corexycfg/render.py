@@ -768,6 +768,8 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         elif adxl.get("spi"):
             for name, value in adxl["spi"].items():
                 out.append(f"spi_software_{name}_pin: {_prefix_pin(value, mcu)}")
+        if adxl.get("axes_map"):
+            out.append(f"axes_map: {adxl['axes_map']}")
         out.extend([
             "",
             "[resonance_tester]",

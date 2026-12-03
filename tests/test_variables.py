@@ -227,6 +227,36 @@ class CliWiringTests(unittest.TestCase):
             )
 
 
+def _reference_accelerometer(path: Path) -> tuple[str, dict[str, str]] | None:
+    """The accelerometer section of a reference toolhead config."""
+
+    def bare_pin(value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value.split(":", 1)[-1].strip().lstrip("!^~")
+
+    section = None
+    options: dict[str, str] = {}
+    for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            if section is not None:
+                break
+            name = line[1:-1].strip()
+            if name in ("adxl345", "lis2dw", "lis3dh"):
+                section = name
+            continue
+        if section is not None and ":" in line:
+            key, _, value = line.partition(":")
+            if key.strip().startswith("spi_software_") or key.strip() == "cs_pin":
+                options[key.strip()] = bare_pin(value) or ""
+            else:
+                options[key.strip()] = value.strip()
+    return (section, options) if section else None
+
+
 class HostCoverageTests(unittest.TestCase):
     """The documented host classes must match what CI actually runs."""
 
@@ -368,6 +398,43 @@ class HostCoverageTests(unittest.TestCase):
         self.assertTrue(blocks, "no tmc2240 section to check")
         for block in blocks:
             self.assertNotIn("sense_resistor", block[:600])
+
+    def test_toolhead_accelerometers_match_their_reference_configs(self):
+        checked = 0
+        for toolhead_id, toolhead in Catalog().toolheads.items():
+            data = (toolhead.get("pins") or {}).get("adxl")
+            references = [
+                source
+                for source in toolhead.get("sources") or []
+                if source.startswith("reference/") and source.endswith(".cfg")
+            ]
+            if not data or not references:
+                continue
+            parsed = _reference_accelerometer(ROOT / references[0])
+            self.assertIsNotNone(
+                parsed, f"{references[0]} has no accelerometer section"
+            )
+            chip, options = parsed
+            self.assertEqual(data["chip"], chip, toolhead_id)
+            self.assertEqual(options.get("cs_pin"), data["cs_pin"], toolhead_id)
+            if data.get("spi_bus"):
+                self.assertEqual(options.get("spi_bus"), data["spi_bus"], toolhead_id)
+            else:
+                for name in ("sclk", "mosi", "miso"):
+                    self.assertEqual(
+                        options.get(f"spi_software_{name}_pin"),
+                        data["spi"][name],
+                        f"{toolhead_id} {name} pin",
+                    )
+            self.assertEqual(
+                options.get("axes_map", "x,y,z"),
+                data.get("axes_map", "x,y,z"),
+                f"{toolhead_id} accelerometer axes_map",
+            )
+            checked += 1
+        self.assertGreaterEqual(
+            checked, 15, "too few toolheads have a reference config to compare"
+        )
 
 class ManifestVariableTests(unittest.TestCase):
     """Every field of a resolved selection must survive manifest round trip."""

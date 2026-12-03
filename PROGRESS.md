@@ -13,7 +13,7 @@ Updated: 2026-12-03
   generator in the browser through Pyodide 0.27.7; hosted on GitHub Pages.
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`.
-- **Tests:** `unittest` (259 tests, 9 skipped without Klipper env vars) and
+- **Tests:** `unittest` (260 tests, 8 skipped without Klipper env vars) and
   Playwright (99 tests; 91 run, 8 Android generation tests skip).
 
 ## What works
@@ -41,8 +41,8 @@ Updated: 2026-12-03
 - Actions form: 25 inputs (GitHub's limit) with one `XxYxZ` `build_area` field,
   CAN adapter, hotend fan, RGB and the generic profiles under revision `custom`.
 - Klipper's `ConfigFileReader` parses every config, and `klippy` loads all 900
-  bundles and all 24 toolhead boards, accelerometers included, with a dictionary
-  per chip on x86_64/arm64/armv7; `KLIPPER_REQUIRE_LOAD` fails a skipped load.
+  bundles and all 24 toolhead boards with accelerometers and axes_map, per-chip
+  dictionaries, on x86_64/arm64/armv7; `KLIPPER_REQUIRE_LOAD` fails skipped loads.
 - `generate.py --from-manifest <bundle>/manifest.json` rebuilds a bundle from its
   own manifest, rejecting an unknown `schema_version` and retired ids; without
   `--out` it writes to `out/<config-name>`.
