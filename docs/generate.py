@@ -152,6 +152,7 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
             "toolhead": selection.toolhead["id"] if selection.toolhead else None,
             "toolhead_variant": selection.toolhead_variant["id"] if selection.toolhead_variant else None,
             "connection": selection.connection,
+            "can_adapter": selection.can_adapter["id"] if selection.can_adapter else None,
             "starters": selection.starters,
             "homing": {
                 "xy": selection.xy_homing,

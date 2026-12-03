@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
-from generate import build_parser, resolve_args
+from generate import build_parser, resolve_args, write_bundle
 from corexycfg.model import Catalog, ConfigError
 from corexycfg.render import render_firmware_md, render_printer_cfg, render_verify_md
 from corexycfg.validate import validate_config
@@ -73,6 +76,21 @@ class CanAdapterTests(unittest.TestCase):
         )
         self.assertIn("native CAN bus", " ".join(selection.compat_warnings))
         self.assertIn("not required", " ".join(selection.compat_warnings))
+
+    def test_manifest_records_the_adapter(self):
+        selection = self.select(adapter="fysetc_ucan")
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = write_bundle(selection, Path(tmp), self.today)
+            stored = json.loads(
+                (Path(tmp) / "manifest.json").read_text(encoding="utf-8")
+            )
+        self.assertEqual(manifest["selection"]["can_adapter"], "fysetc_ucan")
+        self.assertEqual(stored["selection"]["can_adapter"], "fysetc_ucan")
+
+        without = self.select()
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = write_bundle(without, Path(tmp), self.today)
+        self.assertIsNone(manifest["selection"]["can_adapter"])
 
     def test_adapter_requires_a_can_toolhead(self):
         with self.assertRaises(ConfigError):
