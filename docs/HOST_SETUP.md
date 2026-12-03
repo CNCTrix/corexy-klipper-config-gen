@@ -142,3 +142,28 @@ or the slicer start script. Set `PRINT_END` as the slicer's end G-code.
 - [Multi-MCU homing and probing](https://www.klipper3d.org/Multi_MCU_Homing.html)
 
 When asking for help, attach `printer.cfg`, `manifest.json` and the Klipper log.
+
+## 10. Check your host
+
+`tools/host_check.sh` runs this project's checks on the machine itself, so a
+Python, filesystem or Klipper problem shows up before you flash firmware:
+
+```bash
+git clone https://github.com/CNCTrix/corexy-klipper-config-gen.git
+cd corexy-klipper-config-gen
+tools/host_check.sh
+```
+
+It runs the unit suite, generates all 900 bundles, checks the compatibility
+docs, then clones Klipper, builds STM32 and RP2040 MCU dictionaries and runs
+Klipper's own config parser and `klippy` loader over every AWD bundle. The
+Klipper stages need `git`, `make` and the ARM toolchain; without them the
+script names what to install and skips them. On Debian or Raspberry Pi OS:
+
+```bash
+sudo apt install git build-essential gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi python3-venv python3-dev libffi-dev
+```
+
+It prints one PASS/FAIL/SKIP line per stage and exits non-zero if anything
+failed. Scratch files, logs and the Klipper checkout stay in
+`/tmp/corexy-host-check`; nothing is written inside the checkout.
