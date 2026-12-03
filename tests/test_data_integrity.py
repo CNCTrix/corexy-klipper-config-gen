@@ -8,6 +8,7 @@ a bundle is ever generated.
 from __future__ import annotations
 
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -29,6 +30,31 @@ class DataIntegrityTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.catalog = Catalog()
         cls.today = "2026-12-03"
+
+    def test_spi_bus_names_are_fully_qualified(self):
+        """Klipper marks bare `spi2`-style STM32 bus names deprecated; pin names are not."""
+
+        def buses(blob):
+            if isinstance(blob, dict):
+                for key, value in blob.items():
+                    if key == "spi_bus" and isinstance(value, str):
+                        yield value
+                    else:
+                        yield from buses(value)
+            elif isinstance(blob, list):
+                for item in blob:
+                    yield from buses(item)
+
+        for toolhead_id, toolhead in self.catalog.toolheads.items():
+            mcu = (toolhead.get("firmware") or {}).get("mcu") or ""
+            if mcu.startswith("STM32"):
+                for bus in buses(toolhead):
+                    self.assertRegex(bus, r"^spi\d+_[A-Z]", f"{toolhead_id}: {bus}")
+        for board_id, board in self.catalog.boards.items():
+            options = board.get("firmware_options") or []
+            if any((option.get("mcu") or "").startswith("STM32") for option in options):
+                for bus in buses(board):
+                    self.assertRegex(bus, r"^spi\d+_[A-Z]", f"{board_id}: {bus}")
 
     def test_every_board_has_the_roles_the_renderer_reads(self):
         for board_id, board in self.catalog.boards.items():

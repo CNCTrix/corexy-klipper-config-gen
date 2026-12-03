@@ -47,7 +47,7 @@
         "adxl": {
           "chip": "adxl345",
           "cs_pin": "PB12",
-          "spi_bus": "spi2"
+          "spi_bus": "spi2_PB14_PB15_PB13"
         }
       },
       "notes": [
@@ -492,7 +492,7 @@
         "adxl": {
           "chip": "adxl345",
           "cs_pin": "PB12",
-          "spi_bus": "spi2",
+          "spi_bus": "spi2_PB14_PB15_PB13",
           "axes_map": "y,z,-x"
         }
       },
@@ -850,7 +850,7 @@
         "adxl": {
           "chip": "adxl345",
           "cs_pin": "PA9",
-          "spi_bus": "spi2"
+          "spi_bus": "spi2_PB14_PB15_PB13"
         },
         "bltouch": {
           "sensor_pin": "^PC15",
@@ -1190,7 +1190,7 @@
         "adxl": {
           "chip": "adxl345",
           "cs_pin": "PA4",
-          "spi_bus": "spi1"
+          "spi_bus": "spi1_PA6_PA7_PA5"
         },
         "bltouch": {
           "sensor_pin": "^PC15",
