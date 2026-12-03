@@ -84,6 +84,10 @@ def accelerometer_label(toolhead: dict) -> str:
     return f"`{adxl['chip']}`" if adxl.get("chip") else "none"
 
 
+def measured_label(toolhead: dict) -> str:
+    return toolhead.get("hardware_verified") or "no"
+
+
 def axes_map_label(toolhead: dict) -> str:
     adxl = (toolhead.get("pins") or {}).get("adxl") or {}
     if not adxl.get("chip"):
@@ -301,18 +305,20 @@ def build() -> str:
         "The accelerometer is the onboard sensor the board's config enables; "
         "`Axes map` is the `axes_map` that config uses, so a rotated sensor is "
         "measured on the right axes. Boards whose reference gives none use "
-        "Klipper's default `x,y,z`.",
+        "Klipper's default `x,y,z`. `Measured` is the date a board was checked "
+        "pin by pin with a multimeter; `no` means the pins are only matched to "
+        "the vendor's documentation.",
         "",
         "| Toolhead board | Connections | Accelerometer | Axes map | "
-        "Adapter on boards without native CAN |",
-        "| --- | --- | --- | --- | --- |",
+        "Measured | Adapter on boards without native CAN |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
     for toolhead in toolheads:
         needs = "yes (CAN)" if "can" in toolhead["connections"] else "no"
         lines.append(
             f"| {toolhead_name(toolhead)} | {connections_label(toolhead)} | "
             f"{accelerometer_label(toolhead)} | {axes_map_label(toolhead)} | "
-            f"{needs} |"
+            f"{measured_label(toolhead)} | {needs} |"
         )
 
     lines += [

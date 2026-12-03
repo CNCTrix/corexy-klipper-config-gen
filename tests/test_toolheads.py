@@ -125,6 +125,16 @@ class ToolheadTests(unittest.TestCase):
         with self.assertRaises(ConfigError):
             self.select("btt_ebb_sb2240_2209_can", "can", variant="does_not_exist")
 
+    def test_verify_md_lists_the_powered_off_pin_checks(self):
+        verify = render_verify_md(self.select("mellow_sht36_lis3dh", "usb"))
+        self.assertIn("## Before applying power", verify)
+        self.assertIn("Continuity from each connector", verify)
+        self.assertIn("24 V or ground", verify)
+        self.assertLess(
+            verify.index("## Before applying power"),
+            verify.index("## Specific warnings for this build"),
+        )
+
     def test_notes_include_toolhead(self):
         selection = self.select("btt_ebb36_42_can_v1_2", "can")
         firmware = render_firmware_md(selection)
