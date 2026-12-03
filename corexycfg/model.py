@@ -363,16 +363,22 @@ class Catalog:
         if requested_z != int(printer["z_motors"]):
             geometry = deepcopy(geometry)
             positions = geometry.get("z_positions") or []
-            if len(positions) > requested_z:
-                # Two motors drive the left and right sides, so the centre screw goes.
-                geometry["z_positions"] = [p for i, p in enumerate(positions) if i != 1]
-                points = geometry.get("points") or []
-                if len(points) > requested_z:
-                    geometry["points"] = [p for i, p in enumerate(points) if i != 1]
+            points = geometry.get("points") or []
+            mid_y = float(bed) / 2
+            if positions and points:
+                # The two motors sit centre-left and centre-right: same X as the outer
+                # screws, both at the middle of the bed in Y.
+                left_x = positions[0].split(",")[0].strip()
+                right_x = positions[-1].split(",")[0].strip()
+                geometry["z_positions"] = [f"{left_x},{mid_y:g}", f"{right_x},{mid_y:g}"]
+                left_point = points[0].split(",")[0].strip()
+                right_point = points[-1].split(",")[0].strip()
+                geometry["points"] = [f"{left_point},{mid_y:g}", f"{right_point},{mid_y:g}"]
             build_warnings.append(
-                f"{requested_z} Z motors: the config drives {requested_z} Z steppers and "
-                "levels with the matching points. Verify the screw positions and probe "
-                "points for your bed before printing."
+                f"{requested_z} Z motors sit centre-left and centre-right: the config drives "
+                f"{requested_z} Z steppers and probes at mid-depth. Leveling corrects "
+                "left/right tilt only, so tram front/back by hand and verify the screw and "
+                "probe positions for your bed."
             )
 
         compat_warnings: list[str] = []
