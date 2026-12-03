@@ -418,7 +418,16 @@ class HostCoverageTests(unittest.TestCase):
             self.assertEqual(data["chip"], chip, toolhead_id)
             self.assertEqual(options.get("cs_pin"), data["cs_pin"], toolhead_id)
             if data.get("spi_bus"):
-                self.assertEqual(options.get("spi_bus"), data["spi_bus"], toolhead_id)
+                reference_bus = options.get("spi_bus", "")
+                # A bare `spi2` is Klipper's deprecated alias for the same bus
+                # instance; data pins the instance down with its pin names.
+                if re.fullmatch(r"spi\d+", reference_bus):
+                    self.assertTrue(
+                        data["spi_bus"].startswith(reference_bus + "_"),
+                        f"{toolhead_id} {data['spi_bus']} vs reference {reference_bus}",
+                    )
+                else:
+                    self.assertEqual(reference_bus, data["spi_bus"], toolhead_id)
             else:
                 for name in ("sclk", "mosi", "miso"):
                     self.assertEqual(

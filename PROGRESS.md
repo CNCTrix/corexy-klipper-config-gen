@@ -13,7 +13,7 @@ Updated: 2026-12-03
   generator in the browser through Pyodide 0.27.7; hosted on GitHub Pages.
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`.
-- **Tests:** `unittest` (267 tests, 8 skipped without Klipper env vars) and
+- **Tests:** `unittest` (268 tests, 8 skipped without Klipper env vars) and
   Playwright (102 tests; 94 run, 8 Android generation tests skip).
 
 ## What works
@@ -43,13 +43,12 @@ Updated: 2026-12-03
 - Klipper's `ConfigFileReader` parses every config, and `klippy` loads all 900
   bundles and all 24 toolhead boards with accelerometers and axes_map, per-chip
   dictionaries, on x86_64/arm64/armv7; `KLIPPER_REQUIRE_LOAD` fails skipped loads.
-  `tests/test_reference_parity.py` holds extruder, driver, fan, RGB, probe and
-  endstop pins to each board's own cfg; it found the SB2209 fans/RGB.
+  `tests/test_reference_parity.py` holds every other pin to the same cfgs, and
+  no STM32 board or toolhead uses a bare `spi2`-style bus name.
 - `generate.py --from-manifest <bundle>/manifest.json` rebuilds a bundle from its
-  own manifest, rejecting an unknown `schema_version` and retired ids; without
-  `--out` it writes to `out/<config-name>`.
-- The manifest records pins, offsets, DIAG pins, Z endstop, bed soak, geometry
-  and machine overrides; `--from-manifest` restores them.
+  own manifest, rejecting an unknown `schema_version` and retired ids; it restores
+  pins, offsets, DIAG pins, Z endstop, bed soak, geometry and machine overrides
+  and writes to `out/<config-name>` without `--out`.
 - Restored values that restate a default are skipped, so later data changes reach
   rebuilt bundles; older manifests without these blocks still load.
 - Step 1 covers AB/AWD and fixed-gantry 2/3/4 Z; `custom_flying` and

@@ -430,14 +430,14 @@
           "x": {
             "type": "tmc5160",
             "mode": "spi_bus",
-            "spi_bus": "spi4",
+            "spi_bus": "spi4_PE13_PE14_PE12",
             "sense_resistor": "0.075",
             "run_current": "0.8"
           },
           "y": {
             "type": "tmc5160",
             "mode": "spi_bus",
-            "spi_bus": "spi4",
+            "spi_bus": "spi4_PE13_PE14_PE12",
             "sense_resistor": "0.075",
             "run_current": "0.8"
           }
