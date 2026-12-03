@@ -305,6 +305,70 @@ class GeneratorTests(unittest.TestCase):
         report = validate_config(render_printer_cfg(duplicate, self.today), duplicate)
         self.assertTrue(any("distinct" in error for error in report.errors))
 
+    def test_verify_md_lists_derived_qgl_geometry_and_checks(self):
+        selection = self.catalog.resolve(
+            "custom_flying", "custom", "400", "octopus_v1_1", None, None,
+            build_x="420", build_y="380", build_z="350",
+        )
+        verify = render_verify_md(selection)
+        self.assertIn("## Leveling geometry", verify)
+        self.assertIn("### Gantry corners", verify)
+        self.assertIn("| 1 | -60 | -10 |", verify)
+        self.assertIn("| 2 | 480 | 450 |", verify)
+        for pair in selection.geometry["points"]:
+            x, y = pair.split(",")
+            self.assertIn(f"| {x} | {y} |", verify)
+        self.assertIn("derived from the build dimensions", verify)
+        self.assertIn("`QUAD_GANTRY_LEVEL`", verify)
+        self.assertIn("`PROBE_ACCURACY SAMPLES=10`", verify)
+        self.assertIn("`BED_MESH_CALIBRATE`", verify)
+        self.assertIn("retry_tolerance", verify)
+
+    def test_verify_md_lists_z_positions_for_each_z_motor(self):
+        selection = self.catalog.resolve(
+            "custom_moving", "custom", "350", "octopus_v1_1", None, None,
+            z_motors=3,
+        )
+        verify = render_verify_md(selection)
+        self.assertIn("### Z positions", verify)
+        self.assertNotIn("### Gantry corners", verify)
+        for pair in selection.geometry["z_positions"]:
+            x, y = pair.split(",")
+            self.assertIn(f"| {x} | {y} |", verify)
+        self.assertIn("| Z2 |", verify)
+        self.assertIn("`Z_TILT_ADJUST`", verify)
+
+    def test_verify_md_marks_measured_geometry_and_matches_printer_cfg(self):
+        selection = self.catalog.resolve(
+            "custom_flying", "custom", "300", "octopus_v1_1", None, None,
+            gantry_corners="-50,-10;350,360",
+            level_points="60,30;60,260;240,260;240,30",
+        )
+        verify = render_verify_md(selection)
+        self.assertIn("| 1 | -50 | -10 |", verify)
+        self.assertIn("| 2 | 350 | 360 |", verify)
+        self.assertIn("| 1 | 60 | 30 |", verify)
+        self.assertIn("Gantry corners: measured override.", verify)
+        self.assertIn("Probe points: measured override.", verify)
+        self.assertIn('--gantry-corners "x,y;x,y"', verify)
+        config = render_printer_cfg(selection, self.today)
+        for pair in selection.geometry["gantry_corners"]:
+            self.assertIn(f"   {pair}", config)
+        for pair in selection.geometry["points"]:
+            self.assertIn(f"   {pair}", config)
+
+    def test_every_profile_gets_leveling_geometry_and_checks(self):
+        for printer_id, printer in self.catalog.printers.items():
+            for bed in printer["sizes"]:
+                selection = self.catalog.resolve(
+                    printer_id, printer["revisions"][0]["id"], bed,
+                    "octopus_v1_1", None, None,
+                )
+                verify = render_verify_md(selection)
+                self.assertIn("## Leveling geometry", verify, selection.slug)
+                self.assertIn("### Probe points", verify, selection.slug)
+                self.assertIn("Convergence and acceptance", verify, selection.slug)
+
     def test_machine_overrides_render_and_round_trip(self):
         selection = self.catalog.resolve(
             "custom_flying", "custom", "300", "octopus_v1_1", None, None,

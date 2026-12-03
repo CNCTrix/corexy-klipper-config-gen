@@ -1141,6 +1141,147 @@ def render_firmware_md(selection: Selection) -> str:
     return "\n".join(lines)
 
 
+def _split_pair(pair: str) -> tuple[str, str]:
+    x, y = (part.strip() for part in str(pair).split(",", 1))
+    return x, y
+
+
+def _geometry_origin(sel: Selection) -> str:
+    """Explain where the leveling coordinates came from."""
+    if sel.custom_bed or sel.build_overridden or sel.printer.get("derive_geometry"):
+        return "derived from the build dimensions"
+    if sel.z_motors != int(sel.printer["z_motors"]):
+        return "derived from the selected Z motor count"
+    return "from the printer profile"
+
+
+def _leveling_geometry_lines(sel: Selection) -> list[str]:
+    """List the leveling coordinates and the checks that prove they work."""
+    qgl = sel.printer["leveling"] == "quad_gantry_level"
+    geometry = sel.geometry
+    overrides = sel.geometry_overrides or {}
+    origin = _geometry_origin(sel)
+    defaults = sel.defaults
+    command = "QUAD_GANTRY_LEVEL" if qgl else "Z_TILT_ADJUST"
+    section = "[quad_gantry_level]" if qgl else "[z_tilt]"
+    lines = [
+        "## Leveling geometry",
+        "",
+        f"`{command}` uses these coordinates from {section}. X0,Y0 is the",
+        "front-left corner of the bed, +X is right and +Y is back; home the",
+        "machine, move the nozzle to `X0 Y0` once and confirm the axes match",
+        "before trusting them.",
+        "",
+    ]
+    if qgl:
+        lines += [
+            "### Gantry corners (Z belt anchors)",
+            "",
+            "| Corner | X (mm) | Y (mm) |",
+            "| --- | --- | --- |",
+        ]
+        for index, pair in enumerate(geometry["gantry_corners"], start=1):
+            x, y = _split_pair(pair)
+            lines.append(f"| {index} | {x} | {y} |")
+    else:
+        lines += [
+            "### Z positions (screw or belt centres)",
+            "",
+            "| Stepper | X (mm) | Y (mm) |",
+            "| --- | --- | --- |",
+        ]
+        for index, pair in enumerate(geometry["z_positions"], start=1):
+            x, y = _split_pair(pair)
+            label = "Z" if index == 1 else f"Z{index - 1}"
+            lines.append(f"| {label} | {x} | {y} |")
+    lines += [
+        "",
+        "### Probe points",
+        "",
+        "Probe positions, not nozzle positions: the probe offset must keep the",
+        "nozzle over the bed at each point.",
+        "",
+        "| Point | X (mm) | Y (mm) |",
+        "| --- | --- | --- |",
+    ]
+    for index, pair in enumerate(geometry["points"], start=1):
+        x, y = _split_pair(pair)
+        lines.append(f"| {index} | {x} | {y} |")
+    lines.append("")
+    if qgl:
+        lines.append(
+            "Gantry corners: measured override."
+            if "gantry_corners" in overrides
+            else f"Gantry corners: {origin}."
+        )
+    else:
+        lines.append(
+            "Z positions: measured override."
+            if "z_positions" in overrides
+            else f"Z positions: {origin}."
+        )
+    lines.append(
+        "Probe points: measured override."
+        if "points" in overrides
+        else f"Probe points: {origin}."
+    )
+    lines += [
+        "",
+        "### Check the values against the frame",
+        "",
+        "Measure the frame anchors at these coordinates from the same X0,Y0 origin,",
+        "then regenerate with the measured pairs:",
+        "",
+        "```sh",
+        f"python generate.py --printer {sel.printer['id']} \\",
+        f"  --revision {sel.revision['id']} --bed {sel.bed} --board {sel.board['id']} \\",
+    ]
+    points = ";".join(["x,y"] * len(geometry["points"]))
+    if qgl:
+        lines.append(f'  --gantry-corners "x,y;x,y" --level-points "{points}"')
+    else:
+        positions = ";".join(["x,y"] * len(geometry["z_positions"]))
+        lines.append(f'  --z-positions "{positions}" --level-points "{points}"')
+    lines += [
+        "```",
+        "",
+        "The advanced mode of the guided form and `--from-manifest` accept the same",
+        "values. Leveling cannot correct a twisted frame or an unflat bed, so fix",
+        "those mechanically first.",
+        "",
+        "### Convergence and acceptance",
+        "",
+        "Heat the bed to the first-layer temperature and soak it for "
+        f"{sel.bed_soak} s",
+        "before leveling; the frame moves as it warms.",
+        "",
+        "- [ ] `PROBE_ACCURACY SAMPLES=10` reports a range under 0.05 mm; a wider",
+        "  spread is probe mount or trigger noise, not a geometry error.",
+        f"- [ ] `{command}` completes without a retries-abort error",
+        f"  (`retries: {defaults.get('qgl_retries', '5')}`, "
+        f"`retry_tolerance: {defaults.get('qgl_retry_tolerance', '0.0075')}` mm).",
+    ]
+    if qgl:
+        lines += [
+            f"- [ ] Every motor correction stays below `max_adjust: "
+            f"{defaults.get('qgl_max_adjust') or '10'}` mm; a larger",
+            "  correction means a gantry corner or Z position is wrong.",
+        ]
+    lines += [
+        f"- [ ] A second `{command}` immediately after the first makes no correction",
+        "  larger than `retry_tolerance` and leaves the corners within 0.05 mm of",
+        "  each other; the frame and probe set the real limit.",
+        "- [ ] `BED_MESH_CALIBRATE`, then `BED_MESH_OUTPUT`, shows a total range within",
+        "  about 0.2 mm with no single corner standing out.",
+        "- [ ] A first layer covering all four corners and the centre has even squish;",
+        "  set `z_offset` at the centre, then re-check the corners.",
+        "",
+        "If one corner is always high or low, or leveling keeps retrying, re-measure",
+        "these coordinates. Do not hide the error with `z_offset` or a bed mesh.",
+    ]
+    return lines
+
+
 def render_verify_md(selection: Selection) -> str:
     sel = selection
     adapter = sel.can_adapter
@@ -1218,6 +1359,7 @@ def render_verify_md(selection: Selection) -> str:
             "- [ ] Hotend cooling fan matches the design's shroud and is on the heater fan output",
             "- [ ] RGB chain count and colour order match the installed LEDs",
         ]
+    lines += _leveling_geometry_lines(sel)
     lines += [
         "",
         "## Specific warnings for this build",
@@ -1256,7 +1398,7 @@ def render_verify_md(selection: Selection) -> str:
         lines.append("- moving-bed CoreXY Z `rotation_distance` assumes TR8x8 (8). TR8x4 = 4, TR8x2 = 2.")
     if sel.printer["leveling"] == "quad_gantry_level":
         lines.append(
-            "- QGL gantry corners are measured values; confirm them against your frame if leveling behaves oddly."
+            "- QGL gantry corners must match the frame; see Leveling geometry above if leveling behaves oddly."
         )
     if sel.printer["id"] == "moving_bed" and sel.bed == "350":
         lines.append("- 350mm moving-bed CoreXY: confirm the frame and bed support are actually suitable.")
