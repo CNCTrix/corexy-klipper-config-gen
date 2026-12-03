@@ -118,6 +118,7 @@ class Selection:
     xy_diag_y: str = "REPLACE_WITH_Y_DIAG_PIN"
     z_endstop_x: str = ""
     z_endstop_y: str = ""
+    z_motor_count: int | None = None
 
     @property
     def defaults(self) -> dict[str, Any]:
@@ -125,7 +126,7 @@ class Selection:
 
     @property
     def z_motors(self) -> int:
-        return int(self.printer["z_motors"])
+        return int(self.z_motor_count or self.printer["z_motors"])
 
     @property
     def wiring(self) -> str:
@@ -271,6 +272,7 @@ class Catalog:
         z_endstop_x: str | None = None,
         z_endstop_y: str | None = None,
         bed_soak: str | None = None,
+        z_motors: int | None = None,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -289,6 +291,16 @@ class Catalog:
         revision = revisions[revision_id]
 
         build_warnings: list[str] = []
+        requested_z = int(printer["z_motors"]) if z_motors is None else int(z_motors)
+        if requested_z != int(printer["z_motors"]):
+            if printer["id"] == "flying_gantry":
+                raise ConfigError(
+                    "flying-gantry CoreXY uses quad gantry leveling and needs all 4 Z motors"
+                )
+            if requested_z not in (2, 3):
+                raise ConfigError(
+                    f"{printer['name']} supports 2 or 3 Z motors, not {requested_z}"
+                )
         custom_bed = bed not in printer["sizes"]
         if custom_bed:
             bed_value = _number(bed, "bed size", positive=True)
@@ -347,6 +359,21 @@ class Catalog:
         build_x = geometry["x_max"]
         build_y = geometry["y_max"]
         build_z = geometry["z_max"]
+
+        if requested_z != int(printer["z_motors"]):
+            geometry = deepcopy(geometry)
+            positions = geometry.get("z_positions") or []
+            if len(positions) > requested_z:
+                # Two motors drive the left and right sides, so the centre screw goes.
+                geometry["z_positions"] = [p for i, p in enumerate(positions) if i != 1]
+                points = geometry.get("points") or []
+                if len(points) > requested_z:
+                    geometry["points"] = [p for i, p in enumerate(points) if i != 1]
+            build_warnings.append(
+                f"{requested_z} Z motors: the config drives {requested_z} Z steppers and "
+                "levels with the matching points. Verify the screw positions and probe "
+                "points for your bed before printing."
+            )
 
         compat_warnings: list[str] = []
         bed_number = float(bed)
@@ -616,7 +643,7 @@ class Catalog:
                 )
             raise ConfigError(f"board {board_id} is missing pin role {key!r}")
 
-        z_needed = int(printer["z_motors"])
+        z_needed = requested_z
         z_roles = sorted(role for role in pins if re.fullmatch(r"z\d+", role))
         if len(z_roles) < z_needed or any(f"z{index}" not in pins for index in range(z_needed)):
             raise ConfigError(
@@ -638,6 +665,7 @@ class Catalog:
             revision=revision,
             bed=bed,
             geometry=geometry,
+            z_motor_count=requested_z,
             board=board,
             variant=variant,
             firmware=firmware,

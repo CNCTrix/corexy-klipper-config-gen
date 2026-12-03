@@ -78,6 +78,11 @@ def build_parser() -> argparse.ArgumentParser:
         "hotend_4010, hotend_4020)",
     )
     parser.add_argument("--rgb", help="RGB/neopixel configuration id")
+    parser.add_argument(
+        "--z-motors",
+        type=int,
+        help="Z motors the bed uses: 2 or 3 on the moving-bed CoreXY, 4 on the flying gantry",
+    )
     parser.add_argument("--probe", help="probe/sensor type: inductive, klicky, tap, bltouch, beacon, cartographer, none, sensorless")
     parser.add_argument("--probe-pin", help="override the probe sensor pin")
     parser.add_argument("--probe-control-pin", help="override the BLTouch control pin")
@@ -157,6 +162,7 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
             "printer": selection.printer["id"],
             "revision": selection.revision["id"],
             "bed_mm": selection.bed,
+            "z_motors": selection.z_motors,
             "build_area_mm": {
                 "x": selection.build_x,
                 "y": selection.build_y,
@@ -250,6 +256,7 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         args.z_endstop_x,
         args.z_endstop_y,
         args.bed_soak,
+        z_motors=args.z_motors,
     )
 
 
@@ -331,6 +338,7 @@ def selection_from_manifest(catalog: Catalog, manifest: dict):
         switch.get("x") or None,
         switch.get("y") or None,
         selection.get("bed_soak"),
+        z_motors=selection.get("z_motors"),
     )
 
 def matrix_selections(catalog: Catalog):
