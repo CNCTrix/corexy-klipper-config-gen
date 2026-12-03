@@ -208,7 +208,9 @@ Pages, Vercel, or a local `python -m http.server` for testing).
    probe you can select.
 2. Choose your printer family, bed size and build area. `--bed` accepts the
    250/300/350 presets or any custom millimetre value; `--build-x/y/z` override
-   travel independently of the bed.
+   travel independently of the bed. For a non-Voron frame use `custom_flying`
+   (QGL, 4 Z) or `custom_moving` (Z tilt, 2/3/4 Z): their leveling geometry is
+   derived from the dimensions you enter instead of a preset table.
 3. Choose a mainboard, its variant and firmware option.
 4. Add a toolhead electronics board with `--toolhead`, `--toolhead-variant` and
    `--connection can|usb` if you have one on the print head. With CAN on a
@@ -259,6 +261,13 @@ python generate.py --printer flying_gantry --bed 400 `
   --build-x 420 --build-y 400 --build-z 300 `
   --board octopus_v1_1 --out out/custom
 
+# Any CoreXY frame, with measured leveling geometry
+python generate.py --printer custom_flying --bed 400 `
+  --build-x 420 --build-y 380 --build-z 350 `
+  --gantry-corners "-50,-10;470,440" `
+  --level-points "60,30;60,330;360,330;360,30" `
+  --board octopus_v1_1 --out out/my-printer
+
 # CAN toolhead board
 python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
   --toolhead btt_ebb36_42_can_v1_2 --connection can --out out/can
@@ -299,7 +308,7 @@ Requires Python 3.10+. No third-party packages.
 
 | Group | Options |
 | --- | --- |
-| Machine | `--printer`, `--revision`, `--bed`, `--build-x`, `--build-y`, `--build-z` |
+| Machine | `--printer`, `--revision`, `--bed`, `--build-x`, `--build-y`, `--build-z`, `--gantry-corners`, `--z-positions`, `--level-points` |
 | Mainboard | `--board`, `--variant`, `--firmware` |
 | Toolhead electronics | `--toolhead`, `--toolhead-variant`, `--connection`, `--can-adapter` |
 | Mechanical toolhead | `--toolhead-design`, `--extruder`, `--hotend`, `--motor`, `--fans`, `--hotend-fan`, `--rgb` |
@@ -402,8 +411,13 @@ See [`data/toolhead_designs.json`](data/toolhead_designs.json) and
 ## Bed leveling and probing
 
 `flying_gantry` uses `QUAD_GANTRY_LEVEL` with four Z motors. `moving_bed` uses
-`Z_TILT_ADJUST` with three Z motors. QGL/Z-tilt points come from the bed presets
-and are scaled when you choose a custom bed or smaller X/Y build area. The
+`Z_TILT_ADJUST` with three Z motors. The `custom_flying` and `custom_moving`
+profiles derive gantry corners, Z positions and probe points from the build
+dimensions; presets keep their measured Voron tables, while any custom bed or
+overridden build area on a preset also switches to derived geometry. Probe
+points are kept on the bed when travel limits are larger. Measure the result
+before leveling, or supply it directly with `--gantry-corners`, `--z-positions`
+and `--level-points` (recorded in `manifest.json`). The
 `[bed_mesh]` starter is calculated from the bed, build limits and probe offsets
 so the probe stays over the bed, with the probe count set from the mesh size; it
 is omitted when no Z probe is fitted. `PRINT_START` heats and soaks the bed first, then homes, levels and runs

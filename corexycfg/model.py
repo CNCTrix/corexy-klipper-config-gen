@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .geometry import derive_geometry, parse_pairs
+
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
@@ -50,27 +52,6 @@ def _number(value: Any, label: str, positive: bool = False) -> float:
     if positive and number <= 0:
         raise ConfigError(f"{label} must be greater than zero")
     return number
-
-
-def _scale_points(
-    points: list[str], old_x: float, old_y: float, new_x: float, new_y: float
-) -> list[str]:
-    """Scale leveling points from one bed/build size to another."""
-    if old_x <= 0 or old_y <= 0:
-        return list(points)
-    scale_x = new_x / old_x
-    scale_y = new_y / old_y
-    scaled: list[str] = []
-    for point in points:
-        try:
-            x_text, y_text = str(point).split(",", 1)
-            x = float(x_text)
-            y = float(y_text)
-        except (AttributeError, ValueError):
-            scaled.append(point)
-            continue
-        scaled.append(f"{x * scale_x:g},{y * scale_y:g}")
-    return scaled
 
 
 @dataclass(frozen=True)
@@ -122,6 +103,7 @@ class Selection:
     z_endstop_y: str = ""
     z_motor_count: int | None = None
     xy_drive: str = "ab"
+    geometry_overrides: dict[str, list[str]] | None = None
 
     @property
     def defaults(self) -> dict[str, Any]:
@@ -293,6 +275,9 @@ class Catalog:
         bed_soak: str | None = None,
         z_motors: int | None = None,
         xy_drive: str | None = None,
+        gantry_corners: str | None = None,
+        z_positions: str | None = None,
+        level_points: str | None = None,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -334,23 +319,22 @@ class Catalog:
                 printer["sizes"], key=lambda key: abs(float(key) - bed_value)
             )
             geometry = deepcopy(printer["sizes"][nearest])
-            base_x = float(geometry["x_max"])
-            base_y = float(geometry["y_max"])
             geometry["x_max"] = str(bed_value)
             geometry["y_max"] = str(bed_value)
             geometry["xy_max"] = str(bed_value)
+            if printer.get("derive_geometry"):
+                geometry["z_max"] = f"{bed_value:g}"
             geometry["park"] = [
-                str(bed_value / 2),
-                str(max(1, bed_value - 5)),
+                f"{bed_value / 2:g}",
+                f"{max(1, bed_value - 5):g}",
             ]
             build_warnings.append(
-                f"Custom bed {bed}mm has no preset geometry; using {nearest}mm leveling "
-                "points scaled to the new bed. Review them for your frame."
+                f"Custom bed {bed}mm: leveling geometry is derived from the build "
+                "dimensions. Measure the gantry corners and Z positions before relying "
+                "on it."
             )
         else:
             geometry = deepcopy(printer["sizes"][bed])
-            base_x = float(geometry["x_max"])
-            base_y = float(geometry["y_max"])
 
         xy_overridden = build_x is not None or build_y is not None
         build_overridden = xy_overridden or build_z is not None
@@ -366,20 +350,32 @@ class Catalog:
         if build_overridden:
             geometry["xy_max"] = geometry["x_max"]
             geometry["park"] = [
-                str(float(geometry["x_max"]) / 2),
-                str(float(geometry["y_max"]) - 5),
+                f"{float(geometry['x_max']) / 2:g}",
+                f"{float(geometry['y_max']) - 5:g}",
             ]
-        if custom_bed or xy_overridden:
-            target_x = min(float(geometry["x_max"]), float(bed))
-            target_y = min(float(geometry["y_max"]), float(bed))
-            geometry["points"] = _scale_points(
-                geometry.get("points", []), base_x, base_y, target_x, target_y
+        if (
+            custom_bed
+            or xy_overridden
+            or build_z is not None
+            or printer.get("derive_geometry")
+        ):
+            geometry = derive_geometry(
+                printer["leveling"],
+                float(geometry["x_max"]),
+                float(geometry["y_max"]),
+                float(geometry["z_max"]),
+                probe_x=float(bed),
+                probe_y=float(bed),
             )
-        if xy_overridden:
+        if xy_overridden and not custom_bed:
             build_warnings.append(
-                "QGL/Z-tilt points were scaled to the new build area; gantry corners and "
-                "Z positions are belt/jack coordinates and stay from the preset. "
-                "Verify them for your frame."
+                "QGL/Z-tilt corners, points and Z positions were derived from the "
+                "custom build dimensions; measure them on the frame before leveling."
+            )
+        elif printer.get("derive_geometry") and not custom_bed:
+            build_warnings.append(
+                "Leveling geometry is derived from the build dimensions, not a "
+                "preset table; measure it on the frame before leveling."
             )
 
         build_x = geometry["x_max"]
@@ -390,7 +386,7 @@ class Catalog:
             geometry = deepcopy(geometry)
             positions = geometry.get("z_positions") or []
             points = geometry.get("points") or []
-            mid_y = float(bed) / 2
+            mid_y = float(geometry["y_max"]) / 2
             if positions and points:
                 # The two motors sit centre-left and centre-right: same X as the outer
                 # screws, both at the middle of the bed in Y.
@@ -430,6 +426,39 @@ class Catalog:
                     "Z_TILT_ADJUST corrects left/right tilt only, so tram front/back by "
                     "hand and verify the screw and probe positions for your bed."
                 )
+
+        geometry_overrides: dict[str, list[str]] = {}
+        try:
+            if gantry_corners:
+                if printer["leveling"] != "quad_gantry_level":
+                    raise ConfigError("--gantry-corners is only used with QGL printers")
+                pairs = parse_pairs(gantry_corners, "--gantry-corners")
+                if len(pairs) != 2:
+                    raise ConfigError("--gantry-corners needs exactly two X,Y pairs")
+                geometry["gantry_corners"] = pairs
+                geometry_overrides["gantry_corners"] = pairs
+            if z_positions:
+                if printer["leveling"] != "z_tilt":
+                    raise ConfigError("--z-positions is only used with Z-tilt printers")
+                pairs = parse_pairs(z_positions, "--z-positions")
+                if len(pairs) != requested_z:
+                    raise ConfigError(
+                        f"--z-positions needs {requested_z} X,Y pairs for "
+                        f"{requested_z} Z motors"
+                    )
+                geometry["z_positions"] = pairs
+                geometry_overrides["z_positions"] = pairs
+            if level_points:
+                pairs = parse_pairs(level_points, "--level-points")
+                expected = 4 if printer["leveling"] == "quad_gantry_level" else requested_z
+                if len(pairs) != expected:
+                    raise ConfigError(
+                        f"--level-points needs {expected} X,Y pairs for this printer"
+                    )
+                geometry["points"] = pairs
+                geometry_overrides["points"] = pairs
+        except ValueError as exc:
+            raise ConfigError(str(exc)) from exc
 
         compat_warnings: list[str] = []
         bed_number = float(bed)
@@ -789,4 +818,5 @@ class Catalog:
             z_endstop_x=resolved_z_x,
             z_endstop_y=resolved_z_y,
             bed_soak=resolved_soak,
+            geometry_overrides=geometry_overrides or None,
         )

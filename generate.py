@@ -99,6 +99,18 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--xy-diag-y", help="Y driver DIAG pin for sensorless homing")
     parser.add_argument("--z-endstop-x", help="measured X of the physical Z endstop in mm")
     parser.add_argument("--z-endstop-y", help="measured Y of the physical Z endstop in mm")
+    parser.add_argument(
+        "--gantry-corners",
+        help="QGL gantry corners as x,y;x,y (default: derived from the build area)",
+    )
+    parser.add_argument(
+        "--z-positions",
+        help="Z-tilt motor positions as x,y;x,y;... (default: derived from the build area)",
+    )
+    parser.add_argument(
+        "--level-points",
+        help="leveling probe points as x,y;... (default: derived from the build area)",
+    )
     parser.add_argument("--out", default="out", help="output directory (default: out)")
     parser.add_argument("--no-starters", action="store_true", help="omit starter macros and calibration sections")
     parser.add_argument(
@@ -201,6 +213,7 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
             "diag_pins": {"x": selection.xy_diag_x, "y": selection.xy_diag_y},
             "z_endstop": {"x": selection.z_endstop_x, "y": selection.z_endstop_y},
             "bed_soak": selection.bed_soak,
+            "geometry": selection.geometry_overrides,
             "toolhead_design": selection.design["id"] if selection.design else None,
             "components": {
                 "extruder": selection.extruder["id"] if selection.extruder else None,
@@ -264,6 +277,9 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         args.bed_soak,
         z_motors=args.z_motors,
         xy_drive=args.xy_drive,
+        gantry_corners=args.gantry_corners,
+        z_positions=args.z_positions,
+        level_points=args.level_points,
     )
 
 
@@ -309,6 +325,7 @@ def selection_from_manifest(catalog: Catalog, manifest: dict):
     offsets = selection.get("probe_offsets") or {}
     diag = selection.get("diag_pins") or {}
     switch = selection.get("z_endstop") or {}
+    geometry = selection.get("geometry") or {}
     components = selection.get("components") or {}
     probe = catalog.probes.get(selection.get("probe")) or {}
     return catalog.resolve(
@@ -347,6 +364,9 @@ def selection_from_manifest(catalog: Catalog, manifest: dict):
         selection.get("bed_soak"),
         z_motors=selection.get("z_motors"),
         xy_drive=selection.get("xy_drive"),
+        gantry_corners=";".join(geometry.get("gantry_corners") or []) or None,
+        z_positions=";".join(geometry.get("z_positions") or []) or None,
+        level_points=";".join(geometry.get("points") or []) or None,
     )
 
 def matrix_selections(catalog: Catalog):

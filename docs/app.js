@@ -141,7 +141,7 @@ function printerChoices() {
         printer: printer.id,
         drive: drive.id,
         z,
-        label: `${printer.id === 'flying_gantry' ? 'Flying gantry' : 'Fixed gantry, moving bed'}`
+        label: `${printer.short_label || (printer.leveling === 'quad_gantry_level' ? 'Flying gantry' : 'Fixed gantry, moving bed')}`
           + ` - ${drive.id.toUpperCase()}${drive.id === 'awd' ? ' (4 XY motors)' : ''}`
           + `, ${z} Z motors`,
       }))));
@@ -398,6 +398,7 @@ async function boot() {
       './generate.py',
       './corexycfg/__init__.py',
       './corexycfg/model.py',
+      './corexycfg/geometry.py',
       './corexycfg/render.py',
       './corexycfg/validate.py',
     ];
@@ -733,7 +734,7 @@ async function generate() {
       pyodide.FS.mkdirTree('/generator/data');
       pyodide.FS.mkdirTree('/work');
       pyodide.FS.writeFile('/generator/generate.py', encode(code['generate.py']));
-      for (const name of ['__init__.py', 'model.py', 'render.py', 'validate.py']) {
+      for (const name of ['__init__.py', 'model.py', 'geometry.py', 'render.py', 'validate.py']) {
         pyodide.FS.writeFile(`/generator/corexycfg/${name}`, encode(code[name]));
       }
       const dataFiles = {

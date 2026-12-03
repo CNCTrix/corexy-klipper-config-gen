@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RUNTIME = (
     "generate.py",
     "corexycfg/__init__.py",
+    "corexycfg/geometry.py",
     "corexycfg/model.py",
     "corexycfg/render.py",
     "corexycfg/validate.py",
