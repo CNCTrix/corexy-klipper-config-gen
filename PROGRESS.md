@@ -15,7 +15,7 @@ Updated: 2026-12-03
 - **GitHub Actions:** `generate.yml` (manual form), `generate-advanced.yml`
   (free-form CLI), `test.yml` (4 OS × 3 Python), `browser-tests.yml`,
   `live-smoke.yml`, `source-links.yml` (weekly provenance check).
-- **Tests:** `unittest` (163 tests, 6 skipped without `KLIPPER_DIR`) and
+- **Tests:** `unittest` (167 tests, 6 skipped without `KLIPPER_DIR`) and
   Playwright (60 tests on desktop Chromium, iPhone WebKit, Android Chromium).
 
 ## What works
@@ -44,6 +44,9 @@ Updated: 2026-12-03
 - Restored values that only restate a probe or family default are skipped, so
   later data changes still reach rebuilt bundles; manifests written before those
   blocks existed still load, with the blocks treated as absent.
+- A mainboard's E pins are optional when the toolhead board drives the extruder, so
+  five-driver boards can run these printers; too few Z drivers is rejected with the
+  available and needed counts (`tests/test_board_drivers.py`).
 - `manifest.json` starts with `schema_version` (currently 1), documented in
   `docs/DATA_MODEL.md` with a consumer example; `MANIFEST_SCHEMA_VERSION` in
   `generate.py` is the single place to bump, and only for breaking changes.
@@ -70,6 +73,6 @@ Updated: 2026-12-03
 
 ## Next step
 
-Show each mainboard's probe and DIAG pin availability in `docs/HARDWARE.md`, so a
-probe or sensorless-homing choice can be checked against the board without
-opening `data/boards.json`.
+Add the rest of the BigTreeTech, LDO, FYSETC, MKS and Mellow mainboard lineup, taking
+driver counts from vendor documentation because Klipper's generic configs only define
+one `[stepper_z]`; boards with fewer than 3 Z drivers are listed but not selectable.

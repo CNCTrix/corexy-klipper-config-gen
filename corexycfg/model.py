@@ -6,6 +6,7 @@ import copy
 from copy import deepcopy
 import json
 import math
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -590,17 +591,30 @@ class Catalog:
             {"pin": default_control}, {"pin": probe_control_pin} if probe_control_pin else {}
         )["pin"]
 
-        needed = ["x", "y", "z0", "e", "bed"]
+        # A toolhead board drives the extruder itself, so with one fitted the
+        # mainboard only needs X, Y and the printer's Z drivers. E is required
+        # on the mainboard only when the extruder motor is wired there.
+        toolhead_drives_extruder = bool(toolhead_pins and toolhead_pins.get("extruder"))
+        needed = ["x", "y", "z0", "bed"]
+        if not toolhead_drives_extruder:
+            needed.append("e")
         for key in needed:
-            if key not in pins:
-                raise ConfigError(f"board {board_id} is missing pin role {key!r}")
-        for index in range(1, int(printer["z_motors"])):
-            key = f"z{index}"
-            if key not in pins:
+            if key in pins:
+                continue
+            if key == "e":
                 raise ConfigError(
-                    f"board {board_id} has no {key} pins; it cannot drive "
-                    f"{printer['name']} with {printer['z_motors']} Z motors"
+                    f"board {board_id} has no extruder driver pins; add a toolhead "
+                    "board with its own extruder driver or choose a board with an E driver"
                 )
+            raise ConfigError(f"board {board_id} is missing pin role {key!r}")
+
+        z_needed = int(printer["z_motors"])
+        z_roles = sorted(role for role in pins if re.fullmatch(r"z\d+", role))
+        if len(z_roles) < z_needed or any(f"z{index}" not in pins for index in range(z_needed)):
+            raise ConfigError(
+                f"board {board_id} exposes {len(z_roles)} Z driver(s); "
+                f"{printer['name']} needs {z_needed}"
+            )
 
         resolved_probe_x = str(
             probe_x_offset if probe_x_offset is not None else probe["x_offset"]
