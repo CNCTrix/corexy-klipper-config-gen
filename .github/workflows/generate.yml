@@ -204,16 +204,18 @@ on:
           - 'single_4010'
           - 'dual_3628'
           - 'cpap'
-      rgb:
-        description: 'RGB / neopixel setup'
+      can_adapter:
+        description: 'USB-to-CAN adapter (needed when the mainboard has no native CAN)'
         type: choice
-        default: 'default'
+        default: 'none'
         options:
-          - 'default'
-          - 'sb_3'
-          - 'sb_2'
-          - 'logo_1'
           - 'none'
+          - 'btt_u2c_v2_1'
+          - 'mellow_utoc_1'
+          - 'mellow_utoc_3'
+          - 'fysetc_ucan'
+          - 'isiks_pican'
+          - 'isiks_toquecan'
       probe:
         description: 'Probe / sensor type'
         type: choice
@@ -300,12 +302,12 @@ jobs:
           TOOLHEAD: ${{ inputs.toolhead }}
           TH_VARIANT: ${{ inputs.toolhead_variant }}
           CONNECTION: ${{ inputs.connection }}
+          CAN_ADAPTER: ${{ inputs.can_adapter }}
           DESIGN: ${{ inputs.toolhead_design }}
           EXTRUDER: ${{ inputs.extruder }}
           HOTEND: ${{ inputs.hotend }}
           MOTOR: ${{ inputs.motor }}
           FANS: ${{ inputs.fans }}
-          RGB: ${{ inputs.rgb }}
           PROBE: ${{ inputs.probe }}
           XY_HOMING: ${{ inputs.xy_homing }}
           Z_HOMING: ${{ inputs.z_homing }}
@@ -325,13 +327,13 @@ jobs:
             args+=(--toolhead "$TOOLHEAD")
             [[ -n "$TH_VARIANT" ]] && args+=(--toolhead-variant "$TH_VARIANT")
             [[ "$CONNECTION" != "auto" ]] && args+=(--connection "$CONNECTION")
+            [[ "$CAN_ADAPTER" != "none" ]] && args+=(--can-adapter "$CAN_ADAPTER")
           fi
           [[ "$DESIGN" != "none" ]] && args+=(--toolhead-design "$DESIGN")
           [[ "$EXTRUDER" != "default" ]] && args+=(--extruder "$EXTRUDER")
           [[ "$HOTEND" != "default" ]] && args+=(--hotend "$HOTEND")
           [[ "$MOTOR" != "default" ]] && args+=(--motor "$MOTOR")
           [[ "$FANS" != "default" ]] && args+=(--fans "$FANS")
-          [[ "$RGB" != "default" ]] && args+=(--rgb "$RGB")
           args+=(--probe "$PROBE")
           args+=(--xy-homing "$XY_HOMING" --z-homing "$Z_HOMING")
           [[ -n "$DIAG_X" ]] && args+=(--xy-diag-x "$DIAG_X")

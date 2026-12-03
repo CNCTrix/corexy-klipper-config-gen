@@ -31,6 +31,17 @@ class GitHubTests(unittest.TestCase):
         for probe in data["probes"]:
             self.assertIn(f"- '{probe['id']}'", workflow)
 
+    def test_workflow_offers_the_can_adapters(self):
+        workflow = (self.root / ".github/workflows/generate.yml").read_text(encoding="utf-8")
+        data = json.loads(
+            (self.root / "data/can_adapters.json").read_text(encoding="utf-8")
+        )
+        self.assertIn("can_adapter:", workflow)
+        self.assertIn('args+=(--can-adapter "$CAN_ADAPTER")', workflow)
+        self.assertIn("CAN_ADAPTER: ${{ inputs.can_adapter }}", workflow)
+        for adapter in data["adapters"]:
+            self.assertIn(f"- '{adapter['id']}'", workflow)
+
     def test_generate_workflow_input_limit(self):
         import re
         workflow = (self.root / ".github/workflows/generate.yml").read_text(encoding="utf-8")
