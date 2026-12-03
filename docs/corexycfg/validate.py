@@ -40,6 +40,10 @@ def _coordinate(value: str) -> tuple[float, float] | None:
         return None
 
 
+def _cross(origin: tuple[float, float], a: tuple[float, float], b: tuple[float, float]) -> float:
+    return (a[0] - origin[0]) * (b[1] - origin[1]) - (a[1] - origin[1]) * (b[0] - origin[0])
+
+
 def _parse_sections(text: str) -> tuple[dict[str, list[tuple[str, str]]], list[str]]:
     sections: dict[str, list[tuple[str, str]]] = {}
     errors: list[str] = []
@@ -259,22 +263,78 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
 
         bed_limit = float(selection.bed)
         for level_name in ("quad_gantry_level", "z_tilt"):
+            if level_name not in sections:
+                continue
+            coordinates: dict[str, list[tuple[float, float]]] = {}
             for key, value in sections.get(level_name, []):
-                if key != "points" or not value:
+                if key not in ("gantry_corners", "z_positions", "points") or not value:
                     # Empty values are the multi-line key line; coordinates follow.
                     continue
                 point = _coordinate(value)
                 if point is None:
                     report.errors.append(
-                        f"[{level_name}] point {value!r} is not an X,Y pair"
+                        f"[{level_name}] {key} {value!r} is not an X,Y pair"
                     )
                     continue
-                x, y = point
+                coordinates.setdefault(key, []).append(point)
+
+            points = coordinates.get("points", [])
+            for x, y in points:
                 if not (0 <= x <= bed_limit and 0 <= y <= bed_limit):
                     report.errors.append(
-                        f"[{level_name}] point {value} is outside the bed "
+                        f"[{level_name}] point {x:g},{y:g} is outside the bed "
                         f"0..{bed_limit:g} x 0..{bed_limit:g}"
                     )
+
+            if selection is None:
+                continue
+            if level_name == "quad_gantry_level":
+                corners = coordinates.get("gantry_corners", [])
+                if len(corners) != 2:
+                    report.errors.append(
+                        f"[{level_name}] needs two gantry corners, got {len(corners)}"
+                    )
+                else:
+                    (x1, y1), (x2, y2) = corners
+                    if x1 == x2 or y1 == y2:
+                        report.errors.append(
+                            f"[{level_name}] gantry corners {x1:g},{y1:g} and "
+                            f"{x2:g},{y2:g} have zero area"
+                        )
+                    elif points:
+                        inside = all(
+                            min(x1, x2) <= x <= max(x1, x2)
+                            and min(y1, y2) <= y <= max(y1, y2)
+                            for x, y in points
+                        )
+                        if not inside:
+                            report.warnings.append(
+                                f"[{level_name}] some probe points are outside the "
+                                "gantry corner rectangle; check the measured corners"
+                            )
+            else:
+                positions = coordinates.get("z_positions", [])
+                if len(positions) != selection.z_motors:
+                    report.errors.append(
+                        f"[{level_name}] needs {selection.z_motors} Z positions, "
+                        f"got {len(positions)}"
+                    )
+                elif len(set(positions)) != len(positions):
+                    report.errors.append(
+                        f"[{level_name}] Z positions must be distinct"
+                    )
+                elif len(positions) >= 3:
+                    origin = positions[0]
+                    anchor = next((point for point in positions[1:] if point != origin), None)
+                    if anchor is not None and all(
+                        _cross(origin, anchor, point) == 0
+                        for point in positions[1:]
+                        if point != anchor
+                    ):
+                        report.errors.append(
+                            f"[{level_name}] Z positions are collinear; "
+                            "z_tilt cannot correct tilt in both axes"
+                        )
 
         mesh = dict(sections.get("bed_mesh", []))
         if mesh:

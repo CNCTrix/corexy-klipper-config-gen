@@ -283,6 +283,28 @@ class GeneratorTests(unittest.TestCase):
                 gantry_corners="-50,-10;350,360",
             )
 
+    def test_validator_rejects_degenerate_leveling_geometry(self):
+        gantry = self.catalog.resolve(
+            "custom_flying", "custom", "300", "octopus_v1_1", None, None,
+            gantry_corners="-50,-10;350,-10",
+        )
+        report = validate_config(render_printer_cfg(gantry, self.today), gantry)
+        self.assertTrue(any("zero area" in error for error in report.errors))
+
+        collinear = self.catalog.resolve(
+            "custom_moving", "custom", "300", "octopus_v1_1", None, None,
+            z_positions="0,0;150,0;300,0",
+        )
+        report = validate_config(render_printer_cfg(collinear, self.today), collinear)
+        self.assertTrue(any("collinear" in error for error in report.errors))
+
+        duplicate = self.catalog.resolve(
+            "custom_moving", "custom", "300", "octopus_v1_1", None, None,
+            z_positions="0,0;0,0;300,0",
+        )
+        report = validate_config(render_printer_cfg(duplicate, self.today), duplicate)
+        self.assertTrue(any("distinct" in error for error in report.errors))
+
     def test_machine_overrides_render_and_round_trip(self):
         selection = self.catalog.resolve(
             "custom_flying", "custom", "300", "octopus_v1_1", None, None,
