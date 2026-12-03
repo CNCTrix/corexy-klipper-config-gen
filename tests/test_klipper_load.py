@@ -1,0 +1,125 @@
+"""Load generated configs with Klipper's own printer loader.
+
+``ConfigFileReader`` only checks syntax. These tests run ``klippy.py`` in batch
+mode against a simulated MCU dictionary, so Klipper's real configuration
+loading applies: unknown sections and options, missing kinematics pieces and
+board requirements fail here instead of on a printer. The ``axis:`` option that
+``generic_cartesian`` needs on each carriage is exactly the kind of requirement
+a syntax-only parse cannot catch.
+
+Set ``KLIPPER_DIR`` to a Klipper checkout and ``KLIPPER_DICT`` to an MCU
+protocol dictionary built from it (Klipper's ``out/klipper.dict``). CI builds
+one with ``make`` before running this module; without either variable the tests
+are skipped so the normal suite stays dependency free.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from generate import matrix_selections
+from corexycfg.model import Catalog
+from corexycfg.render import render_printer_cfg
+
+KLIPPER_DIR = os.environ.get("KLIPPER_DIR")
+KLIPPER_DICT = os.environ.get("KLIPPER_DICT")
+
+# A no-op command: klippy exits when the batch input ends, and this keeps the
+# run from depending on an empty file's end-of-file handling.
+GCODE = "M400\n"
+
+
+@unittest.skipUnless(
+    KLIPPER_DIR and KLIPPER_DICT,
+    "set KLIPPER_DIR and KLIPPER_DICT to load configs with Klipper",
+)
+class KlipperLoadTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.klipper = Path(KLIPPER_DIR).resolve()
+        cls.dictionary = Path(KLIPPER_DICT).resolve()
+        if not (cls.klipper / "klippy" / "klippy.py").is_file():
+            raise unittest.SkipTest(f"{cls.klipper} is not a Klipper checkout")
+        if not cls.dictionary.is_file():
+            raise unittest.SkipTest(f"{cls.dictionary} is not an MCU dictionary")
+        cls.catalog = Catalog()
+        cls.tmp = Path(tempfile.mkdtemp(prefix="klipper-load-"))
+        cls.addClassCleanup(shutil.rmtree, cls.tmp, True)
+
+    def load(self, name: str, text: str) -> tuple[int, str]:
+        """Run one config through klippy in batch mode and return its result."""
+        config_path = self.tmp / f"{name}.cfg"
+        config_path.write_text(text, encoding="utf-8")
+        gcode_path = self.tmp / f"{name}.gcode"
+        gcode_path.write_text(GCODE, encoding="utf-8")
+        output_path = self.tmp / f"{name}.debug"
+        log_path = self.tmp / f"{name}.log"
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(self.klipper / "klippy" / "klippy.py"),
+                str(config_path),
+                "-i", str(gcode_path),
+                "-o", str(output_path),
+                "-d", str(self.dictionary),
+                "-l", str(log_path),
+            ],
+            cwd=str(self.klipper),
+            capture_output=True,
+            text=True,
+            timeout=300,
+        )
+        detail = ""
+        if log_path.is_file():
+            detail = log_path.read_text(encoding="utf-8", errors="replace")
+        detail += result.stdout + result.stderr
+        return result.returncode, detail
+
+    def awd_configs(self):
+        return [
+            selection
+            for selection in matrix_selections(self.catalog)
+            if selection.xy_drive == "awd"
+        ]
+
+    def test_awd_configs_load_through_klippy(self):
+        selections = self.awd_configs()
+        self.assertTrue(selections, "the matrix has no AWD bundle")
+        for selection in selections:
+            with self.subTest(config=selection.slug):
+                code, detail = self.load(
+                    selection.slug, render_printer_cfg(selection, "2026-01-01")
+                )
+                self.assertEqual(
+                    code,
+                    0,
+                    f"Klipper rejected {selection.slug}:\n{detail[-4000:]}",
+                )
+
+    def test_loader_rejects_a_carriage_without_axis(self):
+        # Negative control: proves this check catches the requirement that a
+        # syntax-only parse accepts.
+        selection = self.awd_configs()[0]
+        text = render_printer_cfg(selection, "2026-01-01")
+        broken = re.sub(r"^axis: [xyz]\n", "", text, flags=re.MULTILINE)
+        self.assertNotEqual(text, broken, "no carriage axis to remove")
+        code, detail = self.load("awd-without-carriage-axis", broken)
+        self.assertNotEqual(
+            code, 0, "Klipper loaded an AWD config with no carriage axis"
+        )
+        self.assertIn("axis", detail.lower(), detail[-4000:])
+
+
+if __name__ == "__main__":
+    unittest.main()

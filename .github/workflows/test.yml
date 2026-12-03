@@ -32,8 +32,23 @@ jobs:
       - name: Clone Klipper for config parser
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
         run: git clone --depth 1 https://github.com/Klipper3d/klipper.git "$RUNNER_TEMP/klipper"
+      - name: Build a Klipper MCU dictionary
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-avr avr-libc
+          cd "$RUNNER_TEMP/klipper"
+          cp test/configs/atmega2560.config .config
+          make olddefconfig
+          make
       - name: Klipper config-parse smoke test
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
         env:
           KLIPPER_DIR: ${{ runner.temp }}/klipper
         run: python tests/test_klipper_parse.py -v
+      - name: Klipper config-load smoke test
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
+        env:
+          KLIPPER_DIR: ${{ runner.temp }}/klipper
+          KLIPPER_DICT: ${{ runner.temp }}/klipper/out/klipper.dict
+        run: python tests/test_klipper_load.py -v

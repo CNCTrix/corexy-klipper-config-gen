@@ -15,12 +15,12 @@ Updated: 2026-12-03
 - **GitHub Actions:** `generate.yml` (manual form), `generate-advanced.yml`
   (free-form CLI), `test.yml` (4 OS × 3 Python), `browser-tests.yml`,
   `live-smoke.yml`, `source-links.yml` (weekly provenance check).
-- **Tests:** `unittest` (186 tests, 6 skipped without `KLIPPER_DIR`) and
+- **Tests:** `unittest` (189 tests, 9 skipped without Klipper env vars) and
   Playwright (62 tests on desktop Chromium, iPhone WebKit, Android Chromium).
 
 ## What works
 
-- 384-bundle `--matrix` generates with 0 errors; 13 mainboards, 24 toolhead
+- 399-bundle `--matrix` generates with 0 errors; 13 mainboards, 24 toolhead
   boards, 46 designs, 8 probes, 6 USB-to-CAN adapters.
 - CAN adapters are offered only for CAN toolheads on boards without native CAN
   (7 boards are native CAN, 5 need an adapter), recorded in `printer.cfg`,
@@ -32,8 +32,9 @@ Updated: 2026-12-03
   across reloads, shares links, and falls back to defaults for retired ids.
 - Actions form: 25 inputs (GitHub's limit) with one `XxYxZ` `build_area` field,
   CAN adapter, hotend fan and RGB.
-- Klipper's own `ConfigFileReader` parses 528 generated configs in CI, including an
-  AWD bundle, plus a check that rejects repeated sections/options Klipper would merge.
+- Klipper's own `ConfigFileReader` parses 543 generated configs in CI, plus a
+  repeated-section check, and `klippy` loads every AWD bundle in batch mode, so a
+  missing carriage `axis:` fails CI although a syntax parse accepts it.
 - `generate.py --from-manifest <bundle>/manifest.json` rebuilds a bundle from its
   own manifest, rejecting an unknown `schema_version` and retired ids; without
   `--out` it writes to `out/<config-name>`.
@@ -46,7 +47,7 @@ Updated: 2026-12-03
   blocks existed still load, with the blocks treated as absent.
 - One step 1 dropdown covers flying gantry AB/AWD and fixed gantry 4/3/2 Z; AWD emits
   `generic_cartesian` carriages with `axis:` plus four XY steppers, and the Mellow
-  Flyboard FLY407ZG is the first nine-driver board; Klipper's parser checks AWD too.
+  Flyboard FLY407ZG is the first nine-driver board; Klipper parses and loads AWD in CI.
 - Toolhead wiring: traditional cable, CAN (native or U2C + power feed) or USB + power harness; `wiring` in `manifest.json`.
 - `manifest.json` starts with `schema_version` (currently 1), documented in
   `docs/DATA_MODEL.md` with a consumer example; `MANIFEST_SCHEMA_VERSION` in
@@ -67,8 +68,7 @@ Updated: 2026-12-03
 
 - None failing. The Actions form is static: it cannot hide fields that don't
   apply, and a bad `build_area` string only fails once the generator runs.
-- Klipper parsing proves syntax, not that pins exist or values are sane; that
-  still rests on the validator and vendor pin data.
+- Klipper loading proves configs are accepted, not that pins exist or values are sane.
 - The compatibility page only covers boards, toolheads and adapters; probes,
   designs and firmware options are still only in `--list` and the JSON data.
 

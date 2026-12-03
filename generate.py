@@ -351,21 +351,29 @@ def selection_from_manifest(catalog: Catalog, manifest: dict):
 
 def matrix_selections(catalog: Catalog):
     """Yield the selections used by ``--matrix``: every printer, revision,
-    bed size, board and firmware option."""
+    bed size, board, firmware option and XY drive the hardware supports."""
     for printer_id, printer in catalog.printers.items():
         for revision in printer["revisions"]:
             for bed in printer["sizes"]:
                 for board_id in catalog.boards:
                     board = catalog.boards[board_id]
+                    has_awd_slots = {"x1", "y1"} <= set(board["pins"])
+                    drives = [
+                        drive["id"]
+                        for drive in printer.get("xy_drives", [{"id": "ab"}])
+                        if drive["id"] == "ab" or has_awd_slots
+                    ]
                     for firmware in board["firmware_options"]:
-                        yield catalog.resolve(
-                            printer_id,
-                            revision["id"],
-                            bed,
-                            board_id,
-                            board["variants"][0]["id"],
-                            firmware["id"],
-                        )
+                        for drive in drives:
+                            yield catalog.resolve(
+                                printer_id,
+                                revision["id"],
+                                bed,
+                                board_id,
+                                board["variants"][0]["id"],
+                                firmware["id"],
+                                xy_drive=drive,
+                            )
 
 
 def main(argv: list[str] | None = None) -> int:

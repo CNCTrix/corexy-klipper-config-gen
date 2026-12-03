@@ -67,6 +67,14 @@ class AwdTests(unittest.TestCase):
         self.assertEqual(entries(positions), ["-66,11", "366,11", "-66,352", "366,352"])
         self.assertEqual(entries(points), ["30,5", "270,5", "30,245", "270,245"])
 
+    def test_matrix_gives_awd_bundles_their_own_directory(self):
+        from generate import matrix_selections
+
+        selections = list(matrix_selections(self.catalog))
+        slugs = [selection.slug for selection in selections]
+        self.assertEqual(len(slugs), len(set(slugs)), "duplicate matrix bundle")
+        self.assertTrue(any(selection.xy_drive == "awd" for selection in selections))
+
     def test_nine_driver_board_exposes_all_slots(self):
         board = self.catalog.boards[BOARD]
         drivers = [role for role in board["pins"] if role[:1] in "xyze"]
