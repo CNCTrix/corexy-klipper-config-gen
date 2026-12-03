@@ -1,2 +1,2 @@
 *.sh text eol=lf
-docs/app.js text eol=lf
+*.js text eol=lf
