@@ -161,6 +161,8 @@ class Selection:
             self.variant["id"],
             self.firmware["id"],
         ]
+        if self.xy_drive != "ab":
+            parts.append(self.xy_drive)
         if self.toolhead:
             parts.extend([self.toolhead["id"], self.connection])
             if self.toolhead_variant and self.toolhead_variant["id"] != "default":
