@@ -317,6 +317,18 @@ Requires Python 3.10+. No third-party packages.
 | Makerbase (MKS) Monster8 V1.0 | STM32F407 / 48KiB / 8MHz | verified |
 | Mellow Super 8 HV | STM32F407 / 32KiB / 8MHz | derived |
 
+## Toolhead wiring
+
+Three wiring paths are supported, chosen by whether `--toolhead` names a board:
+
+| Wiring | How it works | What you need |
+| --- | --- | --- |
+| Traditional | The extruder, hotend heater and thermistor, fans, probe and LEDs are wired to the mainboard | One cable bundle to the toolhead; the mainboard supplies the extruder driver |
+| CAN | The toolhead board is an extra MCU on the CAN bus | Native CAN, or a USB-to-CAN adapter such as a BTT U2C, plus a power feed to the toolhead |
+| USB | The toolhead board is an extra MCU over USB | A USB data cable plus the toolhead's power harness |
+
+CAN carries data only and USB carries data and logic power only: both still need a power feed for the heater, fans and motors. With a toolhead board the mainboard does not need an extruder driver, so five-driver boards can drive these printers. The choice is recorded as `wiring` in `manifest.json` (`direct`, `can` or `usb`).
+
 ## Toolhead electronics boards
 
 - **BigTreeTech:** EBB36/42 CAN V1.0, EBB36/42 CAN V1.1, EBB36/42 CAN V1.2, EBB SB2209 CAN (RP2040), EBB SB2240/SB2209 CAN V1.0, EBB36 GEN2 V1.0, EBB42 GEN2 V1.0, EBB SB2209 USB V1.0, Hermit Crab CAN

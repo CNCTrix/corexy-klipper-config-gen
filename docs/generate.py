@@ -50,9 +50,19 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--board", help="mainboard id (see --list)")
     parser.add_argument("--variant", help="board variant id (default: first for the board)")
     parser.add_argument("--firmware", help="firmware option id (default: variant default)")
-    parser.add_argument("--toolhead", help="toolhead board id (default: direct-wired toolhead)")
+    parser.add_argument(
+        "--toolhead",
+        help="toolhead board id (omit for traditional wiring: a cable bundle to the mainboard)",
+    )
     parser.add_argument("--toolhead-variant", help="toolhead variant id, e.g. tmc2209 / tmc2240")
-    parser.add_argument("--connection", choices=["can", "usb"], help="toolhead connection (default: first supported)")
+    parser.add_argument(
+        "--connection",
+        choices=["can", "usb"],
+        help=(
+            "toolhead data link: can (native CAN or a USB-to-CAN adapter) or "
+            "usb (USB data cable plus the toolhead's power harness)"
+        ),
+    )
     parser.add_argument(
         "--can-adapter",
         help="USB-to-CAN adapter id for mainboards without native CAN (see --list)",
@@ -160,6 +170,7 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
             "toolhead": selection.toolhead["id"] if selection.toolhead else None,
             "toolhead_variant": selection.toolhead_variant["id"] if selection.toolhead_variant else None,
             "connection": selection.connection,
+            "wiring": selection.wiring,
             "can_adapter": selection.can_adapter["id"] if selection.can_adapter else None,
             "starters": selection.starters,
             "homing": {
