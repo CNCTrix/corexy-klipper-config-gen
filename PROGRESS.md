@@ -13,7 +13,7 @@ Updated: 2026-12-03
   generator in the browser through Pyodide 0.27.7; hosted on GitHub Pages.
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`.
-- **Tests:** `unittest` (268 tests, 8 skipped without Klipper env vars) and
+- **Tests:** `unittest` (281 tests, 8 skipped without Klipper env vars) and
   Playwright (102 tests; 94 run, 8 Android generation tests skip).
 
 ## What works
@@ -27,8 +27,9 @@ Updated: 2026-12-03
 - Hotend fan per design; boards from BTT, FYSETC, MKS, Mellow, LDO and Isik's Tech.
 - Guided form saves selections in the URL (`#s=…`) and `localStorage`, restores
   across reloads and falls back on retired ids. AWD needs x1/y1; the toolhead
-  step appears when required and shows the accelerometer and axes_map. Advanced
-  mode and the CLI expose the same Z drive, motion and leveling geometry flags.
+  step appears when required and shows the accelerometer and axes_map; the site
+  assistant answers accelerometer, pin-confidence and draft/complete questions.
+  Advanced mode and the CLI expose the same Z drive, motion and geometry flags.
 - The validator rejects off-bed points, zero-area QGL corners and duplicate or
   collinear Z positions; `--strict` exits 1 while `REPLACE_WITH` values remain.
 - Every bundle's `VERIFY.md` lists the leveling coordinates, the powered-off pin
