@@ -46,12 +46,28 @@ def _number(value: Any, label: str, positive: bool = False) -> float:
     try:
         number = float(str(value))
     except (TypeError, ValueError) as exc:
-        raise ConfigError(f"{label} must be a number in mm") from exc
+        raise ConfigError(f"{label} must be a number") from exc
     if not math.isfinite(number):
         raise ConfigError(f"{label} must be a finite number")
     if positive and number <= 0:
         raise ConfigError(f"{label} must be greater than zero")
     return number
+
+
+def _number_text(value: Any, label: str, positive: bool = False) -> str:
+    """Normalise a numeric override while keeping it a string for rendering."""
+    return f"{_number(value, label, positive=positive):g}"
+
+
+def _gear_ratio(value: Any) -> str:
+    """Validate a Klipper gear ratio, with ``none`` clearing the profile value."""
+    text = str(value).strip().lower()
+    if text in ("", "none", "off"):
+        return ""
+    match = re.fullmatch(r"(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)", text)
+    if not match or float(match.group(2)) == 0:
+        raise ConfigError("--z-gear-ratio must look like 80:16, or none to omit it")
+    return f"{float(match.group(1)):g}:{float(match.group(2)):g}"
 
 
 @dataclass(frozen=True)
@@ -104,10 +120,14 @@ class Selection:
     z_motor_count: int | None = None
     xy_drive: str = "ab"
     geometry_overrides: dict[str, list[str]] | None = None
+    defaults_overrides: dict[str, str] | None = None
 
     @property
     def defaults(self) -> dict[str, Any]:
-        return self.printer["defaults"]
+        values = dict(self.printer["defaults"])
+        if self.defaults_overrides:
+            values.update(self.defaults_overrides)
+        return values
 
     @property
     def z_motors(self) -> int:
@@ -278,6 +298,13 @@ class Catalog:
         gantry_corners: str | None = None,
         z_positions: str | None = None,
         level_points: str | None = None,
+        z_rotation_distance: str | None = None,
+        z_gear_ratio: str | None = None,
+        max_velocity: str | None = None,
+        max_accel: str | None = None,
+        max_z_velocity: str | None = None,
+        max_z_accel: str | None = None,
+        square_corner_velocity: str | None = None,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -459,6 +486,27 @@ class Catalog:
                 geometry_overrides["points"] = pairs
         except ValueError as exc:
             raise ConfigError(str(exc)) from exc
+
+        defaults_overrides: dict[str, str] = {}
+        if z_rotation_distance is not None:
+            defaults_overrides["z_rotation_distance"] = _number_text(
+                z_rotation_distance, "--z-rotation-distance", positive=True
+            )
+        if z_gear_ratio is not None:
+            defaults_overrides["z_gear_ratio"] = _gear_ratio(z_gear_ratio)
+        for key, value, label in (
+            ("max_velocity", max_velocity, "--max-velocity"),
+            ("max_accel", max_accel, "--max-accel"),
+            ("max_z_velocity", max_z_velocity, "--max-z-velocity"),
+            ("max_z_accel", max_z_accel, "--max-z-accel"),
+        ):
+            if value is not None:
+                defaults_overrides[key] = _number_text(value, label, positive=True)
+        if square_corner_velocity is not None:
+            corner = _number(square_corner_velocity, "--square-corner-velocity")
+            if corner < 0:
+                raise ConfigError("--square-corner-velocity cannot be negative")
+            defaults_overrides["square_corner_velocity"] = f"{corner:g}"
 
         compat_warnings: list[str] = []
         bed_number = float(bed)
@@ -819,4 +867,5 @@ class Catalog:
             z_endstop_y=resolved_z_y,
             bed_soak=resolved_soak,
             geometry_overrides=geometry_overrides or None,
+            defaults_overrides=defaults_overrides or None,
         )

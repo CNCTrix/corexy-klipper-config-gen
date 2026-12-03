@@ -111,6 +111,25 @@ def build_parser() -> argparse.ArgumentParser:
         "--level-points",
         help="leveling probe points as x,y;... (default: derived from the build area)",
     )
+    parser.add_argument(
+        "--z-rotation-distance",
+        metavar="MM",
+        help="Z rotation distance in mm per revolution (default: printer profile; TR8x8=8, TR8x4=4)",
+    )
+    parser.add_argument(
+        "--z-gear-ratio",
+        metavar="A:B",
+        help="Z gear ratio such as 80:16, or none to omit it (default: printer profile)",
+    )
+    parser.add_argument("--max-velocity", metavar="MM/S", help="printer max_velocity override")
+    parser.add_argument("--max-accel", metavar="MM/S2", help="printer max_accel override")
+    parser.add_argument("--max-z-velocity", metavar="MM/S", help="printer max_z_velocity override")
+    parser.add_argument("--max-z-accel", metavar="MM/S2", help="printer max_z_accel override")
+    parser.add_argument(
+        "--square-corner-velocity",
+        metavar="MM/S",
+        help="printer square_corner_velocity override",
+    )
     parser.add_argument("--out", default="out", help="output directory (default: out)")
     parser.add_argument("--no-starters", action="store_true", help="omit starter macros and calibration sections")
     parser.add_argument(
@@ -214,6 +233,7 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
             "z_endstop": {"x": selection.z_endstop_x, "y": selection.z_endstop_y},
             "bed_soak": selection.bed_soak,
             "geometry": selection.geometry_overrides,
+            "machine": selection.defaults_overrides,
             "toolhead_design": selection.design["id"] if selection.design else None,
             "components": {
                 "extruder": selection.extruder["id"] if selection.extruder else None,
@@ -280,6 +300,13 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         gantry_corners=args.gantry_corners,
         z_positions=args.z_positions,
         level_points=args.level_points,
+        z_rotation_distance=args.z_rotation_distance,
+        z_gear_ratio=args.z_gear_ratio,
+        max_velocity=args.max_velocity,
+        max_accel=args.max_accel,
+        max_z_velocity=args.max_z_velocity,
+        max_z_accel=args.max_z_accel,
+        square_corner_velocity=args.square_corner_velocity,
     )
 
 
@@ -294,6 +321,11 @@ def _manifest_override(value, default):
     if default is not None and str(value) == str(default):
         return None
     return value
+
+
+def _manifest_present(block: dict, key: str):
+    """Read an optional manifest key, preserving an explicit empty override."""
+    return block[key] if key in block else None
 
 
 def read_manifest(path: Path) -> dict:
@@ -326,6 +358,7 @@ def selection_from_manifest(catalog: Catalog, manifest: dict):
     diag = selection.get("diag_pins") or {}
     switch = selection.get("z_endstop") or {}
     geometry = selection.get("geometry") or {}
+    machine = selection.get("machine") or {}
     components = selection.get("components") or {}
     probe = catalog.probes.get(selection.get("probe")) or {}
     return catalog.resolve(
@@ -367,6 +400,13 @@ def selection_from_manifest(catalog: Catalog, manifest: dict):
         gantry_corners=";".join(geometry.get("gantry_corners") or []) or None,
         z_positions=";".join(geometry.get("z_positions") or []) or None,
         level_points=";".join(geometry.get("points") or []) or None,
+        z_rotation_distance=_manifest_present(machine, "z_rotation_distance"),
+        z_gear_ratio=_manifest_present(machine, "z_gear_ratio"),
+        max_velocity=_manifest_present(machine, "max_velocity"),
+        max_accel=_manifest_present(machine, "max_accel"),
+        max_z_velocity=_manifest_present(machine, "max_z_velocity"),
+        max_z_accel=_manifest_present(machine, "max_z_accel"),
+        square_corner_velocity=_manifest_present(machine, "square_corner_velocity"),
     )
 
 def matrix_selections(catalog: Catalog):

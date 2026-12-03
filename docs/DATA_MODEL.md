@@ -28,6 +28,12 @@ with a warning to measure them. `--gantry-corners`, `--z-positions` and
 `--level-points` replace the derived values and are recorded under
 `selection.geometry` in `manifest.json`.
 
+The printer profile's `defaults` block supplies the Z rotation distance, gear
+ratio and motion limits. `--z-rotation-distance`, `--z-gear-ratio`, the five
+motion-limit flags and the advanced form fields override them; a `none` gear
+ratio clears the profile value. Overrides are recorded as `selection.machine`
+in `manifest.json` so `--from-manifest` can reproduce the bundle exactly.
+
 `leveling` selects both the emitted Klipper section and the command used in the
 `G32` macro. `z_motors` determines how many `stepper_*` sections are rendered;
 `xy_drives` and `z_motor_options` list the combinations the form offers, and
@@ -157,6 +163,7 @@ selection            printer, revision, bed/build area, board, variant, firmware
                      (extruder, hotend, motor, fans, hotend_fan, rgb)
                      probe_pins/probe_offsets, diag_pins, z_endstop, bed_soak
                      geometry (gantry_corners, z_positions or points overrides)
+                     machine (z_rotation_distance, z_gear_ratio and motion limits)
 pin_data_confidence  how well the board pin data is sourced (verified/partial)
 sources              config files and vendor references the bundle is based on
 validation           errors, warnings and the user input still required

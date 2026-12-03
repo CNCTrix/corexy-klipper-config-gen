@@ -283,6 +283,78 @@ class GeneratorTests(unittest.TestCase):
                 gantry_corners="-50,-10;350,360",
             )
 
+    def test_machine_overrides_render_and_round_trip(self):
+        selection = self.catalog.resolve(
+            "custom_flying", "custom", "300", "octopus_v1_1", None, None,
+            z_rotation_distance="4",
+            z_gear_ratio="2:1",
+            max_velocity="500",
+            max_accel="8000",
+            max_z_velocity="20",
+            max_z_accel="400",
+            square_corner_velocity="8",
+        )
+        config = render_printer_cfg(selection, self.today)
+        printer = config.split("[printer]")[1].split("[")[0]
+        z = config.split("[stepper_z]")[1].split("[")[0]
+        self.assertIn("max_velocity: 500", printer)
+        self.assertIn("max_accel: 8000", printer)
+        self.assertIn("max_z_velocity: 20", printer)
+        self.assertIn("max_z_accel: 400", printer)
+        self.assertIn("square_corner_velocity: 8", printer)
+        self.assertIn("rotation_distance: 4", z)
+        self.assertIn("gear_ratio: 2:1", z)
+        self.assertEqual(validate_config(config, selection).errors, [])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = write_bundle(selection, Path(tmp), self.today)
+            stored = json.loads((Path(tmp) / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(stored["selection"]["machine"]["z_rotation_distance"], "4")
+        restored = selection_from_manifest(self.catalog, manifest)
+        self.assertEqual(restored.defaults["z_rotation_distance"], "4")
+        self.assertEqual(restored.defaults["z_gear_ratio"], "2:1")
+        self.assertEqual(restored.defaults["max_accel"], "8000")
+
+    def test_z_gear_ratio_none_removes_the_profile_ratio(self):
+        selection = self.catalog.resolve(
+            "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
+            z_gear_ratio="none",
+        )
+        z = render_printer_cfg(selection, self.today).split("[stepper_z]")[1].split("[")[0]
+        self.assertNotIn("gear_ratio:", z)
+
+    def test_machine_overrides_are_validated(self):
+        for options in (
+            {"z_rotation_distance": "0"},
+            {"z_rotation_distance": "abc"},
+            {"z_gear_ratio": "80-16"},
+            {"max_velocity": "0"},
+            {"max_accel": "fast"},
+            {"max_z_velocity": "-5"},
+            {"max_z_accel": "0"},
+            {"square_corner_velocity": "-1"},
+        ):
+            with self.assertRaises(ConfigError):
+                self.catalog.resolve(
+                    "custom_moving", "custom", "300", "octopus_v1_1", None, None,
+                    **options,
+                )
+
+    def test_cli_passes_machine_and_geometry_overrides(self):
+        args = build_parser().parse_args([
+            "--printer", "custom_moving", "--bed", "300",
+            "--board", "octopus_v1_1",
+            "--z-rotation-distance", "4", "--z-gear-ratio", "1:1",
+            "--max-velocity", "450", "--max-accel", "6000",
+            "--z-positions", "0,0;150,352;300,0",
+            "--level-points", "30,5;150,245;270,5",
+        ])
+        selection = resolve_args(self.catalog, args)
+        self.assertEqual(selection.defaults["z_rotation_distance"], "4")
+        self.assertEqual(selection.defaults["z_gear_ratio"], "1:1")
+        self.assertEqual(selection.defaults["max_velocity"], "450")
+        self.assertEqual(selection.geometry["z_positions"], ["0,0", "150,352", "300,0"])
+
     def test_notes_are_generated(self):
         selection = self.select(bed=300)
         verify = render_verify_md(selection)
