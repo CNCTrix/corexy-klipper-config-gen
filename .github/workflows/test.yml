@@ -42,9 +42,11 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-avr avr-libc
+          sudo apt-get install -y gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi
           cd "$RUNNER_TEMP/klipper"
-          cp test/configs/atmega2560.config .config
+          # The AWD board is an STM32F407, so build its dictionary rather than an
+          # AVR one (whose UART pins would collide with STM32 pin names).
+          cp test/configs/stm32f407.config .config
           make olddefconfig
           make
       - name: Klipper config-parse smoke test
