@@ -13,7 +13,7 @@ Updated: 2026-12-03
   generator in the browser through Pyodide 0.27.7; hosted on GitHub Pages.
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`.
-- **Tests:** `unittest` (248 tests, 9 skipped without Klipper env vars) and
+- **Tests:** `unittest` (249 tests, 9 skipped without Klipper env vars) and
   Playwright (99 tests; 91 run, 8 Android generation tests skip).
 
 ## What works
@@ -36,8 +36,8 @@ Updated: 2026-12-03
   `--from-manifest` command that rewrites the bundle with measured pairs (or
   unchanged), plus convergence and acceptance checks.
 - `tests/test_variables.py` audits the wiring: every flag is consumed, documented and
-  accepted by the form, Actions and `--from-manifest`; every `Selection` field survives
-  the manifest; every data key read exists; 6,000+ combinations render clean.
+  accepted by the form, Actions and `--from-manifest`; every `Selection` field and data
+  key round-trips; 6,000+ combinations render clean and `-60,-10` parses as a value.
 - Actions form: 25 inputs (GitHub's limit) with one `XxYxZ` `build_area` field,
   CAN adapter, hotend fan, RGB and the generic profiles under revision `custom`.
 - Klipper's `ConfigFileReader` parses every generated config in CI, and `klippy`

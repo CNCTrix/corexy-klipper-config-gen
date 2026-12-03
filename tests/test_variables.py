@@ -153,6 +153,30 @@ class CliWiringTests(unittest.TestCase):
         missing = set(RESOLVE_FLAGS.values()) - parser_flags()
         self.assertEqual(missing, set(), f"flags not in build_parser(): {missing}")
 
+    def test_negative_coordinates_are_values_not_options(self):
+        """Measured corners and Z positions often start below zero."""
+        args = build_parser().parse_args(
+            [
+                "--printer", "custom_moving", "--bed", "350",
+                "--board", "octopus_v1_1", "--z-motors", "2",
+                "--z-positions", "-66,190;486,190",
+                "--level-points", "30,190;320,190",
+                "--probe-x-offset", "-10",
+                "--z-endstop-x", "-5", "--z-endstop-y", "345",
+            ]
+        )
+        self.assertEqual(args.z_positions, "-66,190;486,190")
+        self.assertEqual(args.level_points, "30,190;320,190")
+        self.assertEqual(args.probe_x_offset, "-10")
+        self.assertEqual(args.z_endstop_x, "-5")
+
+        selection = resolve_args(Catalog(), args)
+        self.assertEqual(selection.geometry["z_positions"], ["-66,190", "486,190"])
+        self.assertEqual(selection.geometry["points"], ["30,190", "320,190"])
+        self.assertEqual(selection.probe_x_offset, "-10")
+        report = validate_config(render_printer_cfg(selection, TODAY), selection)
+        self.assertEqual(report.errors, [])
+
     def test_every_cli_flag_is_documented_in_the_readme(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         undocumented = [
