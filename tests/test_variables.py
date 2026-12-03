@@ -299,6 +299,40 @@ class HostCoverageTests(unittest.TestCase):
         guide = (ROOT / "docs/HOST_SETUP.md").read_text(encoding="utf-8")
         self.assertIn("tools/klipper_dicts.py", guide)
 
+    def test_every_toolhead_mcu_has_a_klipper_dictionary(self):
+        import sys
+
+        if str(ROOT / "tools") not in sys.path:
+            sys.path.insert(0, str(ROOT / "tools"))
+        import klipper_dicts
+
+        unnamed = []
+        for toolhead_id, toolhead in Catalog().toolheads.items():
+            chip = (toolhead.get("firmware") or {}).get("mcu")
+            config = klipper_dicts.toolhead_config(chip)
+            if config is None:
+                unnamed.append(toolhead_id)
+                continue
+            self.assertIn(
+                config,
+                set(klipper_dicts.TOOLHEAD_CHIPS.values()),
+                f"{toolhead_id} maps to {config}, which is not built",
+            )
+        self.assertEqual(
+            sorted(unnamed),
+            sorted(klipper_dicts.UNKNOWN_TOOLHEAD_MCUS),
+            "data/toolheads.json names an MCU for a different set of toolheads",
+        )
+
+    def test_load_tests_cannot_skip_in_ci(self):
+        workflow = (ROOT / ".github/workflows/test.yml").read_text(encoding="utf-8")
+        self.assertIn("KLIPPER_REQUIRE_LOAD", workflow)
+        script = (ROOT / "tools/host_check.sh").read_text(encoding="utf-8")
+        self.assertIn("KLIPPER_REQUIRE_LOAD", script)
+        loader = (ROOT / "tests/test_klipper_load.py").read_text(encoding="utf-8")
+        self.assertIn('os.environ.get("KLIPPER_REQUIRE_LOAD")', loader)
+        self.assertIn("skip_or_fail", loader)
+
 class ManifestVariableTests(unittest.TestCase):
     """Every field of a resolved selection must survive manifest round trip."""
 

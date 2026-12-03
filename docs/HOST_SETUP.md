@@ -157,8 +157,8 @@ bash tools/host_check.sh
 
 It runs the unit suite, generates all 900 bundles, checks the compatibility
 docs, then clones Klipper, builds a protocol dictionary for every mainboard
-MCU with `tools/klipper_dicts.py` and runs Klipper's own config parser and
-`klippy` loader over every bundle. The
+MCU and every toolhead chip with `tools/klipper_dicts.py` and runs Klipper's
+own config parser and `klippy` loader over every bundle and toolhead. The
 Klipper stages need `git`, `make` and the ARM toolchain; without them the
 script names what to install and skips them. On Debian or Raspberry Pi OS:
 
