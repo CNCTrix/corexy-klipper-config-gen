@@ -158,7 +158,7 @@ Every generated bundle contains:
 | --- | --- |
 | `printer.cfg` | All Klipper sections: both MCUs, steppers, extruder, TMC drivers, heaters, probe/sensor, fans, RGB, accelerometer, QGL/Z-tilt, safe-Z home, `G32`/`PARK`, `PRINT_START`/`PRINT_END`, bed mesh and input-shaper starters |
 | `FIRMWARE.md` | MCU, bootloader and clock reference for every controller, driver settings, bed/build area, CAN/USB setup, pin-data sources and compatibility warnings |
-| `VERIFY.md` | On-printer commissioning checklist derived from Klipper's Configuration checks |
+| `VERIFY.md` | On-printer commissioning checklist derived from Klipper's Configuration checks, including leveling geometry and acceptance checks |
 | `manifest.json` | Every selection, all warnings, and the exact values you still need to supply |
 
 Copy `printer.cfg` into your Klipper config directory. The other three files are
