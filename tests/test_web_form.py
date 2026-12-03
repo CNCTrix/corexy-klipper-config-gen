@@ -26,7 +26,9 @@ class WebFormTests(unittest.TestCase):
     def test_app_runs_real_generator(self):
         app = (self.site / "app.js").read_text(encoding="utf-8")
         for token in (
-            "loadPyodide", "generate.main(list(argv))",
+            "loadPyodide", "generate.main(list(argv))", "--fail-on-errors",
+            "pyStderr", "rc !== 0", "revisionsFor(state.printer)",
+            "select('revision'", "state.z_homing = 'endstop'",
             "./generate.py", "./corexycfg/model.py", "./data/printers.json",
             "printer.cfg", "FIRMWARE.md", "VERIFY.md", "manifest.json",
             "Machine and size", "Probe and homing",
@@ -40,7 +42,7 @@ class WebFormTests(unittest.TestCase):
         entries = json.loads((self.site / "chat-knowledge.json").read_text(encoding="utf-8"))
         ids = {entry["id"] for entry in entries}
         expected = {
-            "printer_family", "bed_size", "build_area", "mainboard",
+            "printer_family", "revision", "bed_size", "build_area", "mainboard",
             "board_variant", "firmware", "toolhead_board", "connection",
             "toolhead_variant", "toolhead_design", "extruder", "hotend", "motor",
             "fans", "rgb", "probe", "probe_pins", "xy_homing", "z_homing",
@@ -50,6 +52,25 @@ class WebFormTests(unittest.TestCase):
         for entry in entries:
             self.assertTrue(entry["answer"])
             self.assertTrue(entry["link"].startswith("https://github.com/"))
+
+    def test_docs_runtime_copies_match(self):
+        root = self.site.parent
+        self.assertEqual(
+            (root / "generate.py").read_bytes(),
+            (self.site / "generate.py").read_bytes(),
+        )
+        for name in ("__init__.py", "model.py", "render.py", "validate.py"):
+            self.assertEqual(
+                (root / "corexycfg" / name).read_bytes(),
+                (self.site / "corexycfg" / name).read_bytes(),
+                name,
+            )
+        for path in sorted((root / "data").glob("*.json")):
+            self.assertEqual(
+                path.read_bytes(),
+                (self.site / "data" / path.name).read_bytes(),
+                path.name,
+            )
 
     def test_readme_documents_pages_form(self):
         readme = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")

@@ -23,11 +23,11 @@ manual uncomment step is the primary thing this generator automates.
 
 Downloaded as:
 
-- `reference/corexy2-octopus.cfg`, `reference/corexy2-m8p-v1.0.cfg`,
-  `reference/corexy2-m8p-v1.1.cfg`, `reference/corexy2-m8p-v2.0.cfg`,
-  `reference/corexy2-spider.cfg`, `reference/corexy2-kraken.cfg`
-- `reference/moving_bed-octopus.cfg`, `reference/moving_bed-m8p-v2.0.cfg`,
-  `reference/moving_bed-kraken.cfg`
+- `reference/flying-gantry-octopus.cfg`, `reference/flying-gantry-m8p-v1.0.cfg`,
+  `reference/flying-gantry-m8p-v1.1.cfg`, `reference/flying-gantry-m8p-v2.0.cfg`,
+  `reference/flying-gantry-spider.cfg`, `reference/flying-gantry-kraken.cfg`
+- `reference/moving-bed-octopus.cfg`, `reference/moving-bed-m8p-v2.0.cfg`,
+  `reference/moving-bed-kraken.cfg`
 
 ### Klipper generic board pin maps
 
@@ -40,7 +40,7 @@ notes. Present for all requested boards **except Kraken**:
 - `generic-bigtreetech-manta-m8p-v1.0.cfg`, `generic-bigtreetech-manta-m8p-v1.1.cfg`
 - `generic-fysetc-spider.cfg`
 - `generic-ldo-leviathan-v1.2.cfg`
-- `kit-corexy2-250mm.cfg` (legacy dual-RAMPS reference, useful for original geometry)
+- `klipper-kit-flying-gantry-250mm.cfg` (legacy dual-RAMPS reference, useful for original geometry)
 
 Downloaded with the `klipper-` prefix in `reference/`.
 
@@ -51,15 +51,15 @@ firmware binary cannot serve this board list.
 
 | Board / variant | MCU | Bootloader | Clock reference | Source |
 | --- | --- | --- | --- | --- |
-| Octopus V1.1 | STM32F446 (some boards F429) | 32 KiB | 12 MHz (8 MHz for F429) | `klipper-octopus-v1.1.cfg`, `corexy2-octopus.cfg` |
+| Octopus V1.1 | STM32F446 (some boards F429) | 32 KiB | 12 MHz (8 MHz for F429) | `klipper-octopus-v1.1.cfg`, `flying-gantry-octopus.cfg` |
 | Octopus Pro V1.0 | F446 / F429 / H723 | 32 / 32 / 128 KiB | 12 / 8 / 25 MHz | `klipper-octopus-pro-v1.0.cfg` |
 | Octopus Pro V1.1 | STM32H723 | 128 KiB | 25 MHz | `klipper-octopus-pro-v1.1.cfg` |
 | LDO Leviathan v1.2 | STM32F446 | 32 KiB | 12 MHz | `klipper-leviathan-v1.2.cfg` |
-| Manta M8P v1.0 | STM32G0B1 | 8 KiB | (see generic) | `klipper-m8p-v1.0.cfg`, `corexy2-m8p-v1.0.cfg` |
-| Manta M8P v1.1 | STM32G0B1 | 8 KiB | 8 MHz | `klipper-m8p-v1.1.cfg`, `corexy2-m8p-v1.1.cfg` |
-| Manta M8P v2.0 | STM32H723 | 8 KiB | — | `corexy2-m8p-v2.0.cfg`, `moving_bed-m8p-v2.0.cfg` |
-| Kraken | STM32H723Z6 | 128 KiB | 25 MHz | `corexy2-kraken.cfg`, `moving_bed-kraken.cfg` |
-| Fysetc Spider | STM32F446 | 32 KiB | 12 MHz | `klipper-spider.cfg`, `corexy2-spider.cfg` |
+| Manta M8P v1.0 | STM32G0B1 | 8 KiB | (see generic) | `klipper-m8p-v1.0.cfg`, `flying-gantry-m8p-v1.0.cfg` |
+| Manta M8P v1.1 | STM32G0B1 | 8 KiB | 8 MHz | `klipper-m8p-v1.1.cfg`, `flying-gantry-m8p-v1.1.cfg` |
+| Manta M8P v2.0 | STM32H723 | 8 KiB | — | `flying-gantry-m8p-v2.0.cfg`, `moving-bed-m8p-v2.0.cfg` |
+| Kraken | STM32H723Z6 | 128 KiB | 25 MHz | `flying-gantry-kraken.cfg`, `moving-bed-kraken.cfg` |
+| Fysetc Spider | STM32F446 | 32 KiB | 12 MHz | `klipper-spider.cfg`, `flying-gantry-spider.cfg` |
 
 Consequences:
 

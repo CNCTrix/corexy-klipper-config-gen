@@ -74,10 +74,17 @@ class ProbeTests(unittest.TestCase):
         self.assertIn("mcu: cartographer", config)
         self.assertIn("endstop_pin: probe:z_virtual_endstop", config)
 
-    def test_sensorless_comments(self):
-        config = render_printer_cfg(self.select("sensorless"), self.today)
-        self.assertIn("# [tmc2209 stepper_x]", config)
-        self.assertIn("diag0_pin", config)
+    def test_sensorless_has_no_z_probe(self):
+        selection = self.select("sensorless")
+        self.assertEqual(selection.z_homing, "endstop")
+        config = render_printer_cfg(selection, self.today)
+        self.assertIn("No Z probe is fitted", config)
+        self.assertNotIn("[probe]", config)
+        self.assertNotIn("probe:z_virtual_endstop", config)
+        z_section = config.split("[stepper_z]")[1].split("[")[0]
+        self.assertIn("endstop_pin: PG10", z_section)
+        self.assertNotIn("\n[bed_mesh]\n", config)
+        self.assertEqual(validate_config(config, selection).errors, [])
 
     def test_overrides(self):
         selection = self.select(

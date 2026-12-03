@@ -97,6 +97,17 @@ class GeneratorTests(unittest.TestCase):
             self.catalog.resolve("flying_gantry", "r2_d", "abc", "octopus_v1_1", None, None)
         with self.assertRaises(ConfigError):
             self.catalog.resolve("flying_gantry", "r2_d", "300", "nonexistent", None, None)
+        for build in ("abc", "0", "-5"):
+            with self.assertRaises(ConfigError):
+                self.catalog.resolve(
+                    "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
+                    build_x=build,
+                )
+        with self.assertRaises(ConfigError):
+            self.catalog.resolve(
+                "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
+                probe_x_offset="not-a-number",
+            )
 
     def test_build_area_overrides(self):
         selection = self.catalog.resolve(
@@ -111,8 +122,32 @@ class GeneratorTests(unittest.TestCase):
         self.assertIn("position_max: 320", x_section)
         self.assertIn("position_max: 310", y_section)
         self.assertIn("position_max: 280", z_section)
-        self.assertIn("Build-area overrides change travel limits only", config)
+        self.assertIn("QGL/Z-tilt points were scaled", config)
         self.assertEqual(validate_config(config, selection).errors, [])
+
+    def test_smaller_build_scales_leveling_points(self):
+        selection = self.catalog.resolve(
+            "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
+            build_x="240", build_y="240",
+        )
+        config = render_printer_cfg(selection, self.today)
+        self.assertIn("   40,20", config)
+        self.assertIn("   200,180", config)
+        self.assertEqual(validate_config(config, selection).errors, [])
+
+    def test_validator_rejects_bad_leveling_and_safe_z(self):
+        selection = self.catalog.resolve(
+            "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None
+        )
+        config = render_printer_cfg(selection, self.today)
+        bad_points = config.replace("   50,25", "   500,25", 1)
+        report = validate_config(bad_points, selection)
+        self.assertTrue(any("outside the build area" in error for error in report.errors))
+        bad_safe = config.replace(
+            "home_xy_position: 150,150", "home_xy_position: 500,150", 1
+        )
+        report = validate_config(bad_safe, selection)
+        self.assertTrue(any("home_xy_position" in error and "outside" in error for error in report.errors))
 
     def test_custom_bed_uses_nearest_preset_points(self):
         selection = self.catalog.resolve("moving_bed", "r2", "400", "kraken", None, None)

@@ -77,6 +77,27 @@ class HomingTests(unittest.TestCase):
         self.assertIn("tmc5160_stepper_x:virtual_endstop", config)
         self.assertEqual(report.errors, [])
 
+    def test_safe_z_home_defaults_to_bed_center(self):
+        _, config, report = self.render()
+        safe = config.split("\n[safe_z_home]\n")[1].split("\n[")[0]
+        self.assertIn("home_xy_position: 150,150", safe)
+        self.assertNotIn("-10,-10", config)
+        self.assertEqual(report.errors, [])
+
+    def test_leviathan_sensorless_virtual_endstops(self):
+        selection, config, report = self.render(
+            board="leviathan_v1_2", xy_homing="sensorless"
+        )
+        self.assertEqual(selection.z_homing, "probe")
+        x_section = config.split("[stepper_x]")[1].split("[")[0]
+        y_section = config.split("[stepper_y]")[1].split("[")[0]
+        self.assertIn("endstop_pin: tmc5160_stepper_x:virtual_endstop", x_section)
+        self.assertIn("endstop_pin: tmc5160_stepper_y:virtual_endstop", y_section)
+        self.assertIn("[tmc5160 stepper_x]", config)
+        self.assertIn("[tmc5160 stepper_y]", config)
+        self.assertNotIn("tmc2209_stepper_x:virtual_endstop", config)
+        self.assertEqual(report.errors, [])
+
     def test_notes_include_homing(self):
         selection, _, _ = self.render(xy_homing="sensorless")
         firmware = render_firmware_md(selection)

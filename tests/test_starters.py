@@ -30,6 +30,7 @@ class StarterTests(unittest.TestCase):
         for section in ("[gcode_macro PRINT_START]", "[gcode_macro PRINT_END]",
                         "[bed_mesh]", "[input_shaper]"):
             self.assertIn(section, config)
+        self.assertIn("mesh_min: 10,35", config)
         self.assertIn("mesh_max: 290,290", config)
         self.assertIn("# [include mainsail.cfg]", config)
         self.assertIn("Starter PRINT_START/PRINT_END", config)
@@ -45,7 +46,9 @@ class StarterTests(unittest.TestCase):
 
     def test_starters_use_build_area(self):
         _, config, report = self.render(build_x="420", build_y="400")
-        self.assertIn("mesh_max: 410,390", config)
+        # Mesh bounds stay on the 300 mm bed even when travel limits are larger.
+        self.assertIn("mesh_min: 10,35", config)
+        self.assertIn("mesh_max: 290,290", config)
         self.assertEqual(report.errors, [])
 
     def test_host_guide_and_credits_exist(self):

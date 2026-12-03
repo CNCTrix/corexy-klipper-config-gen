@@ -9,7 +9,6 @@ from .model import Selection
 
 SERIAL_PLACEHOLDER = "/dev/serial/by-id/REPLACE_WITH_YOUR_MCU_ID"
 THERMISTOR_PLACEHOLDER = "REPLACE_WITH_YOUR_THERMISTOR"
-SAFE_Z_PLACEHOLDER = "-10,-10"
 
 
 def _lines(values: list[str], indent: str = "   ") -> str:
@@ -31,6 +30,23 @@ def _klipper_name(name: str) -> str:
     if name == "e":
         return "extruder"
     return name
+
+
+def _driver_type(driver: dict, name: str) -> str:
+    """Return the driver type actually used for one motor."""
+    return driver.get("per_motor", {}).get(name, {}).get("type", driver["type"])
+
+
+def _driver_summary(driver: dict) -> str:
+    base = f"{driver['type']} ({driver['mode']})"
+    changed = [
+        f"{name}={config['type']}"
+        for name, config in driver.get("per_motor", {}).items()
+        if config.get("type") and config["type"] != driver["type"]
+    ]
+    if changed:
+        return base + "; per-motor: " + ", ".join(changed)
+    return base
 
 
 def _driver_section(
@@ -190,11 +206,27 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     probe_cfg = sel.probe or {}
     virtual_probe = sel.z_homing == "probe"
     zero_homing_retract = probe_cfg.get("id") in ("cartographer", "beacon")
-    driver_number = int(str(driver["type"]).replace("tmc", ""))
     xy_virtual = {
-        "x": f"tmc{driver_number}_stepper_x",
-        "y": f"tmc{driver_number}_stepper_y",
+        "x": f"tmc{int(str(_driver_type(driver, 'x')).replace('tmc', ''))}_stepper_x",
+        "y": f"tmc{int(str(_driver_type(driver, 'y')).replace('tmc', ''))}_stepper_y",
     } if sel.xy_homing == "sensorless" else {}
+
+    margin = 10.0
+    bed_size = float(sel.bed)
+    probe_x = float(sel.probe_x_offset)
+    probe_y = float(sel.probe_y_offset)
+    mesh_min_x = max(margin, margin + probe_x)
+    mesh_max_x = min(bed_size - margin, float(sel.build_x) - margin + probe_x)
+    mesh_min_y = max(margin, margin + probe_y)
+    mesh_max_y = min(bed_size - margin, float(sel.build_y) - margin + probe_y)
+    mesh_bounds = (
+        (mesh_min_x, mesh_max_x, mesh_min_y, mesh_max_y)
+        if probe_cfg
+        and probe_cfg.get("id") != "sensorless"
+        and mesh_min_x < mesh_max_x
+        and mesh_min_y < mesh_max_y
+        else None
+    )
 
     warnings = []
     if sel.board["confidence"] != "verified":
@@ -249,6 +281,18 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         )
     if probe_id == "sensorless":
         warnings.append("Sensorless homing requires real diag pins and SGTHRS tuning before use.")
+    if mesh_bounds is None:
+        if not probe_cfg or probe_cfg.get("id") == "sensorless":
+            warnings.append("Bed mesh omitted: no Z probe is fitted.")
+        else:
+            warnings.append(
+                "Bed mesh omitted: probe offsets leave no usable mesh area inside the bed."
+            )
+    if sel.z_homing == "endstop":
+        warnings.append(
+            "safe_z_home uses the bed center by default; set home_xy_position to the "
+            "real Z endstop location before homing."
+        )
     if sel.xy_homing == "sensorless":
         if "REPLACE_WITH" in sel.xy_diag_x or "REPLACE_WITH" in sel.xy_diag_y:
             warnings.append(
@@ -313,7 +357,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     else:
         out.extend([
             f"#   2. Thermistor types for extruder and bed (currently {THERMISTOR_PLACEHOLDER})",
-            f"#   3. [safe_z_home] home_xy_position -> actual Z endstop XY (currently {SAFE_Z_PLACEHOLDER})",
+            "#   3. [safe_z_home] home_xy_position -> confirm the bed-center default or set the real Z endstop XY",
             "#   4. PROBE_CALIBRATE for z_offset, then PID tuning and rotation_distance checks",
         ])
     for warning in warnings:
@@ -482,14 +526,11 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         ])
     elif probe_id == "sensorless":
         out.extend([
-            "# Sensorless X/Y homing: fill in the real diag pins and SGTHRS values.",
-            "# [tmc2209 stepper_x]",
-            "# diag0_pin: ^REPLACE_WITH_X_DIAG_PIN",
-            "# driver_SGTHRS: 0  # tune with TMC_DEBUG / STEPPER_BUZZ",
-            "# [tmc2209 stepper_y]",
-            "# diag0_pin: ^REPLACE_WITH_Y_DIAG_PIN",
-            "# driver_SGTHRS: 0",
-            "# Then set stepper_x/stepper_y endstop_pin to tmc2209_x:virtual_endstop / tmc2209_y:virtual_endstop.",
+            "# No Z probe is fitted: [stepper_z] uses the mainboard Z endstop.",
+            "# XY stall homing is available with xy_homing=sensorless; fill in the real DIAG",
+            "# pins and tune driver_SGTHRS (TMC2209/2240) or driver_SGT (TMC5160) first.",
+            "# The generated stepper_x/stepper_y sections already use the TMC virtual endstop",
+            "# when sensorless XY homing is selected.",
             "",
         ])
     else:
@@ -633,10 +674,12 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             "",
         ])
 
+    safe_x = min(float(sel.bed), float(sel.build_x)) / 2
+    safe_y = min(float(sel.bed), float(sel.build_y)) / 2
     out.extend([
         "[safe_z_home]",
-        "# TODO: replace with the measured XY coordinates of your Z endstop switch.",
-        f"home_xy_position: {SAFE_Z_PLACEHOLDER}",
+        "# Usable-area center default; set this to the measured Z endstop XY if using a physical switch.",
+        f"home_xy_position: {safe_x:g},{safe_y:g}",
         f"speed: {defaults['safe_z_speed']}",
         f"z_hop: {defaults['safe_z_hop']}",
         "",
@@ -654,8 +697,6 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     ])
     if sel.starters:
         park_x, park_y = geometry["park"]
-        mesh_x = max(1.0, float(sel.build_x) - 10)
-        mesh_y = max(1.0, float(sel.build_y) - 10)
         out.extend([
             "",
             "# ===== Starter macros and calibration sections - review and tune =====",
@@ -686,14 +727,25 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             "    M106 S0",
             "    M84",
             "",
-            "[bed_mesh]",
-            "mesh_min: 10,10",
-            f"mesh_max: {mesh_x:g},{mesh_y:g}",
-            "probe_count: 5,5",
-            "algorithm: bicubic",
-            "speed: 200",
-            "horizontal_move_z: 5",
-            "",
+            *(
+                [
+                    "[bed_mesh]",
+                    f"mesh_min: {mesh_bounds[0]:g},{mesh_bounds[2]:g}",
+                    f"mesh_max: {mesh_bounds[1]:g},{mesh_bounds[3]:g}",
+                    "probe_count: 5,5",
+                    "algorithm: bicubic",
+                    "speed: 200",
+                    "horizontal_move_z: 5",
+                    "",
+                ]
+                if mesh_bounds
+                else [
+                    "# [bed_mesh] omitted: no Z probe fitted."
+                    if probe_cfg.get("id") == "sensorless"
+                    else "# [bed_mesh] omitted: probe offsets leave no usable mesh area.",
+                    "",
+                ]
+            ),
             "[input_shaper]",
             "# Tune with RESONANCE_TEST / MEASURE_AXES_NOISE after fitting an accelerometer:",
             "# shaper_type: mzv",
@@ -724,7 +776,7 @@ def render_firmware_md(selection: Selection) -> str:
         f"| MCU | {fw['mcu']} |",
         f"| Bootloader | {fw['bootloader']} |",
         f"| Clock reference | {fw['clock']} |",
-        f"| Driver | {sel.driver['type']} ({sel.driver['mode']}) |",
+        f"| Driver | {_driver_summary(sel.driver)} |",
         f"| Pin data confidence | {sel.board['confidence']} |",
         f"| Bed | {sel.bed} mm |",
         f"| Build area (X x Y x Z) | {sel.build_x} x {sel.build_y} x {sel.build_z} mm |",
@@ -799,15 +851,18 @@ def render_firmware_md(selection: Selection) -> str:
             "- Reference: https://www.klipper3d.org/TMC_Drivers.html#sensorless-homing",
         ]
     if sel.probe:
-        lines += [
-            "",
-            "## Probe / sensing",
-            "",
-            f"- Type: {sel.probe['name']}",
-            f"- Klipper section: [{sel.probe['section']}]",
-            f"- X/Y offsets: {sel.probe_x_offset}, {sel.probe_y_offset} mm (measure with PROBE_CALIBRATE)",
-            f"- Source: {sel.probe['source']}",
-        ]
+        lines += ["", "## Probe / sensing", "", f"- Type: {sel.probe['name']}"]
+        if sel.probe["id"] == "sensorless":
+            lines += [
+                "- Klipper section: none (no Z probe; [stepper_z] uses the mainboard Z endstop)",
+                "- XY stall homing: configure diag pins and tune driver_SGTHRS/driver_SGT",
+            ]
+        else:
+            lines += [
+                f"- Klipper section: [{sel.probe['section']}]",
+                f"- X/Y offsets: {sel.probe_x_offset}, {sel.probe_y_offset} mm (measure with PROBE_CALIBRATE)",
+                f"- Source: {sel.probe['source']}",
+            ]
         lines += [f"- {note}" for note in sel.probe.get("notes", [])]
     if sel.design:
         lines += [
@@ -867,9 +922,21 @@ def render_verify_md(selection: Selection) -> str:
         "- [ ] Each X/Y/Z motor direction moves the toolhead the expected way (test one axis at a time, low current)",
         "- [ ] X and Y endstops trigger when manually actuated (`QUERY_ENDSTOPS`)",
         "- [ ] Z endstop triggers at the expected height",
-        "- [ ] `home_xy_position` in `[safe_z_home]` points at the real Z endstop location",
-        "- [ ] Probe triggers reliably; run `PROBE_CALIBRATE` and save `z_offset`",
-        f"- [ ] Probe type is {sel.probe['name'] if sel.probe else 'inductive'}; section and pins match the installed hardware",
+        (
+            "- [ ] `home_xy_position` in `[safe_z_home]` points at the real Z endstop location"
+            if sel.z_homing == "endstop"
+            else "- [ ] `home_xy_position` in `[safe_z_home]` reaches the probe safely"
+        ),
+        (
+            "- [ ] No Z probe fitted; confirm the physical Z endstop is wired and triggers"
+            if sel.probe and sel.probe["id"] == "sensorless"
+            else "- [ ] Probe triggers reliably; run `PROBE_CALIBRATE` and save `z_offset`"
+        ),
+        (
+            "- [ ] No Z probe section is expected for sensorless homing"
+            if sel.probe and sel.probe["id"] == "sensorless"
+            else f"- [ ] Probe type is {sel.probe['name'] if sel.probe else 'inductive'}; section and pins match the installed hardware"
+        ),
         f"- [ ] XY homing is {sel.xy_homing} and Z homing is {sel.z_homing}; endstops/probe verified",
         f"- [ ] {'QGL' if sel.printer['leveling'] == 'quad_gantry_level' else 'Z_TILT_ADJUST'} points are inside the bed and ports are reachable",
         "- [ ] PID tune hotend and bed",

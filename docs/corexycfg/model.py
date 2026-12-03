@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 from copy import deepcopy
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -35,6 +36,40 @@ def deep_merge(base: dict, override: dict) -> dict:
         else:
             result[key] = copy.deepcopy(value)
     return result
+
+
+def _number(value: Any, label: str, positive: bool = False) -> float:
+    """Parse a finite number, raising ConfigError with a readable label."""
+    try:
+        number = float(str(value))
+    except (TypeError, ValueError) as exc:
+        raise ConfigError(f"{label} must be a number in mm") from exc
+    if not math.isfinite(number):
+        raise ConfigError(f"{label} must be a finite number")
+    if positive and number <= 0:
+        raise ConfigError(f"{label} must be greater than zero")
+    return number
+
+
+def _scale_points(
+    points: list[str], old_x: float, old_y: float, new_x: float, new_y: float
+) -> list[str]:
+    """Scale leveling points from one bed/build size to another."""
+    if old_x <= 0 or old_y <= 0:
+        return list(points)
+    scale_x = new_x / old_x
+    scale_y = new_y / old_y
+    scaled: list[str] = []
+    for point in points:
+        try:
+            x_text, y_text = str(point).split(",", 1)
+            x = float(x_text)
+            y = float(y_text)
+        except (AttributeError, ValueError):
+            scaled.append(point)
+            continue
+        scaled.append(f"{x * scale_x:g},{y * scale_y:g}")
+    return scaled
 
 
 @dataclass(frozen=True)
@@ -224,18 +259,13 @@ class Catalog:
         build_warnings: list[str] = []
         custom_bed = bed not in printer["sizes"]
         if custom_bed:
-            try:
-                bed_value = float(bed)
-            except ValueError as exc:
-                raise ConfigError(
-                    f"bed must be a number in mm; presets are {', '.join(printer['sizes'])}"
-                ) from exc
-            if bed_value <= 0:
-                raise ConfigError("bed size must be greater than zero")
+            bed_value = _number(bed, "bed size", positive=True)
             nearest = min(
                 printer["sizes"], key=lambda key: abs(float(key) - bed_value)
             )
             geometry = deepcopy(printer["sizes"][nearest])
+            base_x = float(geometry["x_max"])
+            base_y = float(geometry["y_max"])
             geometry["x_max"] = str(bed_value)
             geometry["y_max"] = str(bed_value)
             geometry["xy_max"] = str(bed_value)
@@ -245,17 +275,23 @@ class Catalog:
             ]
             build_warnings.append(
                 f"Custom bed {bed}mm has no preset geometry; using {nearest}mm leveling "
-                "points and gantry corners as placeholders. Review them for your frame."
+                "points scaled to the new bed. Review them for your frame."
             )
         else:
             geometry = deepcopy(printer["sizes"][bed])
+            base_x = float(geometry["x_max"])
+            base_y = float(geometry["y_max"])
 
-        build_overridden = any(value is not None for value in (build_x, build_y, build_z))
+        xy_overridden = build_x is not None or build_y is not None
+        build_overridden = xy_overridden or build_z is not None
         if build_x is not None:
+            _number(build_x, "build X", positive=True)
             geometry["x_max"] = str(build_x)
         if build_y is not None:
+            _number(build_y, "build Y", positive=True)
             geometry["y_max"] = str(build_y)
         if build_z is not None:
+            _number(build_z, "build Z", positive=True)
             geometry["z_max"] = str(build_z)
         if build_overridden:
             geometry["xy_max"] = geometry["x_max"]
@@ -263,9 +299,15 @@ class Catalog:
                 str(float(geometry["x_max"]) / 2),
                 str(float(geometry["y_max"]) - 5),
             ]
+        if custom_bed or xy_overridden:
+            target_x = min(float(geometry["x_max"]), float(bed))
+            target_y = min(float(geometry["y_max"]), float(bed))
+            geometry["points"] = _scale_points(
+                geometry.get("points", []), base_x, base_y, target_x, target_y
+            )
             build_warnings.append(
-                "Build-area overrides change travel limits only; QGL/Z-tilt points and "
-                "gantry corners remain at the preset values and must be reviewed."
+                "QGL/Z-tilt points were scaled to the new bed/build area; gantry corners "
+                "remain from the preset. Verify them for your frame."
             )
 
         build_x = geometry["x_max"]
@@ -273,24 +315,19 @@ class Catalog:
         build_z = geometry["z_max"]
 
         compat_warnings: list[str] = []
-        try:
-            bed_number = float(bed)
-            for axis, value in (("X", build_x), ("Y", build_y)):
-                travel = float(value)
-                if travel > bed_number + 1:
-                    compat_warnings.append(
-                        f"Build {axis} ({value} mm) exceeds the bed size ({bed} mm); "
-                        "verify frame clearance and homing positions."
-                    )
-                elif travel < bed_number - 1:
-                    compat_warnings.append(
-                        f"Bed ({bed} mm) is larger than build {axis} ({value} mm); "
-                        "confirm the usable print area."
-                    )
-            if float(build_z) <= 0:
-                compat_warnings.append("Build Z must be greater than zero.")
-        except (TypeError, ValueError):
-            pass
+        bed_number = float(bed)
+        for axis, value in (("X", build_x), ("Y", build_y)):
+            travel = float(value)
+            if travel > bed_number + 1:
+                compat_warnings.append(
+                    f"Build {axis} ({value} mm) exceeds the bed size ({bed} mm); "
+                    "verify frame clearance and homing positions."
+                )
+            elif travel < bed_number - 1:
+                compat_warnings.append(
+                    f"Bed ({bed} mm) is larger than build {axis} ({value} mm); "
+                    "confirm the usable print area."
+                )
 
         if board_id not in self.boards:
             raise ConfigError(
@@ -435,6 +472,12 @@ class Catalog:
                 f"unknown probe {probe_id!r}; choose from {', '.join(self.probe_options())}"
             )
         probe = self.probes[probe_id or "inductive"]
+        if probe["id"] == "sensorless":
+            z_homing = "endstop"
+            compat_warnings.append(
+                "No Z probe is fitted with sensorless homing; Z homing uses the board's "
+                "physical endstop."
+            )
 
         default_probe_pin = None
         if probe["section"] == "bltouch" and toolhead and toolhead_pins.get("bltouch"):
@@ -468,6 +511,15 @@ class Catalog:
                     f"{printer['name']} with {printer['z_motors']} Z motors"
                 )
 
+        resolved_probe_x = str(
+            probe_x_offset if probe_x_offset is not None else probe["x_offset"]
+        )
+        resolved_probe_y = str(
+            probe_y_offset if probe_y_offset is not None else probe["y_offset"]
+        )
+        _number(resolved_probe_x, "probe X offset")
+        _number(resolved_probe_y, "probe Y offset")
+
         return Selection(
             printer=printer,
             revision=revision,
@@ -500,8 +552,8 @@ class Catalog:
             probe=probe,
             probe_pin=resolved_probe_pin,
             probe_control_pin=resolved_control,
-            probe_x_offset=str(probe_x_offset or probe["x_offset"]),
-            probe_y_offset=str(probe_y_offset or probe["y_offset"]),
+            probe_x_offset=resolved_probe_x,
+            probe_y_offset=resolved_probe_y,
             xy_homing=xy_homing,
             z_homing=z_homing,
             xy_diag_x=xy_diag_x or "REPLACE_WITH_X_DIAG_PIN",
