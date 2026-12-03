@@ -38,6 +38,25 @@ user should never have to repeat them.
 - Never commit secrets, `.env` files, build output, temporary helper scripts
   (`.tmp_*`), or anything under `out/`.
 
+## Working alongside other agents
+
+More than one AI agent may work in this repository (for example OpenCode and
+Codebuff). The repository is the only thing both can see, so:
+
+- **Pull before starting.** Check `git status` and `git log` first and build on
+  whatever is on `main`, including commits another agent pushed. Work in a clean
+  tree; never reuse someone else's uncommitted edits.
+- **One topic per commit.** Keep changes small and self-contained so they can be
+  reviewed or reverted independently of another agent's work.
+- **Never force-push.** No history rewrites, no `git push --force`, no rebases of
+  commits that are already pushed. If a push is rejected because another agent
+  pushed first, integrate their changes and push again.
+- **`PROGRESS.md` is the shared handoff.** It records what works, what is broken and
+  the next step for whoever works next; if another agent changed it during your
+  turn, follow the file rather than your own plan.
+- Do not assume another agent's edits exist until they are committed and pushed,
+  and do not run long sessions in the same working tree as another agent.
+
 ## Project conventions
 
 - Python: standard library only, 3.10+ compatible. Generator entry point is
