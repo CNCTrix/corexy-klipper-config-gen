@@ -79,6 +79,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--rgb", help="RGB/neopixel configuration id")
     parser.add_argument(
+        "--xy-drive",
+        choices=("ab", "awd"),
+        help="XY motors: ab (two) or awd (four, generic_cartesian kinematics)",
+    )
+    parser.add_argument(
         "--z-motors",
         type=int,
         help="Z motors the bed uses: 2 or 3 on the moving-bed CoreXY, 4 on the flying gantry",
@@ -163,6 +168,7 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
             "revision": selection.revision["id"],
             "bed_mm": selection.bed,
             "z_motors": selection.z_motors,
+            "xy_drive": selection.xy_drive,
             "build_area_mm": {
                 "x": selection.build_x,
                 "y": selection.build_y,
@@ -257,6 +263,7 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         args.z_endstop_y,
         args.bed_soak,
         z_motors=args.z_motors,
+        xy_drive=args.xy_drive,
     )
 
 
@@ -339,6 +346,7 @@ def selection_from_manifest(catalog: Catalog, manifest: dict):
         switch.get("y") or None,
         selection.get("bed_soak"),
         z_motors=selection.get("z_motors"),
+        xy_drive=selection.get("xy_drive"),
     )
 
 def matrix_selections(catalog: Catalog):

@@ -16,11 +16,11 @@ Updated: 2026-12-03
   (free-form CLI), `test.yml` (4 OS × 3 Python), `browser-tests.yml`,
   `live-smoke.yml`, `source-links.yml` (weekly provenance check).
 - **Tests:** `unittest` (178 tests, 6 skipped without `KLIPPER_DIR`) and
-  Playwright (61 tests on desktop Chromium, iPhone WebKit, Android Chromium).
+  Playwright (62 tests on desktop Chromium, iPhone WebKit, Android Chromium).
 
 ## What works
 
-- 360-bundle `--matrix` generates with 0 errors; 12 mainboards, 24 toolhead
+- 384-bundle `--matrix` generates with 0 errors; 13 mainboards, 24 toolhead
   boards, 46 designs, 8 probes, 6 USB-to-CAN adapters.
 - CAN adapters are offered only for CAN toolheads on boards without native CAN
   (7 boards are native CAN, 5 need an adapter), recorded in `printer.cfg`,
@@ -44,9 +44,9 @@ Updated: 2026-12-03
 - Restored values that only restate a probe or family default are skipped, so
   later data changes still reach rebuilt bundles; manifests written before those
   blocks existed still load, with the blocks treated as absent.
-- E pins are optional when the toolhead board drives the extruder; `--z-motors 2` (or the
-  step 1 form choice) puts two Z motors centre-left/right for a four-driver build, keeping
-  Z tilt plus the bed mesh (`tests/test_z_motors.py`).
+- One step 1 dropdown covers flying gantry AB/AWD and fixed gantry 4/3/2 Z; AWD emits
+  `generic_cartesian` carriages plus four XY steppers, and the Mellow Flyboard FLY407ZG is
+  the first nine-driver board (`tests/test_awd.py`, `tests/test_z_motors.py`).
 - Toolhead wiring: traditional cable, CAN (native or U2C + power feed) or USB + power harness; `wiring` in `manifest.json`.
 - `manifest.json` starts with `schema_version` (currently 1), documented in
   `docs/DATA_MODEL.md` with a consumer example; `MANIFEST_SCHEMA_VERSION` in
@@ -74,6 +74,6 @@ Updated: 2026-12-03
 
 ## Next step
 
-AWD (four XY motors) needs `kinematics: generic_cartesian` with carriage/stepper
-sections, a new render path; first 9-driver candidate is Mellow Flyboard FLY407ZG
-(Klipper `generic-flyboard.cfg`). A 4-motor moving bed needs 4-point screw/probe geometry.
+AWD runs on the Flyboard only: add `x1`/`y1` driver roles to Octopus, Spider, M8P and
+Kraken from their generic configs, then finish the 9- and 10-driver boards (Mellow Fly 9,
+FYSETC Spider King) with sourced pin maps.

@@ -21,6 +21,17 @@ async function toReview(page) {
   while (await page.locator('#next').isVisible()) await page.locator('#next').click();
 }
 
+test('the printer dropdown covers every gantry, drive and Z combination', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  const values = await page.locator('#printer option')
+    .evaluateAll((options) => options.map((option) => option.value));
+  expect(values).toEqual([
+    'flying_gantry:ab:4', 'flying_gantry:awd:4',
+    'moving_bed:ab:2', 'moving_bed:ab:3', 'moving_bed:ab:4',
+  ]);
+});
+
 test('form loads on this device', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
@@ -115,7 +126,7 @@ test('moving bed generation uses the default revision', async ({ page }) => {
   test.setTimeout(180000);
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
-  await page.selectOption('#printer', 'moving_bed');
+  await page.selectOption('#printer', 'moving_bed:ab:3');
   await toReview(page);
   await page.locator('#generate').click();
   await expect(page.locator('#downloads a')).toHaveCount(4, { timeout: 120000 });
@@ -261,16 +272,14 @@ test('the Z motor choice in step 1 changes the generated config', async ({ page 
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
   await page.locator('#advanced-mode').check();
-  await page.selectOption('#printer', 'moving_bed');
-  await expect(page.locator('#z_motors')).toBeVisible();
-  await page.selectOption('#z_motors', '2');
+  await page.selectOption('#printer', 'moving_bed:ab:2');
   await page.locator('#next').click();
   await page.selectOption('#board', 'spider');
   await page.locator('#next').click();
   await page.selectOption('#toolhead', 'btt_ebb36_gen2');
   await page.selectOption('#connection', 'usb');
   await toReview(page);
-  await expect(page.locator('#step')).toContainText('Z motors: 2 (centre left/right)');
+  await expect(page.locator('#step')).toContainText('Fixed gantry, moving bed - AB, 2 Z motors');
   await page.locator('#generate').click();
   await expect(page.locator('#downloads a')).toHaveCount(4, { timeout: 120000 });
 

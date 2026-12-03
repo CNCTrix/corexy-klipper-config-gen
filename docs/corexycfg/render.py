@@ -16,7 +16,7 @@ def _lines(values: list[str], indent: str = "   ") -> str:
 
 
 def _current_role(name: str) -> str:
-    if name in ("x", "y"):
+    if name[0] in ("x", "y"):
         return "xy"
     if name.startswith("z"):
         return "z"
@@ -188,12 +188,86 @@ def _stepper_section(
     return "\n".join(lines) + "\n"
 
 
+# AWD uses Klipper's generic Cartesian kinematics: carriages hold the endstops
+# and travel limits, and each of the four XY motors is a stepper that drives one
+# or both carriages. See Config_Reference "Generic Cartesian Kinematics".
+
+
+def _awd_carriage_sections(
+    sel, defaults: dict, geometry: dict, virtual_probe: bool,
+    zero_homing_retract: bool,
+) -> list:
+    pins = sel.pins
+    x_limit = geometry.get("x_max", geometry["xy_max"])
+    y_limit = geometry.get("y_max", geometry["xy_max"])
+    out = []
+    for axis, role, limit in (("x", "x", x_limit), ("y", "y", y_limit)):
+        pinset = pins[role]
+        out.extend([
+            f"[carriage carriage_{axis}]",
+            f"endstop_pin: {pinset['endstop_pin']}",
+            "position_min: 0",
+            f"position_endstop: {limit}",
+            f"position_max: {limit}",
+            f"homing_speed: {defaults['xy_homing_speed']}",
+            f"homing_retract_dist: {defaults['homing_retract_dist']}",
+            f"homing_positive_dir: {defaults['homing_positive_dir']}",
+            "",
+        ])
+    z_lines = ["[carriage carriage_z]"]
+    if virtual_probe:
+        z_lines.append("endstop_pin: probe:z_virtual_endstop")
+        if zero_homing_retract:
+            z_lines.append("homing_retract_dist: 0")
+    else:
+        z_lines.append(f"endstop_pin: {pins['z0']['endstop_pin']}")
+        z_lines.append(f"position_endstop: {defaults['z_endstop_position']}")
+        z_lines.append(f"homing_retract_dist: {defaults['z_homing_retract_dist']}")
+    if virtual_probe and not zero_homing_retract:
+        z_lines.append(f"homing_retract_dist: {defaults['z_homing_retract_dist']}")
+    z_lines.extend([
+        f"position_max: {geometry['z_max']}",
+        f"position_min: {defaults['z_position_min']}",
+        f"homing_speed: {defaults['z_homing_speed']}",
+        f"second_homing_speed: {defaults['z_second_homing_speed']}",
+        "",
+    ])
+    out.extend(z_lines)
+    return out
+
+
+def _awd_stepper(name: str, pins: dict, carriages: str, defaults: dict, z: bool = False) -> list:
+    lines = [f"[stepper {name}]", f"carriages: {carriages}"]
+    for key in ("step_pin", "dir_pin", "enable_pin"):
+        lines.append(f"{key}: {pins[key]}")
+    lines.append(f"microsteps: {defaults['microsteps']}")
+    if z:
+        lines.append(f"rotation_distance: {defaults['z_rotation_distance']}")
+        if defaults.get("z_gear_ratio"):
+            lines.append(f"gear_ratio: {defaults['z_gear_ratio']}")
+    else:
+        lines.append(f"rotation_distance: {defaults['xy_rotation_distance']}")
+    lines.append("")
+    return lines
+
+
+def _awd_driver_section(stepper: str, role: str, pins: dict, driver: dict) -> str:
+    """TMC section for a generic-kinematics stepper, named for that stepper."""
+
+    rendered = _driver_section(role, pins, driver)
+    rows = rendered.splitlines(True)
+    header, rest = rows[0], rows[1:]
+    driver_type = header[1:].split(" ")[0]
+    return f"[{driver_type} stepper {stepper}]" + chr(10) + "".join(rest)
+
+
 def render_printer_cfg(selection: Selection, generated_on: str | None = None) -> str:
     sel = selection
     defaults = sel.defaults
     pins = sel.pins
     driver = sel.driver
     geometry = sel.geometry
+    awd = sel.xy_drive == "awd"
     generated_on = generated_on or date.today().isoformat()
     mcu = sel.toolhead_mcu
     th = sel.toolhead
@@ -236,6 +310,13 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         mesh_points = max(3, min(7, int(round(span / 60)) + 1))
 
     warnings = []
+    if sel.xy_drive == "awd":
+        warnings.append(
+            "AWD uses kinematics: generic_cartesian with carriage and stepper sections; it "
+            "needs a Klipper version that supports generic Cartesian kinematics. Both "
+            "motors on a belt must drive the same carriage in the same direction, so check "
+            "belt paths and motor direction before homing."
+        )
     if sel.board["confidence"] != "verified":
         warnings.append(
             f"BOARD DATA IS {sel.board['confidence'].upper()}: {sel.board['name']} "
@@ -421,7 +502,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     out.extend([
         "",
         "[printer]",
-        f"kinematics: {sel.printer['kinematics']}",
+        f"kinematics: {'generic_cartesian' if awd else sel.printer['kinematics']}",
         f"max_velocity: {defaults['max_velocity']}",
         f"max_accel: {defaults['max_accel']}",
         f"max_z_velocity: {defaults['max_z_velocity']}",
@@ -435,7 +516,26 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     else:
         e_pins = pins["e"]
 
-    stepper_names = ["x", "y"] + [f"z{i}" for i in range(sel.z_motors)] + ["e"]
+    if awd:
+        out.extend(
+            _awd_carriage_sections(sel, defaults, geometry, virtual_probe, zero_homing_retract)
+        )
+        awd_steppers = [
+            ("a0", "x", "carriage_x-carriage_y"),
+            ("a1", "x1", "carriage_x-carriage_y"),
+            ("b0", "y", "carriage_x+carriage_y"),
+            ("b1", "y1", "carriage_x+carriage_y"),
+        ]
+        for stepper, role_name, carriages in awd_steppers:
+            out.extend(_awd_stepper(stepper, pins[role_name], carriages, defaults))
+        for index in range(sel.z_motors):
+            stepper = "z" if index == 0 else f"z{index}"
+            out.extend(
+                _awd_stepper(stepper, pins[f"z{index}"], "carriage_z", defaults, z=True)
+            )
+    stepper_names = ["e"] if awd else (
+        ["x", "y"] + [f"z{i}" for i in range(sel.z_motors)] + ["e"]
+    )
     for name in stepper_names:
         if name == "e":
             out.extend([
@@ -472,6 +572,15 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     effective_driver = deepcopy(driver)
     if motor_cfg.get("run_current"):
         effective_driver.setdefault("run_current", {})["e"] = motor_cfg["run_current"]
+    if awd:
+        awd_drivers = [("a0", "x"), ("a1", "x1"), ("b0", "y"), ("b1", "y1")] + [
+            ("z" if index == 0 else f"z{index}", f"z{index}")
+            for index in range(sel.z_motors)
+        ]
+        for stepper, role_name in awd_drivers:
+            out.append(
+                _awd_driver_section(stepper, role_name, pins[role_name], effective_driver)
+            )
     for name in stepper_names:
         if name == "e" and th:
             continue

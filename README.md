@@ -329,6 +329,19 @@ Three wiring paths are supported, chosen by whether `--toolhead` names a board:
 
 CAN carries data only and USB carries data and logic power only: both still need a power feed for the heater, fans and motors. With a toolhead board the mainboard supplies only X, Y and the Z drivers, so a five-driver board runs the moving-bed printer and a four-driver board runs it when the bed uses two Z motors (`--z-motors 2`, or the choice in step 1 of the web form). The two motors sit centre-left and centre-right, so `Z_TILT_ADJUST` corrects left/right tilt only, the bed is still levelled with a full `BED_MESH_CALIBRATE` mesh, and front/back tramming is mechanical. The choice is recorded as `wiring` in `manifest.json` (`direct`, `can` or `usb`).
 
+### Printer types and XY drive
+
+Step 1 has one dropdown covering every combination: flying gantry with AB motors
+(two XY drivers, 4 Z) or AWD (four XY motors, 4 Z), and a fixed gantry with a moving
+bed using 4, 3 or 2 Z motors. The CLI equivalents are `--xy-drive ab|awd` and
+`--z-motors 2|3|4`; the choice is recorded in `manifest.json` as `xy_drive` and
+`z_motors`.
+
+AWD renders `kinematics: generic_cartesian`, so it needs a Klipper version with
+generic Cartesian kinematics, wired X and Y endstops (one DIAG pin per motor is not
+enough) and a board with four XY driver slots. The Mellow Flyboard FLY407ZG is the
+first nine-driver board in the catalog; it covers 4 XY + 4 Z + E.
+
 ## Toolhead electronics boards
 
 - **BigTreeTech:** EBB36/42 CAN V1.0, EBB36/42 CAN V1.1, EBB36/42 CAN V1.2, EBB SB2209 CAN (RP2040), EBB SB2240/SB2209 CAN V1.0, EBB36 GEN2 V1.0, EBB42 GEN2 V1.0, EBB SB2209 USB V1.0, Hermit Crab CAN
