@@ -224,7 +224,8 @@ Pages, Vercel, or a local `python -m http.server` for testing).
 8. Rebuild later with `python generate.py --from-manifest out/<name>/manifest.json`
    if the pin data or firmware notes change; the manifest records what was chosen.
    Add `--gantry-corners`, `--z-positions` or `--level-points` to bake measured
-   leveling values into that rebuild.
+   leveling values into that rebuild. Selection flags passed alongside
+   `--from-manifest` are rejected rather than silently ignored.
 9. Follow [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md): install Klipper and a web UI,
    flash firmware for each MCU, find serial IDs/CAN UUIDs and copy the bundle into
    `~/printer_data/config/`.
@@ -553,7 +554,7 @@ README.md, LICENSE, .gitignore
 | [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md) | End-to-end host, firmware, CAN, calibration and first-print guide. |
 | [`docs/HARDWARE.md`](docs/HARDWARE.md) | Generated hardware reference: printers and bed sizes, mainboards with every firmware option and AWD support, toolhead boards and their firmware, the board x toolhead matrix, USB-to-CAN adapters, probes and homing, all toolhead designs with their extruder/hotend options, and the mechanical components. Regenerate with `python tools/build_compat.py`. |
 | [`reference/`](reference/) | Downloaded upstream configs (Klipper, Voron Design, BTT, Mellow, LDO, FYSETC). Reference only — do not hand-edit. |
-| [`tests/`](tests/) | Unit, compatibility, probe and homing tests; run with `python -m unittest discover -s tests -v`. |
+| [`tests/`](tests/) | Unit, compatibility, probe, homing and variables-audit tests (every flag, data key and manifest field); run with `python -m unittest discover -s tests -v`. |
 | [`.github/workflows/generate.yml`](.github/workflows/generate.yml) | GitHub Actions form that runs the generator from a browser/iOS and uploads the bundle as an artifact. |
 | [`.devcontainer/devcontainer.json`](.devcontainer/devcontainer.json) | Codespaces Python environment for running the CLI interactively in a browser. |
 | [`docs/index.html`](docs/index.html) | Guided step-by-step web form that runs the generator in your browser with Pyodide. |

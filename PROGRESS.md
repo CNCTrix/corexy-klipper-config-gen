@@ -13,7 +13,7 @@ Updated: 2026-12-03
   generator in the browser through Pyodide 0.27.7; hosted on GitHub Pages.
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`.
-- **Tests:** `unittest` (223 tests, 9 skipped without Klipper env vars) and
+- **Tests:** `unittest` (248 tests, 9 skipped without Klipper env vars) and
   Playwright (99 tests; 91 run, 8 Android generation tests skip).
 
 ## What works
@@ -35,11 +35,14 @@ Updated: 2026-12-03
 - Every bundle's `VERIFY.md` lists the leveling coordinates actually used and a
   `--from-manifest` command that rewrites the bundle with measured pairs (or
   unchanged), plus convergence and acceptance checks.
+- `tests/test_variables.py` audits the wiring: every flag is consumed, documented and
+  accepted by the form, Actions and `--from-manifest`; every `Selection` field survives
+  the manifest; every data key read exists; 6,000+ combinations render clean.
 - Actions form: 25 inputs (GitHub's limit) with one `XxYxZ` `build_area` field,
   CAN adapter, hotend fan, RGB and the generic profiles under revision `custom`.
-- Klipper's `ConfigFileReader` parses every generated config in CI plus a
-  repeated-section check, and `klippy` loads every AWD bundle in batch mode with
-  STM32 and RP2040 dictionaries, so a missing carriage `axis:` fails CI.
+- Klipper's `ConfigFileReader` parses every generated config in CI, and `klippy`
+  loads every AWD bundle with STM32 and RP2040 dictionaries, so a missing
+  carriage `axis:` fails CI.
 - `generate.py --from-manifest <bundle>/manifest.json` rebuilds a bundle from its
   own manifest, rejecting an unknown `schema_version` and retired ids; without
   `--out` it writes to `out/<config-name>`.
@@ -49,12 +52,10 @@ Updated: 2026-12-03
   rebuilt bundles; older manifests without these blocks still load.
 - Step 1 covers AB/AWD and fixed-gantry 2/3/4 Z; `custom_flying` and
   `custom_moving` derive QGL/Z-tilt corners, points and Z positions from the
-  build dimensions, as does a custom bed or X/Y/Z build override on a preset.
-  `--gantry-corners`, `--z-positions` and `--level-points` replace the derived
-  values; `--z-rotation-distance`, `--z-gear-ratio` and the motion-limit flags
-  replace the profile defaults. Both round-trip through `manifest.json`. AWD emits `generic_cartesian`
-  carriages with `axis:` on twelve boards; eight-driver boards reuse the E0 plus
-  spare socket, so they need a toolhead and `--matrix` adds a USB EBB.
+  build dimensions, as does a custom bed or X/Y/Z override on a preset; the
+  geometry and machine flags replace them and round-trip through the manifest.
+  AWD emits `generic_cartesian` carriages with `axis:` on twelve boards;
+  eight-driver boards reuse the E0 socket, so they need a toolhead.
 - Toolhead wiring: traditional cable, CAN (native or U2C + power feed) or USB + power harness; `wiring` in `manifest.json`.
 - `manifest.json` starts with `schema_version` (currently 1), documented in
   `docs/DATA_MODEL.md` with a consumer example; `MANIFEST_SCHEMA_VERSION` in
@@ -63,10 +64,9 @@ Updated: 2026-12-03
   mainboards with every firmware option and AWD support, toolhead boards, the
   compatibility matrix, adapters, probes and homing, 46 designs and 42
   components; `--check` and `tests/test_compat_page.py` fail when it is stale.
-- `tools/check_sources.py` fetches every `sources[]` entry (32 URLs) or checks a
-  reference file (49 files), failing on 404/410 and network errors; blocked
-  hosts need a reason in `tools/source_link_allowlist.json`, and
-  `source-links.yml` runs it weekly.
+- `tools/check_sources.py` fetches every `sources[]` entry or reference file,
+  failing on 404/410 and network errors; blocked hosts need a reason in
+  `tools/source_link_allowlist.json`, and `source-links.yml` runs it weekly.
 
 ## Bugs / known gaps
 

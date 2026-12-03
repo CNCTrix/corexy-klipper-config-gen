@@ -463,6 +463,63 @@ def matrix_selections(catalog: Catalog):
                             )
 
 
+# Flags that describe the selection. With --from-manifest the manifest owns
+# them, so passing one would be silently ignored; reject the mix instead.
+SELECTION_FLAGS = (
+    ("printer", "--printer"),
+    ("revision", "--revision"),
+    ("bed", "--bed"),
+    ("board", "--board"),
+    ("variant", "--variant"),
+    ("firmware", "--firmware"),
+    ("toolhead", "--toolhead"),
+    ("toolhead_variant", "--toolhead-variant"),
+    ("connection", "--connection"),
+    ("can_adapter", "--can-adapter"),
+    ("toolhead_design", "--toolhead-design"),
+    ("extruder", "--extruder"),
+    ("hotend", "--hotend"),
+    ("motor", "--motor"),
+    ("fans", "--fans"),
+    ("hotend_fan", "--hotend-fan"),
+    ("rgb", "--rgb"),
+    ("build_x", "--build-x"),
+    ("build_y", "--build-y"),
+    ("build_z", "--build-z"),
+    ("probe", "--probe"),
+    ("probe_pin", "--probe-pin"),
+    ("probe_control_pin", "--probe-control-pin"),
+    ("probe_x_offset", "--probe-x-offset"),
+    ("probe_y_offset", "--probe-y-offset"),
+    ("xy_homing", "--xy-homing"),
+    ("z_homing", "--z-homing"),
+    ("xy_diag_x", "--xy-diag-x"),
+    ("xy_diag_y", "--xy-diag-y"),
+    ("z_endstop_x", "--z-endstop-x"),
+    ("z_endstop_y", "--z-endstop-y"),
+    ("bed_soak", "--bed-soak"),
+    ("z_motors", "--z-motors"),
+    ("xy_drive", "--xy-drive"),
+    ("z_rotation_distance", "--z-rotation-distance"),
+    ("z_gear_ratio", "--z-gear-ratio"),
+    ("max_velocity", "--max-velocity"),
+    ("max_accel", "--max-accel"),
+    ("max_z_velocity", "--max-z-velocity"),
+    ("max_z_accel", "--max-z-accel"),
+    ("square_corner_velocity", "--square-corner-velocity"),
+    ("no_starters", "--no-starters"),
+)
+
+
+def rejected_with_manifest(args: argparse.Namespace, parser: argparse.ArgumentParser) -> list[str]:
+    """Selection flags the user passed that --from-manifest would ignore."""
+    return [
+        flag
+        for dest, flag in SELECTION_FLAGS
+        if getattr(args, dest) != parser.get_default(dest)
+    ]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -474,6 +531,11 @@ def main(argv: list[str] | None = None) -> int:
             show_catalog(catalog)
             return 0
 
+        if args.matrix and args.from_manifest:
+            raise ConfigError(
+                "--matrix and --from-manifest cannot be combined: --matrix "
+                "generates every combination, --from-manifest rebuilds one bundle"
+            )
         if args.matrix:
             root = Path(args.out)
             count = 0
@@ -494,6 +556,14 @@ def main(argv: list[str] | None = None) -> int:
             return 1 if had_errors and args.fail_on_errors else 0
 
         if args.from_manifest:
+            ignored = rejected_with_manifest(args, parser)
+            if ignored:
+                raise ConfigError(
+                    f"--from-manifest reads the selection from the manifest, so "
+                    f"{', '.join(ignored)} would be ignored; drop "
+                    f"{'them' if len(ignored) > 1 else 'it'}. Only --out, "
+                    "--gantry-corners, --z-positions and --level-points apply"
+                )
             manifest_payload = read_manifest(Path(args.from_manifest))
             selection = selection_from_manifest(
                 catalog,
