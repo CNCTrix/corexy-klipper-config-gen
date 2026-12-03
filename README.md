@@ -158,7 +158,7 @@ Every generated bundle contains:
 | --- | --- |
 | `printer.cfg` | All Klipper sections: both MCUs, steppers, extruder, TMC drivers, heaters, probe/sensor, fans, RGB, accelerometer, QGL/Z-tilt, safe-Z home, `G32`/`PARK`, `PRINT_START`/`PRINT_END`, bed mesh and input-shaper starters |
 | `FIRMWARE.md` | MCU, bootloader and clock reference for every controller, driver settings, bed/build area, CAN/USB setup, pin-data sources and compatibility warnings |
-| `VERIFY.md` | On-printer commissioning checklist derived from Klipper's Configuration checks, including leveling geometry and acceptance checks |
+| `VERIFY.md` | On-printer commissioning checklist derived from Klipper's Configuration checks, including leveling geometry, a `--from-manifest` rebuild command and acceptance checks |
 | `manifest.json` | Every selection, all warnings, and the exact values you still need to supply |
 
 Copy `printer.cfg` into your Klipper config directory. The other three files are
@@ -223,6 +223,8 @@ Pages, Vercel, or a local `python -m http.server` for testing).
 7. Generate the bundle with `--out <folder>`.
 8. Rebuild later with `python generate.py --from-manifest out/<name>/manifest.json`
    if the pin data or firmware notes change; the manifest records what was chosen.
+   Add `--gantry-corners`, `--z-positions` or `--level-points` to bake measured
+   leveling values into that rebuild.
 9. Follow [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md): install Klipper and a web UI,
    flash firmware for each MCU, find serial IDs/CAN UUIDs and copy the bundle into
    `~/printer_data/config/`.
