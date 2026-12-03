@@ -95,7 +95,8 @@ homing emits a commented TMC StallGuard example rather than active settings.
 
 `toolhead_designs.json` holds **mechanical** toolhead designs (Stealthburner, A4T,
 Dragon Burner, Xol, etc.) with designer name, project URL, licence, compatible
-printers, typical cooling/RGB notes and suggested component ids. It is derived from
+printers, typical cooling/RGB notes and suggested component ids, including the typical
+hotend fan size. It is derived from
 the curated [Awesome-Toolheads](https://github.com/SartorialGrunt0/Awesome-Toolheads)
 list. This is mechanical metadata only — it does not contain electronics pin maps.
 
@@ -106,12 +107,17 @@ extruders[]  id, name, gear_ratio, rotation_distance, full_steps_per_rotation, r
 hotends[]    id, name, max_temp, thermistor, nozzle_diameter, source
 motors[]     id, name, full_steps_per_rotation, run_current, source
 fans[]       id, name, count, source
+hotend_fans[]  id, name, size, source
 rgb[]        id, name, chain_count, color_order, source
 ```
 
-Select with `--toolhead-design`, `--extruder`, `--hotend`, `--motor`, `--fans` and
-`--rgb`. Values are editable starting points; the generator warns that they must
-be calibrated and verified on the printer.
+A design may carry `hotend_fan`, the id of its typical heatsink fan (for example
+`hotend_4010` on Stealthburner); that becomes the default when no `--hotend-fan`
+is given.
+
+Select with `--toolhead-design`, `--extruder`, `--hotend`, `--motor`, `--fans`,
+`--hotend-fan` and `--rgb`. Values are editable starting points; the generator
+warns that they must be calibrated and verified on the printer.
 
 ## Adding a board
 

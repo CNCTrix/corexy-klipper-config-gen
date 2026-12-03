@@ -172,6 +172,31 @@ stored in `data/toolhead_components.json`. They are explicitly marked as tuning
 starting points — the generator does not claim they are authoritative for every
 build.
 
+## 10. Expanded mainboard and toolhead coverage
+
+Both printer families drive eight stepper outputs (x, y, z0-z3 and e), so only
+8-driver mainboards are modelled. Boards with five or six drivers (FYSETC S6/F6,
+MKS Robin/SGenL, Mellow Fly-Gemini/CDY, BTT SKR 3 and Manta M5P) cannot satisfy a
+four-Z flying gantry and were deliberately left out.
+
+| Board | Confidence | Source |
+| --- | --- | --- |
+| BigTreeTech Octopus Max EZ | derived | Klipper `generic-bigtreetech-octopus-max-ez.cfg` (`reference/klipper-octopus-max-ez.cfg`) |
+| Makerbase (MKS) Monster8 V1.0 | verified | MKS Voron 2.4 `printer_v2.cfg` plus Klipper `generic-mks-monster8.cfg` |
+| Mellow Super 8 HV | derived | Klipper `generic-mellow-super-infinty-hv.cfg`; 8 MHz crystal from Mellow's FLY-Super8 guide |
+
+Toolhead boards were checked against every toolboard config Klipper ships and the
+vendors' published configs. Added: Mellow FLY SHT36/42 V1, FYSETC H36 Combo V2 and
+H42 Combo V1.0, and LDO Nitehawk-SB V2. Each entry cites the file it came from in
+`sources`, and unverified mappings are marked `derived` so the generated bundle
+warns about them.
+
+Hotend fan sizes come from the design BOMs and vendor documentation:
+Stealthburner and Afterburner use a 4010 heatsink fan, Dragon Burner 3010, A4T
+2510, and Voron V0 3007. Designs whose BOM does not state a size leave the field
+unset rather than guessing, and the generated `[heater_fan hotend_fan]` section
+says so.
+
 ## 9. Risks / constraints carried into the design
 
 - Wrong pin mapping or inverted homing direction can destroy a printer. Board

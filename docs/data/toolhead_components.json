@@ -266,6 +266,38 @@
       "source": "community designs; wiring and speed control are design-specific"
     }
   ],
+  "hotend_fans": [
+    {
+      "id": "hotend_2510",
+      "name": "2510 fan",
+      "size": "25 x 10 mm",
+      "source": "https://github.com/Armchair-Heavy-Industries/A4T"
+    },
+    {
+      "id": "hotend_3007",
+      "name": "3007 fan",
+      "size": "30 x 7 mm",
+      "source": "https://github.com/VoronDesign/Voron-0"
+    },
+    {
+      "id": "hotend_3010",
+      "name": "3010 fan",
+      "size": "30 x 10 mm",
+      "source": "https://github.com/chirpy2605/voron/tree/main/V0/Dragon_Burner"
+    },
+    {
+      "id": "hotend_4010",
+      "name": "4010 fan",
+      "size": "40 x 10 mm",
+      "source": "https://github.com/VoronDesign/Voron-Stealthburner"
+    },
+    {
+      "id": "hotend_4020",
+      "name": "4020 fan",
+      "size": "40 x 20 mm",
+      "source": "community toolhead designs"
+    }
+  ],
   "rgb": [
     {
       "id": "sb_3",

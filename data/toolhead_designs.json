@@ -10,6 +10,7 @@
       "license": "CC BY-NC-SA 4.0",
       "printers": "flying-gantry CoreXY, moving-bed CoreXY",
       "typical_fans": "dual 4010 blower + 2510 hotend",
+      "hotend_fan": "hotend_2510",
       "typical_rgb_count": 3,
       "extruder_options": [
         "clockwork2",
@@ -96,6 +97,7 @@
       "license": "GPL-3.0",
       "printers": "flying-gantry CoreXY R1, moving-bed CoreXY",
       "typical_fans": "dual 5015 blower",
+      "hotend_fan": "hotend_4010",
       "typical_rgb_count": 3,
       "extruder_options": [
         "clockwork2",
@@ -437,6 +439,7 @@
       "license": "see project",
       "printers": "compact CoreXY, PFA, 2.4/moving-bed CoreXY via mounts",
       "typical_fans": "dual 4010 blower + 3010 hotend",
+      "hotend_fan": "hotend_3010",
       "typical_rgb_count": 3,
       "extruder_options": [
         "clockwork2",
@@ -1057,6 +1060,7 @@
       "license": "GPL-3.0",
       "printers": "flying-gantry CoreXY R1/R2, moving-bed CoreXY",
       "typical_fans": "dual 5015 blower",
+      "hotend_fan": "hotend_4010",
       "typical_rgb_count": 3,
       "extruder_options": [
         "clockwork2",

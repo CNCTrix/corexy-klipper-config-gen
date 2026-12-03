@@ -995,7 +995,7 @@
     {
       "id": "fysetc_sb_can_toolhead",
       "manufacturer": "FYSETC",
-      "name": "FYSETC SB CAN Toolhead",
+      "name": "SB CAN Toolhead",
       "confidence": "verified",
       "sources": [
         "reference/toolhead/fysetc-sb-can-toolhead.cfg"
@@ -1042,7 +1042,7 @@
     {
       "id": "fysetc_sb_combo_v2",
       "manufacturer": "FYSETC",
-      "name": "FYSETC SB Combo V2",
+      "name": "SB Combo V2",
       "confidence": "verified",
       "sources": [
         "reference/toolhead/fysetc-sb-combo-v2.cfg"
@@ -1087,6 +1087,235 @@
       },
       "notes": [
         "Supports both CAN and USB; the sample config does not define fan pins."
+      ]
+    },
+    {
+      "id": "mellow_sht36_v1",
+      "manufacturer": "Mellow",
+      "name": "FLY SHT36/42 V1",
+      "confidence": "verified",
+      "sources": [
+        "reference/toolhead/mellow-sht36-v1.cfg",
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36"
+      ],
+      "connections": [
+        "can",
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "STM32F072",
+        "bootloader": "see board documentation",
+        "clock": "8MHz",
+        "can_pins": "see board documentation",
+        "usb_pins": "USB",
+        "can_speed": 1000000
+      },
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": "0.110",
+        "run_current": "0.6"
+      },
+      "pins": {
+        "extruder": {
+          "step_pin": "PB4",
+          "dir_pin": "PB3",
+          "enable_pin": "!PA15",
+          "driver_pin": "PB5",
+          "heater_pin": "PA8",
+          "sensor_pin": "PB0"
+        },
+        "fan_pin": "PB10",
+        "hotend_fan_pin": "PB11",
+        "neopixel_pin": "PB15",
+        "probe_pin": "^PC15",
+        "endstop_x": "!PA0",
+        "endstop_y": null,
+        "adxl": {
+          "chip": "adxl345",
+          "cs_pin": "PA4",
+          "spi_bus": "spi1"
+        },
+        "bltouch": {
+          "sensor_pin": "^PC15",
+          "control_pin": "PB1"
+        }
+      },
+      "notes": [
+        "PA0, PA1 and PA2 are the three endstop inputs; the vendor sample wires X to !PA0 and leaves Y/probe to the actual harness.",
+        "The vendor sample targets STM32F072; confirm the MCU marking before flashing."
+      ]
+    },
+    {
+      "id": "fysetc_h36_combo_v2",
+      "manufacturer": "FYSETC",
+      "name": "H36 Combo V2",
+      "confidence": "verified",
+      "sources": [
+        "reference/toolhead/fysetc-h36-combo-v2.cfg",
+        "https://wiki.fysetc.com/docs/H36-Combo-V2"
+      ],
+      "connections": [
+        "can",
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "STM32G431CBT3",
+        "bootloader": "see board documentation",
+        "clock": "see board documentation",
+        "can_pins": "PA11/PA12",
+        "usb_pins": "USB",
+        "can_speed": 1000000
+      },
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": "0.110",
+        "run_current": "0.7"
+      },
+      "pins": {
+        "extruder": {
+          "step_pin": "PB9",
+          "dir_pin": "PC15",
+          "enable_pin": "!PC14",
+          "driver_pin": "PB6",
+          "heater_pin": "PB13",
+          "sensor_pin": "PA3"
+        },
+        "fan_pin": "PB12",
+        "hotend_fan_pin": "PB2",
+        "neopixel_pin": "PA10",
+        "probe_pin": "PB5",
+        "endstop_x": "PB3",
+        "endstop_y": "PB4",
+        "adxl": {
+          "chip": "adxl345",
+          "cs_pin": "PA4",
+          "spi": {
+            "sclk": "PA5",
+            "mosi": "PA7",
+            "miso": "PA6"
+          }
+        }
+      },
+      "notes": [
+        "The vendor template defines FAN0-FAN3 as generic outputs; FAN0 (PB12) is mapped as part cooling and FAN1 (PB2) as the hotend fan.",
+        "IO.0/IO.1 (PB3/PB4) are the XY endstop inputs and IO.2 (PB5) the probe input in the vendor wiring guide.",
+        "CAN or USB is selected by the level on PA2."
+      ]
+    },
+    {
+      "id": "fysetc_h42_combo",
+      "manufacturer": "FYSETC",
+      "name": "H42 Combo V1.0",
+      "confidence": "verified",
+      "sources": [
+        "reference/toolhead/fysetc-h42-combo.cfg",
+        "https://docs.fysetc.com/en/article/h42v10-1wt0ber/"
+      ],
+      "connections": [
+        "can",
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "STM32G431CBT3",
+        "bootloader": "see board documentation",
+        "clock": "see board documentation",
+        "can_pins": "PA11/PA12",
+        "usb_pins": "USB",
+        "can_speed": 1000000
+      },
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": "0.110",
+        "run_current": "0.7"
+      },
+      "pins": {
+        "extruder": {
+          "step_pin": "PB4",
+          "dir_pin": "!PB3",
+          "enable_pin": "!PB9",
+          "driver_pin": "PA10",
+          "heater_pin": "PC15",
+          "sensor_pin": "PB0"
+        },
+        "fan_pin": "PB2",
+        "hotend_fan_pin": "PB10",
+        "neopixel_pin": "PA14",
+        "probe_pin": "PB7",
+        "endstop_x": "PA2",
+        "endstop_y": "PC13",
+        "adxl": {
+          "chip": "adxl345",
+          "cs_pin": "PA0",
+          "spi": {
+            "sclk": "PA5",
+            "mosi": "PA7",
+            "miso": "PA6"
+          }
+        }
+      },
+      "notes": [
+        "IO.0/IO.1 (PA2/PC13) are the XY endstop inputs and IO.2 (PB7) the probe input in the vendor wiring guide.",
+        "FAN2 (PB13) is a third fan output; the vendor config declares all fans as generic outputs.",
+        "The vendor wiki lists STM32G431CBT3 in the description and STM32G431CBT6 in the specification table; confirm the chip marking."
+      ]
+    },
+    {
+      "id": "ldo_nitehawk_sb_v2",
+      "manufacturer": "LDO",
+      "name": "Nitehawk-SB V2",
+      "confidence": "verified",
+      "sources": [
+        "reference/toolhead/ldo-nitehawk-sb-v2.cfg",
+        "https://docs.ldomotors.com/en/Toolboard/nitehawk-sb-v2"
+      ],
+      "connections": [
+        "usb"
+      ],
+      "firmware": {
+        "mcu": "STM32G0B1",
+        "bootloader": "8KiB with Katapult",
+        "clock": "12MHz crystal",
+        "can_pins": null,
+        "usb_pins": "PA11/PA12",
+        "can_speed": null
+      },
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": "0.100",
+        "run_current": "0.5"
+      },
+      "pins": {
+        "extruder": {
+          "step_pin": "PB8",
+          "dir_pin": "PB9",
+          "enable_pin": "!PC14",
+          "driver_pin": "PB7",
+          "heater_pin": "PA7",
+          "sensor_pin": "PB12"
+        },
+        "fan_pin": "PA15",
+        "hotend_fan_pin": "PD0",
+        "neopixel_pin": "PD3",
+        "probe_pin": "PC15",
+        "endstop_x": "PB0",
+        "endstop_y": "PB1",
+        "adxl": {
+          "chip": "adxl345",
+          "cs_pin": "PB10",
+          "spi": {
+            "sclk": "PA5",
+            "mosi": "PA2",
+            "miso": "PA6"
+          }
+        }
+      },
+      "notes": [
+        "USB-only toolboard; include the vendor partial config after the mainboard sections so its sections win.",
+        "The ACT LED (PC6) and chamber thermistor input (PB2) are not mapped as printer roles."
       ]
     }
   ]
