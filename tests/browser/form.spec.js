@@ -278,6 +278,8 @@ test('the Z motor choice in step 1 changes the generated config', async ({ page 
   expect(printerCfg).toContain('   -66,150');
   expect(printerCfg).toContain('   366,150');
   expect(printerCfg).toContain('[z_tilt]');
+  expect(printerCfg).toContain('[bed_mesh]');
+  expect(printerCfg).toContain('BED_MESH_CALIBRATE');
   expect(printerCfg).not.toContain('[stepper_z2]');
 });
 
