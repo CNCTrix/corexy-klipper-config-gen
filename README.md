@@ -327,7 +327,7 @@ Three wiring paths are supported, chosen by whether `--toolhead` names a board:
 | CAN | The toolhead board is an extra MCU on the CAN bus | Native CAN, or a USB-to-CAN adapter such as a BTT U2C, plus a power feed to the toolhead |
 | USB | The toolhead board is an extra MCU over USB | A USB data cable plus the toolhead's power harness |
 
-CAN carries data only and USB carries data and logic power only: both still need a power feed for the heater, fans and motors. With a toolhead board the mainboard supplies only X, Y and the Z drivers, so a five-driver board runs the moving-bed printer and a four-driver board runs it when the bed uses two Z motors (`--z-motors 2`). The choice is recorded as `wiring` in `manifest.json` (`direct`, `can` or `usb`).
+CAN carries data only and USB carries data and logic power only: both still need a power feed for the heater, fans and motors. With a toolhead board the mainboard supplies only X, Y and the Z drivers, so a five-driver board runs the moving-bed printer and a four-driver board runs it when the bed uses two Z motors (`--z-motors 2`, or the choice in step 1 of the web form). The two motors sit centre-left and centre-right, so `Z_TILT_ADJUST` corrects left/right tilt only and the front/back tramming is mechanical. The choice is recorded as `wiring` in `manifest.json` (`direct`, `can` or `usb`).
 
 ## Toolhead electronics boards
 

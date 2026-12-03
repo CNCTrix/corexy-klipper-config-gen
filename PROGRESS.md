@@ -16,7 +16,7 @@ Updated: 2026-12-03
   (free-form CLI), `test.yml` (4 OS × 3 Python), `browser-tests.yml`,
   `live-smoke.yml`, `source-links.yml` (weekly provenance check).
 - **Tests:** `unittest` (178 tests, 6 skipped without `KLIPPER_DIR`) and
-  Playwright (60 tests on desktop Chromium, iPhone WebKit, Android Chromium).
+  Playwright (61 tests on desktop Chromium, iPhone WebKit, Android Chromium).
 
 ## What works
 
@@ -44,9 +44,9 @@ Updated: 2026-12-03
 - Restored values that only restate a probe or family default are skipped, so
   later data changes still reach rebuilt bundles; manifests written before those
   blocks existed still load, with the blocks treated as absent.
-- E pins are optional when the toolhead board drives the extruder, and `--z-motors 2`
-  gives a four-driver moving-bed build; too few Z drivers is rejected with the counts
-  (`tests/test_board_drivers.py`, `tests/test_z_motors.py`).
+- E pins are optional when the toolhead board drives the extruder; `--z-motors 2` (or the
+  step 1 form choice) puts two Z motors centre-left/right for a four-driver build, and
+  too few Z drivers is rejected with the counts (`tests/test_z_motors.py`).
 - Toolhead wiring: traditional cable, CAN (native or U2C + power feed) or USB + power harness; `wiring` in `manifest.json`.
 - `manifest.json` starts with `schema_version` (currently 1), documented in
   `docs/DATA_MODEL.md` with a consumer example; `MANIFEST_SCHEMA_VERSION` in

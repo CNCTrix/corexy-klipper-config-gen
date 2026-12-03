@@ -255,6 +255,32 @@ test('a CAN adapter is written to the generated printer.cfg', async ({ page }) =
   );
 });
 
+test('the Z motor choice in step 1 changes the generated config', async ({ page }) => {
+  generationOnly();
+  test.setTimeout(180000);
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('#advanced-mode').check();
+  await page.selectOption('#printer', 'moving_bed');
+  await expect(page.locator('#z_motors')).toBeVisible();
+  await page.selectOption('#z_motors', '2');
+  await page.locator('#next').click();
+  await page.selectOption('#board', 'spider');
+  await page.locator('#next').click();
+  await page.selectOption('#toolhead', 'btt_ebb36_gen2');
+  await page.selectOption('#connection', 'usb');
+  await toReview(page);
+  await expect(page.locator('#step')).toContainText('Z motors: 2 (centre left/right)');
+  await page.locator('#generate').click();
+  await expect(page.locator('#downloads a')).toHaveCount(4, { timeout: 120000 });
+
+  const printerCfg = await downloadText(page, 'printer.cfg');
+  expect(printerCfg).toContain('   -66,150');
+  expect(printerCfg).toContain('   366,150');
+  expect(printerCfg).toContain('[z_tilt]');
+  expect(printerCfg).not.toContain('[stepper_z2]');
+});
+
 test('advanced mode sets the bed heat soak in the generated config', async ({ page }) => {
   generationOnly();
   test.setTimeout(180000);

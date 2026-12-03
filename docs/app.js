@@ -134,7 +134,7 @@ function bindHelpButtons() {
 }
 
 const state = {
-  printer: '', bed: '300',
+  printer: '', bed: '300', z_motors: '3',
   build_x: '', build_y: '', build_z: '',
   board: '', variant: '', firmware: '',
   toolhead: 'none', toolhead_variant: '', connection: 'auto', can_adapter: '',
@@ -230,6 +230,7 @@ function optionExists(options, id) {
 function sanitizeState() {
   const pick = (options, id, fallback) => (optionExists(options, id) ? id : fallback);
   state.printer = pick(data.printers, state.printer, data.printers[0].id);
+  if (!['2', '3'].includes(state.z_motors)) state.z_motors = '3';
   if (state.bed !== '' && !/^\d+(\.\d+)?$/.test(state.bed)) state.bed = '300';
   state.board = pick(data.boards, state.board, data.boards[0].id);
   const board = data.boards.find((item) => item.id === state.board) || data.boards[0];
@@ -396,9 +397,12 @@ function renderMachine() {
       ${select('printer', 'Which kind of printer do you have?', familyOptions, state.printer)}
       ${select('bed', 'How big is the bed?', bedOptions, isPreset ? state.bed : 'custom')}
       ${isPreset ? '' : text('custom_bed_size', 'Bed size in mm', state.bed || '', 'Enter the length of one side.')}
+      ${state.printer === 'moving_bed' ? select('z_motors', 'How many Z motors lift the bed?', [['3', '3 — one per corner (Z_TILT)'], ['2', '2 — centre left and right']], state.z_motors)
+        + '<p class="hint">With two motors the config levels left/right tilt only and needs four drivers with a toolhead board. Tram front/back by hand.</p>' : ''}
       ${state.advanced ? advanced : '<p class="hint">Need custom travel limits? Turn on Advanced mode above.</p>'}
     </div>`;
   bind('printer', 'printer');
+  if (state.printer === 'moving_bed') bind('z_motors', 'z_motors');
   bind('bed', 'bed', () => {
     const value = $('bed').value;
     state.bed = value === 'custom' ? '' : value;
@@ -545,6 +549,7 @@ function renderReview() {
   const rows = Object.entries({
     'Printer': state.printer,
     'Bed': state.bed,
+    'Z motors': state.printer === 'moving_bed' ? (state.z_motors === '2' ? '2 (centre left/right)' : '3') : '4',
     'Build area': [state.build_x, state.build_y, state.build_z].filter(Boolean).join(' x ') || 'presets',
     'Mainboard': [state.board, state.variant, state.firmware].filter(Boolean).join(' / '),
     'Toolhead wiring': state.toolhead === 'none' ? 'Traditional cable bundle' : state.toolhead,
@@ -593,6 +598,7 @@ function buildArgs() {
   add('--build-x', state.build_x);
   add('--build-y', state.build_y);
   add('--build-z', state.build_z);
+  if (state.printer === 'moving_bed' && state.z_motors === '2') args.push('--z-motors', '2');
   add('--variant', state.variant);
   add('--firmware', state.firmware);
   if (state.toolhead !== 'none') {

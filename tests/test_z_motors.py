@@ -39,10 +39,12 @@ class ZMotorCountTests(unittest.TestCase):
         self.assertEqual(selection.z_motors, 2)
         self.assertIn("[stepper_z1]", config)
         self.assertNotIn("[stepper_z2]", config)
-        # The centre screw is dropped: left and right positions and two probe points remain.
-        self.assertIn("366,11", config)
+        # Both motors sit centre-left and centre-right at mid-depth, not front/back.
+        self.assertIn("-66,150", config)
+        self.assertIn("366,150", config)
         self.assertNotIn("150,352", config)
-        self.assertIn("270,5", config)
+        self.assertIn("30,150", config)
+        self.assertIn("270,150", config)
         self.assertNotIn("150,245", config)
         self.assertIn("2 Z motors", render_firmware_md(selection))
 
