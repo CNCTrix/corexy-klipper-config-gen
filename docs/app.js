@@ -398,7 +398,7 @@ function renderMachine() {
       ${select('bed', 'How big is the bed?', bedOptions, isPreset ? state.bed : 'custom')}
       ${isPreset ? '' : text('custom_bed_size', 'Bed size in mm', state.bed || '', 'Enter the length of one side.')}
       ${state.printer === 'moving_bed' ? select('z_motors', 'How many Z motors lift the bed?', [['3', '3 — one per corner (Z_TILT)'], ['2', '2 — centre left and right']], state.z_motors)
-        + '<p class="hint">With two motors the config levels left/right tilt only and needs four drivers with a toolhead board. Tram front/back by hand.</p>' : ''}
+        + '<p class="hint">Two motors still mesh the bed; Z_TILT levels left/right only, so tram front/back by hand. Four drivers are enough with a toolhead board.</p>' : ''}
       ${state.advanced ? advanced : '<p class="hint">Need custom travel limits? Turn on Advanced mode above.</p>'}
     </div>`;
   bind('printer', 'printer');

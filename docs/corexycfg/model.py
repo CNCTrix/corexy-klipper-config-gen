@@ -376,9 +376,9 @@ class Catalog:
                 geometry["points"] = [f"{left_point},{mid_y:g}", f"{right_point},{mid_y:g}"]
             build_warnings.append(
                 f"{requested_z} Z motors sit centre-left and centre-right: the config drives "
-                f"{requested_z} Z steppers and probes at mid-depth. Leveling corrects "
-                "left/right tilt only, so tram front/back by hand and verify the screw and "
-                "probe positions for your bed."
+                f"{requested_z} Z steppers, probes at mid-depth, then meshes the bed. "
+                "Z_TILT_ADJUST corrects left/right tilt only, so tram front/back by hand "
+                "and verify the screw and probe positions for your bed."
             )
 
         compat_warnings: list[str] = []

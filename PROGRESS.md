@@ -45,8 +45,8 @@ Updated: 2026-12-03
   later data changes still reach rebuilt bundles; manifests written before those
   blocks existed still load, with the blocks treated as absent.
 - E pins are optional when the toolhead board drives the extruder; `--z-motors 2` (or the
-  step 1 form choice) puts two Z motors centre-left/right for a four-driver build, and
-  too few Z drivers is rejected with the counts (`tests/test_z_motors.py`).
+  step 1 form choice) puts two Z motors centre-left/right for a four-driver build, keeping
+  Z tilt plus the bed mesh (`tests/test_z_motors.py`).
 - Toolhead wiring: traditional cable, CAN (native or U2C + power feed) or USB + power harness; `wiring` in `manifest.json`.
 - `manifest.json` starts with `schema_version` (currently 1), documented in
   `docs/DATA_MODEL.md` with a consumer example; `MANIFEST_SCHEMA_VERSION` in
