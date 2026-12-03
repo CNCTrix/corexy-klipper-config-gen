@@ -1514,7 +1514,7 @@
     {
       "id": "mellow_super8_hv",
       "name": "Mellow Super 8 HV",
-      "confidence": "derived",
+      "confidence": "verified",
       "sources": [
         "reference/klipper-mellow-super8-hv.cfg",
         "https://mellow.klipper.cn/en/docs/ProductDoc/MainBoard/fly-super/fly-super8/pin"
@@ -1614,7 +1614,7 @@
         "The board has eight stepStick sockets rather than labelled Z outputs; Z1-Z3 take Drive4-Drive6 and the extruder stays on Drive3.",
         "Klipper's generic file documents TMC2208 and TMC5160 modules; a TMC2209 in UART mode uses the same pins and settings.",
         "The probe input is the BLTouch port (sensor PC3, control PC6); an inductive probe can use the same 5V/GND header.",
-        "Klipper's official Super 8 HV file maps Z to Drive2 (PE4) and E to Drive3 (PE14); Mellow's Fly-Super8 sample maps them the other way. This entry follows the HV file; confirm the silkscreen sockets before wiring."
+        "Klipper's generic Super 8 HV file and Mellow's Fly-Super8 driver table both map Z to Drive2 (PE4) and E to Drive3 (PE14); Mellow's older sample comments label those sockets the other way, so follow the pin table and silkscreen when wiring."
       ],
       "can": {
         "native": "unknown",
