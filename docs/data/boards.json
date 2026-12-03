@@ -1153,6 +1153,129 @@
       }
     },
     {
+      "id": "spider_king",
+      "name": "FYSETC Spider King",
+      "confidence": "verified",
+      "sources": [
+        "reference/klipper-spider-king.cfg",
+        "https://github.com/FYSETC/FYSETC-SPIDER-KING/blob/main/firmware/Klipper/printer.cfg",
+        "https://docs.fysetc.com/en/article/fysetc-spider-king-5deud3"
+      ],
+      "firmware_options": [
+        {
+          "id": "f407_32kib_8mhz",
+          "label": "STM32F407, 32KiB bootloader, 8MHz crystal",
+          "mcu": "STM32F407",
+          "bootloader": "32KiB",
+          "clock": "8MHz",
+          "note": "Stock King-407 core. USB on PA11/PA12 or CAN on PB8/PB9; the core is replaceable (F446, H7 or RP2040)."
+        }
+      ],
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": {
+          "default": "0.110"
+        },
+        "run_current": {
+          "xy": "0.8",
+          "z": "0.8",
+          "e": "0.5"
+        },
+        "extra": {
+          "interpolate": "false",
+          "stealthchop_threshold": "0"
+        }
+      },
+      "pins": {
+        "x": {
+          "step_pin": "PG7",
+          "dir_pin": "PG6",
+          "enable_pin": "!PE11",
+          "endstop_pin": "PC5",
+          "driver_pin": "PD2"
+        },
+        "y": {
+          "step_pin": "PG14",
+          "dir_pin": "PG12",
+          "enable_pin": "!PG15",
+          "endstop_pin": "PC4",
+          "driver_pin": "PD8"
+        },
+        "z0": {
+          "step_pin": "PE5",
+          "dir_pin": "PC13",
+          "enable_pin": "!PE6",
+          "endstop_pin": "PB6",
+          "driver_pin": "PC14"
+        },
+        "z1": {
+          "step_pin": "PE3",
+          "dir_pin": "!PE4",
+          "enable_pin": "!PE2",
+          "driver_pin": "PC15"
+        },
+        "z2": {
+          "step_pin": "PF15",
+          "dir_pin": "PG0",
+          "enable_pin": "!PG5",
+          "driver_pin": "PG11"
+        },
+        "z3": {
+          "step_pin": "PE1",
+          "dir_pin": "!PE0",
+          "enable_pin": "!PB2",
+          "driver_pin": "PD9"
+        },
+        "e": {
+          "step_pin": "PF4",
+          "dir_pin": "PF3",
+          "enable_pin": "!PF2",
+          "driver_pin": "PF5",
+          "heater_pin": "PB4",
+          "sensor_pin": "PC1"
+        },
+        "x1": {
+          "step_pin": "PD11",
+          "dir_pin": "PD10",
+          "enable_pin": "!PG10",
+          "driver_pin": "PE15"
+        },
+        "y1": {
+          "step_pin": "PG13",
+          "dir_pin": "PG8",
+          "enable_pin": "!PG9",
+          "driver_pin": "PG3"
+        },
+        "bed": {
+          "heater_pin": "PE10",
+          "sensor_pin": "PF10"
+        },
+        "probe_pin": "PA0",
+        "fan_pin": "PD12",
+        "hotend_fan_pin": "PD15",
+        "controller_fan_pin": "PD13"
+      },
+      "variants": [
+        {
+          "id": "v1_0",
+          "label": "Spider King V1.0 (F407 King core)",
+          "firmware": "f407_32kib_8mhz",
+          "override": {}
+        }
+      ],
+      "notes": [
+        "Ten driver sockets; the official Voron template wires X, Y, four Z motors and the extruder to MOT1, MOT3, MOT5, MOT6, MOT10, MOT8 and MOT9.",
+        "AWD puts the second X motor on the X2 socket (PD11/PD10) and the second Y motor on E1 (PG13/PG8), so the extruder keeps its own driver and one socket stays free.",
+        "Probe input is PA0; the official Voron template's Klicky probe uses PF13 (Y-MAX).",
+        "Driver SPI is available on PE12-PE14 if you fit SPI drivers instead of the UART TMC2209s."
+      ],
+      "can": {
+        "native": true,
+        "note": "Isolated CAN on PB8 (RX) / PB9 (TX)."
+      }
+    },
+    {
       "id": "octopus_max_ez",
       "name": "BigTreeTech Octopus Max EZ",
       "confidence": "derived",
@@ -1495,10 +1618,11 @@
     },
     {
       "id": "mellow_flyboard_407zg",
-      "name": "Mellow Flyboard FLY407ZG",
+      "name": "Mellow Fly 9 (Flyboard FLY407ZG)",
       "confidence": "verified",
       "sources": [
-        "reference/klipper-flyboard.cfg"
+        "reference/klipper-flyboard.cfg",
+        "https://mellow.klipper.cn/en/docs/ProductDoc/MainBoard/fly-f407zg"
       ],
       "firmware_options": [
         {
@@ -1604,6 +1728,7 @@
         }
       ],
       "notes": [
+        "Mellow markets this nine-driver board as the FLY-9 Axis; the pin map is the Flyboard FLY407ZG Klipper config.",
         "Nine driver slots: X, Y, Z, E and E1-E5. Z1-Z3 and the AWD X1/Y1 motors use the E1-E5 slots.",
         "No native CAN bus."
       ],

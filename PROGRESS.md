@@ -15,15 +15,15 @@ Updated: 2026-12-03
 - **GitHub Actions:** `generate.yml` (manual form), `generate-advanced.yml`
   (free-form CLI), `test.yml` (4 OS × 3 Python), `browser-tests.yml`,
   `live-smoke.yml`, `source-links.yml` (weekly provenance check).
-- **Tests:** `unittest` (193 tests, 9 skipped without Klipper env vars) and
+- **Tests:** `unittest` (194 tests, 9 skipped without Klipper env vars) and
   Playwright (87 tests; 80 run, 7 Android generation tests skip).
 
 ## What works
 
-- 579-bundle `--matrix` generates with 0 errors, 195 of them AWD; 13 mainboards,
+- 618-bundle `--matrix` generates with 0 errors, 210 of them AWD; 14 boards,
   24 toolhead boards, 46 designs, 8 probes, 6 USB-to-CAN adapters.
 - CAN adapters are offered only for CAN toolheads on boards without native CAN
-  (7 boards are native CAN, 5 need an adapter), recorded in `printer.cfg`,
+  (8 boards are native CAN, 6 need an adapter), recorded in `printer.cfg`,
   `FIRMWARE.md`, `VERIFY.md` and `manifest.json`, and rejected for non-CAN
   toolheads.
 - Hotend fan choice per design; mainboard/toolhead/design coverage from BTT,
@@ -48,7 +48,7 @@ Updated: 2026-12-03
   later data changes still reach rebuilt bundles; manifests written before those
   blocks existed still load, with the blocks treated as absent.
 - Step 1 covers AB/AWD and fixed-gantry 4/3/2 Z; AWD emits `generic_cartesian`
-  carriages with `axis:` on ten boards. Eight-driver boards reuse the E0 plus spare
+  carriages with `axis:` on eleven boards. Eight-driver boards reuse the E0 plus spare
   socket, so they need a toolhead and `--matrix` adds a USB EBB.
 - Toolhead wiring: traditional cable, CAN (native or U2C + power feed) or USB + power harness; `wiring` in `manifest.json`.
 - `manifest.json` starts with `schema_version` (currently 1), documented in
@@ -60,7 +60,7 @@ Updated: 2026-12-03
   homing, 46 designs and 42 components; `--check` and `tests/test_compat_page.py`
   fail when it falls behind.
 - `tools/check_sources.py` checks provenance: every `sources[]` entry in
-  `data/*.json` is fetched (21 URLs) or must exist as a reference file (44
+  `data/*.json` is fetched (24 URLs) or must exist as a reference file (45
   files), failing on 404/410 and network errors; hosts that block automated
   requests need a reason in `tools/source_link_allowlist.json`, and
   `source-links.yml` runs it weekly.
@@ -75,5 +75,5 @@ Updated: 2026-12-03
 
 ## Next step
 
-Next: add the remaining nine- and ten-driver AWD boards (Mellow Fly 9, FYSETC Spider
-King) with sourced pin maps.
+Next: add the replaceable Spider King F446 and H7 cores as firmware choices once
+their clock and bootloader settings are sourced.

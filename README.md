@@ -15,7 +15,7 @@ It asks a few simple questions and gives you four files to copy onto your printe
 
 - Two printer layouts: flying gantry with fixed bed, or fixed gantry with rising bed
 - 250/300/350 mm bed presets or any custom size
-- Twelve mainboards, twenty-four toolhead electronics boards, 46 mechanical toolhead designs
+- Fourteen mainboards, twenty-four toolhead electronics boards, 46 mechanical toolhead designs
 - Eight probe types, including BLTouch, Beacon, Cartographer, no-probe and stall homing
 - Full details are in the sections below and in [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md)
 
@@ -346,12 +346,13 @@ bed using 4, 3 or 2 Z motors. The CLI equivalents are `--xy-drive ab|awd` and
 
 AWD renders `kinematics: generic_cartesian`, so it needs a Klipper version with
 generic Cartesian kinematics, wired X and Y endstops (one DIAG pin per motor is not
-enough) and a board with four XY driver slots. The Mellow Flyboard FLY407ZG covers
-4 XY + 4 Z + E with nine drivers. The Octopus V1.1/Pro, Spider, Manta M8P and Kraken
-only have eight driver sockets, so there the second X and Y motors take the E0/E1
-sockets (or the spare Motor4/S4 socket) and the extruder must run on a toolhead
-board; the generator requires one for those boards. The Octopus Max EZ has ten
-drivers, so AWD uses Motor-8/9 and keeps the extruder on the mainboard. Each
+enough) and a board with four XY driver slots. The Mellow Fly 9 (Flyboard FLY407ZG)
+covers 4 XY + 4 Z + E with nine drivers. The Octopus V1.1/Pro, Spider, Manta M8P and
+Kraken only have eight driver sockets, so there the second X and Y motors take the
+E0/E1 sockets (or the spare Motor4/S4 socket) and the extruder must run on a
+toolhead board; the generator requires one for those boards. The Octopus Max EZ
+and FYSETC Spider King have ten drivers, so AWD uses spare sockets and keeps the
+extruder on the mainboard. Each
 `[carriage ...]` declares its `axis`, which Klipper's generic kinematics requires.
 
 ## Toolhead electronics boards
