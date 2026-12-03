@@ -618,14 +618,15 @@
       "name": "FLY SB2040 PRO V3",
       "confidence": "verified",
       "sources": [
-        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sb2040/sb2040-pro-v3/cfg"
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sb2040/sb2040-pro-v3/cfg",
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sb2040/sb2040-pro-v3"
       ],
       "connections": [
         "can",
         "usb"
       ],
       "firmware": {
-        "mcu": "see board documentation",
+        "mcu": "RP2040",
         "bootloader": "see board documentation",
         "clock": "not applicable",
         "can_pins": "CAN or RS232",
@@ -673,14 +674,15 @@
       "name": "FLY SHT36 V3",
       "confidence": "verified",
       "sources": [
-        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_v3/cfg"
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_v3/cfg",
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_v3"
       ],
       "connections": [
         "can",
         "usb"
       ],
       "firmware": {
-        "mcu": "see board documentation",
+        "mcu": "RP2040",
         "bootloader": "see board documentation",
         "clock": "not applicable",
         "can_pins": "CAN or RS232",
@@ -728,14 +730,15 @@
       "name": "FLY SHT36 PRO",
       "confidence": "verified",
       "sources": [
-        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_pro/cfg"
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_pro/cfg",
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_pro"
       ],
       "connections": [
         "can",
         "usb"
       ],
       "firmware": {
-        "mcu": "see board documentation",
+        "mcu": "RP2040",
         "bootloader": "see board documentation",
         "clock": "not applicable",
         "can_pins": "see board documentation",
@@ -793,14 +796,15 @@
       "name": "FLY SHT36 V2",
       "confidence": "verified",
       "sources": [
-        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_v2/cfg"
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_v2/cfg",
+        "https://mellow-3d.github.io/supported_boards.html"
       ],
       "connections": [
         "can",
         "usb"
       ],
       "firmware": {
-        "mcu": "see board documentation",
+        "mcu": "STM32F072",
         "bootloader": "see board documentation",
         "clock": "not applicable",
         "can_pins": "see board documentation",
@@ -848,14 +852,15 @@
       "name": "FLY SHT36 LIS3DH",
       "confidence": "verified",
       "sources": [
-        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_lis3dh/cfg"
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_lis3dh/cfg",
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_lis3dh"
       ],
       "connections": [
         "can",
         "usb"
       ],
       "firmware": {
-        "mcu": "see board documentation",
+        "mcu": "RP2040",
         "bootloader": "see board documentation",
         "clock": "not applicable",
         "can_pins": "see board documentation",

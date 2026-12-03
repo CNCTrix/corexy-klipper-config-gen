@@ -116,11 +116,11 @@ CAN toolheads are flashed over CAN (CanBoot/Katapult); USB toolheads over USB.
 | BigTreeTech Hermit Crab CAN (`btt_hermit_crab_can`) | STM32F072 | 8KiB with CanBoot, otherwise none | 8MHz | PB8/PB9 | 1 Mbit/s | PA11/PA12 |
 | Mellow FLY SB2040 V1/V2 (`mellow_sb2040_v1_v2`) | RP2040 | see board documentation | not applicable | see board documentation | 1 Mbit/s | USB |
 | Mellow FLY SB2040 PRO (`mellow_sb2040_pro`) | RP2040 | see board documentation | not applicable | see board documentation | 1 Mbit/s | USB |
-| Mellow FLY SB2040 PRO V3 (`mellow_sb2040_pro_v3`) | see board documentation | see board documentation | not applicable | CAN or RS232 | 1 Mbit/s | USB |
-| Mellow FLY SHT36 V3 (`mellow_sht36_v3`) | see board documentation | see board documentation | not applicable | CAN or RS232 | 1 Mbit/s | USB |
-| Mellow FLY SHT36 PRO (`mellow_sht36_pro`) | see board documentation | see board documentation | not applicable | see board documentation | 1 Mbit/s | USB |
-| Mellow FLY SHT36 V2 (`mellow_sht36_v2`) | see board documentation | see board documentation | not applicable | see board documentation | 1 Mbit/s | USB |
-| Mellow FLY SHT36 LIS3DH (`mellow_sht36_lis3dh`) | see board documentation | see board documentation | not applicable | see board documentation | 1 Mbit/s | USB |
+| Mellow FLY SB2040 PRO V3 (`mellow_sb2040_pro_v3`) | RP2040 | see board documentation | not applicable | CAN or RS232 | 1 Mbit/s | USB |
+| Mellow FLY SHT36 V3 (`mellow_sht36_v3`) | RP2040 | see board documentation | not applicable | CAN or RS232 | 1 Mbit/s | USB |
+| Mellow FLY SHT36 PRO (`mellow_sht36_pro`) | RP2040 | see board documentation | not applicable | see board documentation | 1 Mbit/s | USB |
+| Mellow FLY SHT36 V2 (`mellow_sht36_v2`) | STM32F072 | see board documentation | not applicable | see board documentation | 1 Mbit/s | USB |
+| Mellow FLY SHT36 LIS3DH (`mellow_sht36_lis3dh`) | RP2040 | see board documentation | not applicable | see board documentation | 1 Mbit/s | USB |
 | LDO Nitehawk-SB (`ldo_nitehawk_sb`) | RP2040 (V2 may be STM32G0B1) | Katapult | not applicable | — | — | USB |
 | LDO Nitehawk-36 (`ldo_nitehawk_36`) | RP2040 | Katapult | not applicable | — | — | USB |
 | FYSETC SB CAN Toolhead (`fysetc_sb_can_toolhead`) | STM32F072 | see board documentation | 8MHz | see board documentation | 1 Mbit/s | — |
