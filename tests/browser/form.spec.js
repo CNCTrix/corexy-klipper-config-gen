@@ -253,6 +253,24 @@ test('a CAN toolhead on a board without CAN asks for an adapter', async ({ page 
   await expect(page.locator('#step')).toContainText('CAN adapter: fysetc_ucan');
 });
 
+test('the toolhead step shows the accelerometer and its axes map', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('#advanced-mode').check();
+  await page.locator('#next').click();
+  await page.selectOption('#board', 'octopus_v1_1');
+  await page.locator('#next').click();
+  await page.selectOption('#toolhead', 'fysetc_h42_combo');
+  await expect(page.locator('#step')).toContainText('Toolhead details');
+  await expect(page.locator('#step')).toContainText('Accelerometer: adxl345');
+  await expect(page.locator('#step')).toContainText('Axes map: -y,z,-x');
+  await expect(page.locator('#step')).toContainText('mounts the sensor rotated');
+  await page.selectOption('#toolhead', 'btt_ebb36_gen2');
+  await expect(page.locator('#step')).toContainText('Accelerometer: lis2dw');
+  await expect(page.locator('#step')).toContainText('Axes map: x,y,z');
+  await expect(page.locator('#step')).toContainText('default orientation');
+});
+
 test('a mainboard with native CAN is not asked for an adapter', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
