@@ -243,8 +243,10 @@ class HostCoverageTests(unittest.TestCase):
         self.assertIn("ubuntu-24.04-arm", workflow)
         self.assertIn("linux/arm/v7", workflow)
         self.assertIn("docker/setup-qemu-action", workflow)
-        # Klipper's parser and loader run on both Linux architectures.
-        self.assertIn("startsWith(matrix.os, 'ubuntu')", workflow)
+        # Klipper's parser and loader run on both Linux architectures: the
+        # x86_64 leg runs the steps, the arm64 leg runs tools/host_check.sh.
+        self.assertIn("matrix.os == 'ubuntu-latest'", workflow)
+        self.assertIn("tools/host_check.sh", workflow)
         self.assertIn("KLIPPER_DIR", workflow)
         self.assertIn("KLIPPER_DICT", workflow)
         self.assertIn("tests/test_klipper_load.py", workflow)
@@ -259,6 +261,23 @@ class HostCoverageTests(unittest.TestCase):
                 any(module in text for module in ("CB1", "CB2", "CM4", "CM5")), text
             )
 
+
+    def test_host_check_script_runs_the_same_stages(self):
+        script = (ROOT / "tools/host_check.sh").read_text(encoding="utf-8")
+        self.assertTrue(script.startswith("#!/usr/bin/env bash"))
+        # A CRLF checkout would break the shebang and every line continuation.
+        self.assertNotIn("\r", script, "tools/host_check.sh has CRLF line endings")
+        for stage in (
+            "unittest discover",
+            "generate.py --matrix",
+            "tools/build_compat.py --check",
+            "test_klipper_parse.py",
+            "test_klipper_load.py",
+            "arm-none-eabi-gcc",
+        ):
+            self.assertIn(stage, script, stage)
+        guide = (ROOT / "docs/HOST_SETUP.md").read_text(encoding="utf-8")
+        self.assertIn("tools/host_check.sh", guide)
 
 class ManifestVariableTests(unittest.TestCase):
     """Every field of a resolved selection must survive manifest round trip."""

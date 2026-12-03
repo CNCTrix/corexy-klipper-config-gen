@@ -13,7 +13,7 @@ Updated: 2026-12-03
   generator in the browser through Pyodide 0.27.7; hosted on GitHub Pages.
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`.
-- **Tests:** `unittest` (252 tests, 9 skipped without Klipper env vars) and
+- **Tests:** `unittest` (253 tests, 9 skipped without Klipper env vars) and
   Playwright (99 tests; 91 run, 8 Android generation tests skip).
 
 ## What works
@@ -40,9 +40,9 @@ Updated: 2026-12-03
   key round-trips; 6,000+ combinations render clean and `-60,-10` parses as a value.
 - Actions form: 25 inputs (GitHub's limit) with one `XxYxZ` `build_area` field,
   CAN adapter, hotend fan, RGB and the generic profiles under revision `custom`.
-- Klipper's `ConfigFileReader` parses every generated config on x86_64 and arm64
-  Linux, and `klippy` loads every AWD bundle with STM32 and RP2040 dictionaries
-  there; a 32-bit armv7 Debian container runs the suite plus the parser.
+- Klipper's `ConfigFileReader` parses every config, and `klippy` loads every AWD
+  bundle with STM32/RP2040 dictionaries, on x86_64 and arm64 Linux plus a 32-bit
+  armv7 container; `tools/host_check.sh` runs the same stages on any Linux host.
 - `generate.py --from-manifest <bundle>/manifest.json` rebuilds a bundle from its
   own manifest, rejecting an unknown `schema_version` and retired ids; without
   `--out` it writes to `out/<config-name>`.
@@ -76,4 +76,4 @@ Updated: 2026-12-03
   derived leveling geometry is an idealised fit, so measure the frame before leveling.
 ## Next step
 
-Next: run the `VERIFY.md` leveling procedure on a real non-Voron build; Super 8 HV Z/E is verified.
+Next: run `tools/host_check.sh` on a real Linux laptop, then `VERIFY.md` leveling on a non-Voron build; Super 8 HV Z/E is verified.
