@@ -134,6 +134,23 @@ class ToolheadTests(unittest.TestCase):
         self.assertIn("can0", verify)
         self.assertIn("Toolhead MCU", verify)
 
+    def test_verify_md_checks_the_accelerometer_before_shaping(self):
+        selection = self.select("fysetc_h42_combo", "can")
+        verify = render_verify_md(selection)
+        self.assertIn("ACCELEROMETER_QUERY", verify)
+        self.assertIn("`axes_map: -y,z,-x`", verify)
+        self.assertLess(
+            verify.index("ACCELEROMETER_QUERY"),
+            verify.index("SHAPER_CALIBRATE"),
+            "the orientation check must come before the calibration command",
+        )
+        plain = render_verify_md(
+            self.catalog.resolve(
+                "flying_gantry", "r2_d", "300", "octopus_v1_1", "default", "f446_12mhz"
+            )
+        )
+        self.assertNotIn("ACCELEROMETER_QUERY", plain)
+
     def test_full_toolhead_matrix(self):
         checked = 0
         for toolhead_id, toolhead in self.catalog.toolheads.items():

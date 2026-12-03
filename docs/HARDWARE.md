@@ -72,32 +72,34 @@ Each row is one `--firmware` choice. Check the chip marking before flashing: an 
 
 ## Toolhead boards
 
-| Toolhead board | Connections | Adapter on boards without native CAN |
-| --- | --- | --- |
-| BigTreeTech EBB36/42 CAN V1.0 (`btt_ebb36_42_can_v1_0`) | CAN, USB | yes (CAN) |
-| BigTreeTech EBB36/42 CAN V1.1 (`btt_ebb36_42_can_v1_1`) | CAN, USB | yes (CAN) |
-| BigTreeTech EBB36/42 CAN V1.2 (`btt_ebb36_42_can_v1_2`) | CAN, USB | yes (CAN) |
-| BigTreeTech EBB SB2209 CAN (RP2040) (`btt_ebb_sb2209_can_rp2040`) | CAN, USB | yes (CAN) |
-| BigTreeTech EBB SB2240/SB2209 CAN V1.0 (`btt_ebb_sb2240_2209_can`) | CAN, USB | yes (CAN) |
-| BigTreeTech EBB36 GEN2 V1.0 (`btt_ebb36_gen2`) | CAN, USB | yes (CAN) |
-| BigTreeTech EBB42 GEN2 V1.0 (`btt_ebb42_gen2`) | CAN, USB | yes (CAN) |
-| BigTreeTech EBB SB2209 USB V1.0 (`btt_ebb_sb2209_usb`) | USB | no |
-| BigTreeTech Hermit Crab CAN (`btt_hermit_crab_can`) | CAN, USB | yes (CAN) |
-| Mellow FLY SB2040 V1/V2 (`mellow_sb2040_v1_v2`) | CAN, USB | yes (CAN) |
-| Mellow FLY SB2040 PRO (`mellow_sb2040_pro`) | CAN, USB | yes (CAN) |
-| Mellow FLY SB2040 PRO V3 (`mellow_sb2040_pro_v3`) | CAN, USB | yes (CAN) |
-| Mellow FLY SHT36 V3 (`mellow_sht36_v3`) | CAN, USB | yes (CAN) |
-| Mellow FLY SHT36 PRO (`mellow_sht36_pro`) | CAN, USB | yes (CAN) |
-| Mellow FLY SHT36 V2 (`mellow_sht36_v2`) | CAN, USB | yes (CAN) |
-| Mellow FLY SHT36 LIS3DH (`mellow_sht36_lis3dh`) | CAN, USB | yes (CAN) |
-| LDO Nitehawk-SB (`ldo_nitehawk_sb`) | USB | no |
-| LDO Nitehawk-36 (`ldo_nitehawk_36`) | USB | no |
-| FYSETC SB CAN Toolhead (`fysetc_sb_can_toolhead`) | CAN | yes (CAN) |
-| FYSETC SB Combo V2 (`fysetc_sb_combo_v2`) | CAN, USB | yes (CAN) |
-| Mellow FLY SHT36/42 V1 (`mellow_sht36_v1`) | CAN, USB | yes (CAN) |
-| FYSETC H36 Combo V2 (`fysetc_h36_combo_v2`) | CAN, USB | yes (CAN) |
-| FYSETC H42 Combo V1.0 (`fysetc_h42_combo`) | CAN, USB | yes (CAN) |
-| LDO Nitehawk-SB V2 (`ldo_nitehawk_sb_v2`) | USB | no |
+The accelerometer is the onboard sensor the board's config enables; `Axes map` is the `axes_map` that config uses, so a rotated sensor is measured on the right axes. Boards whose reference gives none use Klipper's default `x,y,z`.
+
+| Toolhead board | Connections | Accelerometer | Axes map | Adapter on boards without native CAN |
+| --- | --- | --- | --- | --- |
+| BigTreeTech EBB36/42 CAN V1.0 (`btt_ebb36_42_can_v1_0`) | CAN, USB | `adxl345` | `x,y,z` | yes (CAN) |
+| BigTreeTech EBB36/42 CAN V1.1 (`btt_ebb36_42_can_v1_1`) | CAN, USB | `adxl345` | `x,y,z` | yes (CAN) |
+| BigTreeTech EBB36/42 CAN V1.2 (`btt_ebb36_42_can_v1_2`) | CAN, USB | `adxl345` | `x,y,z` | yes (CAN) |
+| BigTreeTech EBB SB2209 CAN (RP2040) (`btt_ebb_sb2209_can_rp2040`) | CAN, USB | `adxl345` | `z,-y,x` | yes (CAN) |
+| BigTreeTech EBB SB2240/SB2209 CAN V1.0 (`btt_ebb_sb2240_2209_can`) | CAN, USB | `adxl345` | `z,-y,x` | yes (CAN) |
+| BigTreeTech EBB36 GEN2 V1.0 (`btt_ebb36_gen2`) | CAN, USB | `lis2dw` | `x,y,z` | yes (CAN) |
+| BigTreeTech EBB42 GEN2 V1.0 (`btt_ebb42_gen2`) | CAN, USB | `lis2dw` | `x,y,z` | yes (CAN) |
+| BigTreeTech EBB SB2209 USB V1.0 (`btt_ebb_sb2209_usb`) | USB | `lis2dw` | `z,x,y` | no |
+| BigTreeTech Hermit Crab CAN (`btt_hermit_crab_can`) | CAN, USB | `adxl345` | `y,z,-x` | yes (CAN) |
+| Mellow FLY SB2040 V1/V2 (`mellow_sb2040_v1_v2`) | CAN, USB | `adxl345` | `x,y,z` | yes (CAN) |
+| Mellow FLY SB2040 PRO (`mellow_sb2040_pro`) | CAN, USB | `adxl345` | `x,y,z` | yes (CAN) |
+| Mellow FLY SB2040 PRO V3 (`mellow_sb2040_pro_v3`) | CAN, USB | `lis2dw` | `x,y,z` | yes (CAN) |
+| Mellow FLY SHT36 V3 (`mellow_sht36_v3`) | CAN, USB | `lis2dw` | `x,y,z` | yes (CAN) |
+| Mellow FLY SHT36 PRO (`mellow_sht36_pro`) | CAN, USB | `adxl345` | `x,y,z` | yes (CAN) |
+| Mellow FLY SHT36 V2 (`mellow_sht36_v2`) | CAN, USB | `adxl345` | `x,y,z` | yes (CAN) |
+| Mellow FLY SHT36 LIS3DH (`mellow_sht36_lis3dh`) | CAN, USB | `lis3dh` | `x,y,z` | yes (CAN) |
+| LDO Nitehawk-SB (`ldo_nitehawk_sb`) | USB | `adxl345` | `x,y,z` | no |
+| LDO Nitehawk-36 (`ldo_nitehawk_36`) | USB | `adxl345` | `x,y,z` | no |
+| FYSETC SB CAN Toolhead (`fysetc_sb_can_toolhead`) | CAN | `adxl345` | `-y,z,-x` | yes (CAN) |
+| FYSETC SB Combo V2 (`fysetc_sb_combo_v2`) | CAN, USB | `adxl345` | `-y,z,-x` | yes (CAN) |
+| Mellow FLY SHT36/42 V1 (`mellow_sht36_v1`) | CAN, USB | `adxl345` | `x,y,z` | yes (CAN) |
+| FYSETC H36 Combo V2 (`fysetc_h36_combo_v2`) | CAN, USB | `adxl345` | `-y,z,-x` | yes (CAN) |
+| FYSETC H42 Combo V1.0 (`fysetc_h42_combo`) | CAN, USB | `adxl345` | `-y,z,-x` | yes (CAN) |
+| LDO Nitehawk-SB V2 (`ldo_nitehawk_sb_v2`) | USB | `adxl345` | `x,y,z` | no |
 
 ## Toolhead board firmware
 

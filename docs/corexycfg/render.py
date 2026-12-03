@@ -1162,6 +1162,35 @@ def _geometry_origin(sel: Selection) -> str:
     return "from the printer profile"
 
 
+def _shaping_lines(sel: Selection) -> list[str]:
+    """The orientation check that has to pass before input shaping."""
+    adxl = ((sel.toolhead or {}).get("pins") or {}).get("adxl") or {}
+    if not adxl.get("chip"):
+        return []
+    chip = adxl["chip"]
+    axes_map = adxl.get("axes_map", "x,y,z")
+    return [
+        "## Input shaping (accelerometer)",
+        "",
+        f"`[resonance_tester]` measures with the onboard {chip} using "
+        f"`axes_map: {axes_map}`. A wrong map raises no error: it reports "
+        "resonance on the wrong axes, so the shaper is calibrated from "
+        "mislabelled data. Prove the orientation before measuring.",
+        "",
+        "- [ ] Home the machine and run `ACCELEROMETER_QUERY` with the toolhead at "
+        "rest: one axis reads roughly 1 g (positive or negative) and the other "
+        f"two are near 0. With `axes_map: {axes_map}` the 1 g must land on the "
+        "sensor axis mapped to printer Z.",
+        "- [ ] Move the toolhead a few millimetres in X, then in Y, and watch the "
+        "readings: the axis `axes_map` sends to that direction must change, with "
+        "the sign the map declares. If another axis moves, or the sign is "
+        "inverted, fix `axes_map` in `printer.cfg` before measuring.",
+        "- [ ] Only after both checks pass run `SHAPER_CALIBRATE`, confirm the "
+        "reported frequencies look plausible for this frame, then `SAVE_CONFIG`; "
+        "`TEST_RESONANCES AXIS=X` and `AXIS=Y` give the raw plots.",
+    ]
+
+
 def _leveling_geometry_lines(sel: Selection, bundle_dir: str) -> list[str]:
     """List the leveling coordinates and the checks that prove they work."""
     qgl = sel.printer["leveling"] == "quad_gantry_level"
@@ -1388,6 +1417,7 @@ def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str
             "- [ ] RGB chain count and colour order match the installed LEDs",
         ]
     lines += _leveling_geometry_lines(sel, bundle_dir)
+    lines += _shaping_lines(sel)
     lines += [
         "",
         "## Specific warnings for this build",
