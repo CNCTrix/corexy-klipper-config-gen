@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
-from generate import build_parser, resolve_args
+from generate import MANIFEST_SCHEMA_VERSION, build_parser, resolve_args, write_bundle
 from corexycfg.model import Catalog, ConfigError
 from corexycfg.render import render_firmware_md, render_printer_cfg, render_verify_md
 from corexycfg.validate import validate_config
@@ -31,6 +34,20 @@ class GeneratorTests(unittest.TestCase):
         if "firmware" in overrides:
             args.firmware = overrides["firmware"]
         return resolve_args(self.catalog, args)
+
+    def test_manifest_records_the_schema_version(self):
+        selection = self.select()
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = write_bundle(selection, Path(tmp), self.today)
+            stored = json.loads(
+                (Path(tmp) / "manifest.json").read_text(encoding="utf-8")
+            )
+        self.assertEqual(manifest["schema_version"], MANIFEST_SCHEMA_VERSION)
+        self.assertEqual(stored["schema_version"], MANIFEST_SCHEMA_VERSION)
+        self.assertEqual(stored["schema_version"], 1)
+        for key in ("generator_version", "generated_on", "selection",
+                    "pin_data_confidence", "sources", "validation"):
+            self.assertIn(key, stored)
 
     def test_flying_gantry_300_octopus_geometry(self):
         selection = self.select()

@@ -132,6 +132,37 @@ Select with `--toolhead-design`, `--extruder`, `--hotend`, `--motor`, `--fans`,
 `--hotend-fan` and `--rgb`. Values are editable starting points; the generator
 warns that they must be calibrated and verified on the printer.
 
+## `manifest.json`
+
+Every bundle records how it was produced so a configuration can be audited or
+rebuilt later:
+
+```
+schema_version       layout version of this file (currently 1)
+generator_version    generator release that wrote the bundle
+generated_on         ISO date the bundle was written
+selection            printer, revision, bed/build area, board, variant, firmware,
+                     toolhead, connection, can_adapter, homing, probe, components
+pin_data_confidence  how well the board pin data is sourced (verified/partial)
+sources              config files and vendor references the bundle is based on
+validation           errors, warnings and the user input still required
+```
+
+`schema_version` changes only when the layout changes in a way that can break a
+reader: a field renamed, removed, or changed from a value to an object. Adding a
+new field does not need a bump. Consumers should check it before reading
+`selection`:
+
+```python
+import json
+manifest = json.loads(open("manifest.json").read())
+if manifest.get("schema_version") != 1:
+    raise SystemExit("bundle written by a newer generator; regenerate it")
+```
+
+Bump `MANIFEST_SCHEMA_VERSION` in `generate.py` and the number above together
+when that happens.
+
 ## Adding a board
 
 1. Obtain the official upstream template (or Klipper generic file if no upstream

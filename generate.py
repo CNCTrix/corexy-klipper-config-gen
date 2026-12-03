@@ -18,6 +18,9 @@ from pathlib import Path
 
 from corexycfg import __version__
 from corexycfg.model import Catalog, ConfigError
+
+# Bump only when the manifest layout changes in a way that can break a reader.
+MANIFEST_SCHEMA_VERSION = 1
 from corexycfg.render import (
     render_firmware_md,
     render_printer_cfg,
@@ -133,6 +136,7 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
     (out_dir / "FIRMWARE.md").write_text(render_firmware_md(selection), encoding="utf-8")
     (out_dir / "VERIFY.md").write_text(render_verify_md(selection), encoding="utf-8")
     manifest = {
+        "schema_version": MANIFEST_SCHEMA_VERSION,
         "generator_version": __version__,
         "generated_on": generated_on,
         "selection": {
