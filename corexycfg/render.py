@@ -753,7 +753,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             "# ===== Starter macros and calibration sections - review and tune =====",
             "[gcode_macro PRINT_START]",
             "# Heat soak in seconds: edit variable_soak, or pass SOAK= from the slicer.",
-            "variable_soak: 120",
+            f"variable_soak: {sel.bed_soak}",
             "gcode:",
             "    {% set BED = params.BED|default(60)|int %}",
             "    {% set EXTRUDER = params.EXTRUDER|default(220)|int %}",

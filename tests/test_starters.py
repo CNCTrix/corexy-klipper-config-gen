@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-from corexycfg.model import Catalog
+from corexycfg.model import Catalog, ConfigError
 from corexycfg.render import render_printer_cfg
 from corexycfg.validate import validate_config
 
@@ -45,6 +45,17 @@ class StarterTests(unittest.TestCase):
         self.assertIn("# [include mainsail.cfg]", config)
         self.assertIn("Starter PRINT_START/PRINT_END", config)
         self.assertEqual(report.errors, [])
+
+    def test_bed_soak_is_settable_at_generation(self):
+        _, config, report = self.render(bed_soak="0")
+        start = config.split("[gcode_macro PRINT_START]")[1].split("[gcode_macro PRINT_END]")[0]
+        self.assertIn("variable_soak: 0", start)
+        self.assertEqual(report.errors, [])
+
+    def test_bed_soak_rejects_non_numbers(self):
+        for value in ("ten", "-5", "1.5"):
+            with self.assertRaises(ConfigError):
+                self.render(bed_soak=value)
 
     def test_starters_can_be_disabled(self):
         selection, config, report = self.render(starters=False)

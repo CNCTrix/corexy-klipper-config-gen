@@ -35,6 +35,7 @@ const numericFields = {
   probe_y_offset: { label: 'Probe Y offset' },
   z_endstop_x: { label: 'Z switch X' },
   z_endstop_y: { label: 'Z switch Y' },
+  bed_soak: { label: 'Bed heat soak' },
 };
 
 // Which field a generator error belongs to, and where that field lives.
@@ -143,7 +144,7 @@ const state = {
   xy_homing: 'endstop', z_homing: 'probe',
   xy_diag_x: '', xy_diag_y: '',
   z_endstop_x: '', z_endstop_y: '',
-  starters: 'yes', output_name: 'configuration', advanced: false,
+  starters: 'yes', output_name: 'configuration', bed_soak: '', advanced: false,
 };
 
 function activeSteps() {
@@ -371,6 +372,7 @@ function renderProbe() {
     ${text('z_endstop_x', 'Z switch position, X (mm)', state.z_endstop_x, 'Measured switch position; used with a Z endstop.')}
     ${text('z_endstop_y', 'Z switch position, Y (mm)', state.z_endstop_y, 'Measured switch position; used with a Z endstop.')}
     <h3>Output</h3>
+    ${text('bed_soak', 'Bed heat soak in PRINT_START (seconds)', state.bed_soak, 'Leave blank for the 120 s default; 0 skips the soak.')}
     ${select('starters', 'Include starter macros?', [['yes', 'Yes'], ['no', 'No']], state.starters)}
     ${text('output_name', 'Name for the download', state.output_name)}`;
   $('step').innerHTML = `
@@ -393,7 +395,7 @@ function renderProbe() {
   });
   ['probe_pin', 'probe_control_pin', 'xy_homing', 'xy_diag_x', 'xy_diag_y',
     'z_homing', 'starters', 'output_name'].forEach((key) => bind(key, key));
-  ['probe_x_offset', 'probe_y_offset', 'z_endstop_x', 'z_endstop_y']
+  ['probe_x_offset', 'probe_y_offset', 'z_endstop_x', 'z_endstop_y', 'bed_soak']
     .forEach((key) => bindNumeric(key, key));
 }
 
@@ -412,6 +414,7 @@ function renderReview() {
     'Z homing': state.z_homing,
     ...(state.z_endstop_x && state.z_endstop_y
       ? { 'Z switch': `${state.z_endstop_x},${state.z_endstop_y}` } : {}),
+    ...(state.bed_soak ? { 'Bed soak': `${state.bed_soak} s` } : {}),
   }).map(([key, value]) => `<div><strong>${escapeHtml(key)}:</strong> ${escapeHtml(value || '—')}</div>`).join('');
   $('step').innerHTML = `<div class="card"><h2>Review and download</h2><div class="review">${rows}</div>
     <p class="hint">Generation runs locally in this browser. You still need a computer to install
@@ -468,6 +471,7 @@ function buildArgs() {
   add('--xy-diag-y', state.xy_diag_y);
   add('--z-endstop-x', state.z_endstop_x);
   add('--z-endstop-y', state.z_endstop_y);
+  add('--bed-soak', state.bed_soak);
   if (state.starters === 'no') args.push('--no-starters');
   args.push('--fail-on-errors');
   return { args, safeName };
