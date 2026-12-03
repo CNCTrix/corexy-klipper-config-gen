@@ -13,7 +13,7 @@ Updated: 2026-12-03
   generator in the browser through Pyodide 0.27.7; hosted on GitHub Pages.
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`.
-- **Tests:** `unittest` (216 tests, 9 skipped without Klipper env vars) and
+- **Tests:** `unittest` (218 tests, 9 skipped without Klipper env vars) and
   Playwright (99 tests; 91 run, 8 Android generation tests skip).
 
 ## What works
@@ -23,6 +23,8 @@ Updated: 2026-12-03
   and four printer profiles (two Voron presets plus two generic CoreXY).
 - CAN adapters are offered only for CAN toolheads on boards without native CAN
   (11 native, 7 need one), recorded in the bundle and rejected for USB/direct.
+- Mellow Super 8 HV uses the verified Z=Drive2 (PE4) and E=Drive3 (PE14)
+  mapping; Klipper's generic file and Mellow's driver table agree.
 - Hotend fan choice per design; mainboard/toolhead/design coverage from BTT,
   FYSETC, MKS, Mellow (FLY), LDO and Isik's Tech.
 - Guided form saves selections in the URL (`#s=…`) and `localStorage`, restores
@@ -66,14 +68,11 @@ Updated: 2026-12-03
 
 ## Bugs / known gaps
 
-- None failing. The Actions form is static: it cannot hide fields that don't
-  apply, and a bad `build_area` string only fails once the generator runs.
+- None failing. The Actions form is static and cannot hide fields that don't
+  apply; its `build_area` format is validated before the generator runs.
 - Klipper loading proves configs are accepted, not that pins exist or values are sane;
   derived leveling geometry is an idealised fit, so measure the frame before leveling.
-- The compatibility page only covers boards, toolheads and adapters; probes,
-  designs and firmware options are still only in `--list` and the JSON data.
-
 ## Next step
 
-Next: use a real non-Voron build to check the derived QGL/Z-tilt fit, then settle
-the Super 8 HV Z/E socket assignment against Mellow's schematic.
+Next: validate the derived QGL/Z-tilt geometry and print quality on a real
+non-Voron build. The Super 8 HV Z/E mapping is now verified.
