@@ -36,6 +36,8 @@ class StarterTests(unittest.TestCase):
         start = config.split("[gcode_macro PRINT_START]")[1].split("[gcode_macro PRINT_END]")[0]
         self.assertIn("BED_MESH_CALIBRATE", start)
         self.assertLess(start.index("G28 Z0"), start.index("BED_MESH_CALIBRATE"))
+        self.assertLess(start.index("M190 S{BED}"), start.index("BED_MESH_CALIBRATE"))
+        self.assertLess(start.index("BED_MESH_CALIBRATE"), start.index("M109 S{EXTRUDER}"))
         self.assertIn("# [include mainsail.cfg]", config)
         self.assertIn("Starter PRINT_START/PRINT_END", config)
         self.assertEqual(report.errors, [])
