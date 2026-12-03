@@ -166,6 +166,8 @@ selection            printer, revision, bed/build area, board, variant, firmware
                      probe_pins/probe_offsets, diag_pins, z_endstop, bed_soak
                      geometry (gantry_corners, z_positions or points overrides)
                      machine (z_rotation_distance, z_gear_ratio and motion limits)
+assumptions          toolhead_accelerometer: chip and axes_map the bundle was
+                     rendered with; an audit trail, not a rebuild input
 pin_data_confidence  how well the board pin data is sourced (verified/partial)
 sources              config files and vendor references the bundle is based on
 validation           errors, warnings and the user input still required

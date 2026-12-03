@@ -54,6 +54,20 @@ class FromManifestTests(unittest.TestCase):
         self.assertEqual(rebuilt.can_adapter["id"], "fysetc_ucan")
         self.assertEqual(rebuilt.hotend_fan["id"], "hotend_4010")
 
+    def test_manifest_records_the_accelerometer_it_used(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = self.write_bundle(
+                Path(tmp),
+                toolhead_id="btt_hermit_crab_can",
+                connection="can",
+                can_adapter_id="fysetc_ucan",
+            )
+            config = (Path(tmp) / "printer.cfg").read_text(encoding="utf-8")
+        record = manifest["assumptions"]["toolhead_accelerometer"]
+        self.assertEqual(record["axes_map"], "y,z,-x")
+        self.assertIn("axes_map: y,z,-x", config)
+        self.assertTrue(record["chip"])
+
     def test_geometry_flags_replace_the_manifest_coordinates(self):
         with tempfile.TemporaryDirectory() as tmp:
             manifest = self.write_bundle(

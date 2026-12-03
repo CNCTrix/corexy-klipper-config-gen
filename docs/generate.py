@@ -201,6 +201,19 @@ def show_catalog(catalog: Catalog) -> None:
     print("\nProbes: " + ", ".join(catalog.probe_options()))
 
 
+def _manifest_assumptions(selection) -> dict:
+    """Data the bundle relied on at build time, kept for later audits."""
+    toolhead = selection.toolhead or {}
+    adxl = ((toolhead.get("pins") or {}).get("adxl") or {})
+    return {
+        "toolhead_accelerometer": (
+            {"chip": adxl.get("chip"), "axes_map": adxl.get("axes_map") or "x,y,z"}
+            if adxl
+            else None
+        )
+    }
+
+
 def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
     config = render_printer_cfg(selection, generated_on)
     report = validate_config(config, selection)
@@ -265,6 +278,7 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
                 "rgb": selection.rgb["id"] if selection.rgb else None,
             },
         },
+        "assumptions": _manifest_assumptions(selection),
         "pin_data_confidence": selection.board["confidence"],
         "sources": selection.board["sources"],
         "validation": {
