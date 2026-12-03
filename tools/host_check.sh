@@ -81,8 +81,13 @@ EOF
 }
 
 build_dict() { # build_dict <config> <output-name>
+    local config="test/configs/$1.config"
+    if [ ! -f "$KLIPPER/$config" ]; then
+        echo "no $config in $KLIPPER" >&2
+        return 1
+    fi
     ( cd "$KLIPPER" \
-        && cp "test/configs/$1" .config \
+        && cp "$config" .config \
         && make olddefconfig \
         && make \
         && cp out/klipper.dict "$WORK/$2" \
@@ -115,18 +120,24 @@ klipper_check() {
         record "Clone Klipper" PASS
     fi
 
-    local venv=$WORK/klippy-env
-    if [ ! -x "$venv/bin/python" ]; then
-        "$PYTHON" -m venv "$venv" >"$LOGS/klippy-env.log" 2>&1 || true
+    local venv=$WORK/klippy-env venv_python=$WORK/klippy-env/bin/python
+    if [ ! -x "$venv_python" ] && [ -x "$venv/Scripts/python.exe" ]; then
+        venv_python=$venv/Scripts/python.exe
     fi
-    if [ ! -x "$venv/bin/python" ]; then
+    if [ ! -x "$venv_python" ]; then
+        "$PYTHON" -m venv "$venv" >"$LOGS/klippy-env.log" 2>&1 || true
+        if [ -x "$venv/Scripts/python.exe" ]; then
+            venv_python=$venv/Scripts/python.exe
+        fi
+    fi
+    if [ ! -x "$venv_python" ]; then
         fail "Klipper host requirements" \
             "cannot create a virtualenv, see $LOGS/klippy-env.log" "$LOGS/klippy-env.log"
         return
     fi
-    if "$venv/bin/python" -m pip install --quiet --upgrade pip wheel \
+    if "$venv_python" -m pip install --quiet --upgrade pip wheel \
             >>"$LOGS/klippy-env.log" 2>&1 \
-        && "$venv/bin/python" -m pip install --quiet \
+        && "$venv_python" -m pip install --quiet \
             -r "$KLIPPER/scripts/klippy-requirements.txt" >>"$LOGS/klippy-env.log" 2>&1; then
         record "Klipper host requirements" PASS
     else
@@ -144,9 +155,9 @@ klipper_check() {
     export KLIPPER_DICT=$WORK/klipper-main.dict
     export KLIPPER_TOOLHEAD_DICT=$WORK/klipper-toolhead.dict
     run "Klipper config parser" "$LOGS/klipper-parse.log" \
-        -- "$venv/bin/python" tests/test_klipper_parse.py -v
+        -- "$venv_python" tests/test_klipper_parse.py -v
     run "Klipper klippy loader" "$LOGS/klipper-load.log" \
-        -- "$venv/bin/python" tests/test_klipper_load.py -v
+        -- "$venv_python" tests/test_klipper_load.py -v
 }
 
 PYTHON=${PYTHON:-}
