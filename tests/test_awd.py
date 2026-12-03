@@ -67,6 +67,9 @@ class AwdTests(unittest.TestCase):
         self.assertIn("step_pin: PD5", config)  # E0 socket moves the second X
         self.assertIn("step_pin: PE1", config)  # spare socket moves the second Y
         self.assertNotIn("[tmc2209 stepper e]", config)
+        # The board's probe stays on the mainboard; only toolhead pins are prefixed.
+        self.assertIn("pin: ^PA3", config)
+        self.assertNotIn("toolhead:PA3", config)
 
     def test_ten_driver_board_keeps_the_onboard_extruder(self):
         selection = self.resolve(board="octopus_max_ez", xy_drive="awd")
