@@ -710,7 +710,11 @@ function renderProbe() {
     .forEach((key) => bindNumeric(key, key));
 }
 
-function renderReview() {
+function renderReview() {
+  const profile = printerProfile();
+  const geometryFields = profile.leveling === 'quad_gantry_level'
+    ? [state.gantry_corners, state.level_points]
+    : [state.z_positions, state.level_points];
   const rows = Object.entries({
     'Printer': printerChoice(state.printer).label,
     'XY drive': printerChoice(state.printer).drive === 'awd'
@@ -723,8 +727,8 @@ function renderReview() {
       || state.square_corner_velocity
       ? { 'Motion limits': [state.max_velocity, state.max_accel, state.max_z_velocity,
         state.max_z_accel, state.square_corner_velocity].filter(Boolean).join(' / ') } : {}),
-    ...(state.gantry_corners || state.z_positions || state.level_points
-      ? { 'Leveling geometry': [state.gantry_corners, state.z_positions, state.level_points]
+    ...(geometryFields.some(Boolean)
+      ? { 'Leveling geometry': geometryFields
         .filter(Boolean).join(' / ') } : {}),
     'Mainboard': [state.board, state.variant, state.firmware].filter(Boolean).join(' / '),
     'Toolhead wiring': state.toolhead === 'none' ? 'Traditional cable bundle' : state.toolhead,
@@ -756,8 +760,10 @@ function renderStep() {
   $('generate').hidden = !last;
   const allFieldRules = { ...numericFields, ...pairFields, ...textFields };
   for (const id of Object.keys(allFieldRules)) {
-    if (!$(id)) { delete fieldErrors[id]; continue; }
-    showFieldError(id, fieldErrors[id] || '');
+    if (id === 'gantry_corners' || id === 'z_positions') {
+      if (!$(id)) { delete fieldErrors[id]; continue; }
+    }
+    if ($(id)) showFieldError(id, fieldErrors[id] || '');
   }
   updateControls();
   storeState();
