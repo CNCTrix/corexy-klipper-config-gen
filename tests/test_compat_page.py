@@ -152,6 +152,25 @@ class CompatPageTests(unittest.TestCase):
             )
             self.assertTrue(row.endswith(f"| {label} |"), row)
 
+    def test_new_eight_driver_boards_are_listed_with_their_can_support(self):
+        text = build_compat.build()
+        expected = {
+            "monster8_v2_0": True,
+            "mellow_super8": "unknown",
+            "mellow_super8_pro": True,
+            "spider_v3_0": True,
+        }
+        for board_id, native in expected.items():
+            board = next(board for board in self.boards if board["id"] == board_id)
+            self.assertIn(f"`{board_id}`", text, board_id)
+            self.assertEqual(build_compat.can_state(board), native, board_id)
+            expected_awd = (
+                "toolhead board required"
+                if "x1" in board["pins"]
+                else "—"
+            )
+            self.assertEqual(build_compat.awd_label(board), expected_awd, board_id)
+
     def test_new_nine_and_ten_driver_boards_are_direct_awd(self):
         text = build_compat.build()
         for board_id in ("mellow_flyboard_407zg", "spider_king"):

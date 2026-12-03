@@ -23,7 +23,7 @@ These are the software travel limits. By default X and Y follow the bed size and
 
 ### Mainboard
 
-The electronics board that drives the printer's motors and heaters. Fourteen supported boards from BigTreeTech, FYSETC, Makerbase (MKS), Mellow (FLY) and LDO Motors are listed in the [README](../README.md#mainboards-and-firmware). Both printer families use eight stepper drivers; nine- and ten-driver boards are included because AWD can use their spare sockets directly, while an eight-driver board needs a toolhead board for AWD. Pin data is marked verified or derived; derived means no official template exists.
+The electronics board that drives the printer's motors and heaters. Eighteen supported boards from BigTreeTech, FYSETC, Makerbase (MKS), Mellow (FLY) and LDO Motors are listed in the [README](../README.md#mainboards-and-firmware). Both printer families use eight stepper drivers; nine- and ten-driver boards are included because AWD can use their spare sockets directly, while an eight-driver board needs a toolhead board for AWD. Pin data is marked verified or derived; derived means no official template exists.
 
 ### Board variant
 

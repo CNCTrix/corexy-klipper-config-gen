@@ -54,13 +54,17 @@ firmware binary cannot serve this board list.
 | Octopus V1.1 | STM32F446 (some boards F429) | 32 KiB | 12 MHz (8 MHz for F429) | `klipper-octopus-v1.1.cfg`, `flying-gantry-octopus.cfg` |
 | Octopus Pro V1.0 | F446 / F429 / H723 | 32 / 32 / 128 KiB | 12 / 8 / 25 MHz | `klipper-octopus-pro-v1.0.cfg` |
 | Octopus Pro V1.1 | STM32H723 | 128 KiB | 25 MHz | `klipper-octopus-pro-v1.1.cfg` |
-| LDO Leviathan v1.2 | STM32F446 | 32 KiB | 12 MHz | `klipper-leviathan-v1.2.cfg` |
+| LDO Leviathan v1.2 | STM32F446 | 32 KiB | 12 MHz | `ldo-leviathan-voron2.cfg` (official LDO Voron template) |
 | Manta M8P v1.0 | STM32G0B1 | 8 KiB | (see generic) | `klipper-m8p-v1.0.cfg`, `flying-gantry-m8p-v1.0.cfg` |
 | Manta M8P v1.1 | STM32G0B1 | 8 KiB | 8 MHz | `klipper-m8p-v1.1.cfg`, `flying-gantry-m8p-v1.1.cfg` |
 | Manta M8P v2.0 | STM32H723 | 8 KiB | — | `flying-gantry-m8p-v2.0.cfg`, `moving-bed-m8p-v2.0.cfg` |
 | Kraken | STM32H723Z6 | 128 KiB | 25 MHz | `flying-gantry-kraken.cfg`, `moving-bed-kraken.cfg` |
 | Fysetc Spider | STM32F446 | 32 KiB | 12 MHz | `klipper-spider.cfg`, `flying-gantry-spider.cfg` |
 | Fysetc Spider King | STM32F407 (replaceable King core) | 32 KiB | 8 MHz | `klipper-spider-king.cfg` |
+| Makerbase Monster8 V2.0 | STM32F407 | 48 KiB | 8 MHz | `mks-monster8-v2.cfg` (MKS Voron 2.4 config) |
+| Mellow Fly-Super8 | STM32F407 | 32 KiB | 8 MHz | `mellow-super8-printer.cfg` |
+| Mellow Fly-Super8 Pro H723 | STM32H723 | 128 KiB | 25 MHz | `mellow-super8-printer.cfg` plus Mellow's H723 guide |
+| Fysetc Spider v3.0 | STM32F446 | 32 KiB | 12 MHz | `klipper-spider.cfg` plus the FYSETC wiki pinout |
 
 Consequences:
 
@@ -183,14 +187,24 @@ spare sockets run AWD directly.
 
 | Board | Confidence | Source |
 | --- | --- | --- |
-| BigTreeTech Octopus Max EZ | derived | Klipper `generic-bigtreetech-octopus-max-ez.cfg` (`reference/klipper-octopus-max-ez.cfg`) |
+| BigTreeTech Octopus Max EZ | verified | BTT `Firmware/Klipper/generic-bigtreetech-octopus-max-ez.cfg` (`reference/btt-octopus-max-ez.cfg`) plus Klipper's generic file |
 | Makerbase (MKS) Monster8 V1.0 | verified | MKS Voron 2.4 `printer_v2.cfg` plus Klipper `generic-mks-monster8.cfg` |
-| Mellow Super 8 HV | derived | Klipper `generic-mellow-super-infinty-hv.cfg`; 8 MHz crystal from Mellow's FLY-Super8 guide |
+| Makerbase (MKS) Monster8 V2.0 | verified | MKS V2.0 Voron 2.4 `printer_v2.cfg` (`reference/mks-monster8-v2.cfg`); pin map matches V1, layout differs |
+| Mellow Fly-Super8 | verified | Mellow vendor `super8_printer.cfg` and pinout |
+| Mellow Fly-Super8 Pro (H723) | verified | Mellow H723 aliases and Klipper guide |
+| Mellow Super 8 HV | derived | Klipper `generic-mellow-super-infinty-hv.cfg`; Mellow's Fly-Super8 sample assigns Z and E to opposite sockets, so the HV mapping still needs hardware confirmation |
 | FYSETC Spider King | verified | FYSETC `firmware/Klipper/printer.cfg` (`reference/klipper-spider-king.cfg`) plus the vendor wiki pinout |
+| FYSETC Spider v3.0 | verified | FYSETC wiki v2.x/v3.x pin table; adds native CAN on PD0/PD1 |
 
 Mellow markets its nine-driver Flyboard FLY407ZG as the FLY-9 Axis; the
 [FLY-9 product page](https://mellow.klipper.cn/en/docs/ProductDoc/MainBoard/fly-f407zg)
 is cited on the `mellow_flyboard_407zg` entry rather than duplicating the board.
+
+Every Klipper generic config (84 files) and the vendor repositories were surveyed
+for boards with eight or more driver sockets. The unsupported ones were MKS
+Monster8 V2.0, Mellow Fly-Super8 and Super8 Pro, and FYSETC Spider v3.0; all are
+now catalogued with vendor-sourced pins. Spider v3.0 is a separate entry because
+it adds a native CAN transceiver that Spider v1.x/v2.x lack.
 
 Toolhead boards were checked against every toolboard config Klipper ships and the
 vendors' published configs. Added: Mellow FLY SHT36/42 V1, FYSETC H36 Combo V2 and
@@ -229,10 +243,9 @@ gets a warning if an adapter is chosen anyway.
 
 - Wrong pin mapping or inverted homing direction can destroy a printer. Board
   pin data must carry a `source` field and an `confidence` flag.
-- Leviathan has no official upstream template. Its data comes from Klipper's
-  generic cartesian config, and Z1-Z3 are commented out there. Leviathan output
-  must be labelled derived/unverified until a community-contributed upstream
-  mapping exists.
+- LDO's official Voron 2.4 template is now the Leviathan source. It corrects
+  Z1 to its own UART on PD0 and swaps the extruder and bed thermistors (PA1/PA2)
+  relative to the older Klipper generic file.
 - A 350 mm moving-bed CoreXY is unusual; config support is not structural endorsement.
 - Klipper configs drift. Generated bundles must record the source revision /
   date and a `klipper_version` note.
