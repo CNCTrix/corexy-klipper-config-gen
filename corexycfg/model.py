@@ -110,6 +110,8 @@ class Selection:
     probe: dict[str, Any] | None = None
     probe_pin: str | None = None
     probe_control_pin: str | None = None
+    # True when the probe (and BLTouch control) wire to the toolhead MCU.
+    probe_on_toolhead: bool = False
     probe_x_offset: str = "0"
     probe_y_offset: str = "25.0"
     xy_homing: str = "endstop"
@@ -661,12 +663,19 @@ class Catalog:
             resolved_soak = soak
 
         default_probe_pin = None
+        probe_on_toolhead = False
         if probe["section"] == "bltouch" and toolhead and toolhead_pins.get("bltouch"):
             default_probe_pin = toolhead_pins["bltouch"]["sensor_pin"]
+            probe_on_toolhead = True
         elif toolhead and toolhead_pins.get("probe_pin"):
             default_probe_pin = toolhead_pins["probe_pin"]
+            probe_on_toolhead = True
         elif pins.get("probe_pin"):
             default_probe_pin = pins["probe_pin"]
+        if probe_pin:
+            # An explicit pin wins; a bare one keeps the default's MCU, while a
+            # prefixed pin already names its own.
+            probe_on_toolhead = ":" in str(probe_pin) or probe_on_toolhead
         resolved_probe_pin = deep_merge(
             {"pin": default_probe_pin}, {"pin": probe_pin} if probe_pin else {}
         )["pin"]
@@ -770,6 +779,7 @@ class Catalog:
             probe=probe,
             probe_pin=resolved_probe_pin,
             probe_control_pin=resolved_control,
+            probe_on_toolhead=probe_on_toolhead,
             probe_x_offset=resolved_probe_x,
             probe_y_offset=resolved_probe_y,
             xy_homing=xy_homing,

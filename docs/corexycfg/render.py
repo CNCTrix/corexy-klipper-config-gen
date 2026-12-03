@@ -613,9 +613,9 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
 
     probe_id = probe_cfg.get("id", "inductive")
     probe_pin = sel.probe_pin
-    if probe_pin and th and not probe_pin.startswith(("^", "~", "!")):
+    if probe_pin and th and sel.probe_on_toolhead and not probe_pin.startswith(("^", "~", "!")):
         probe_pin = _prefix_pin(probe_pin, mcu)
-    elif probe_pin and th and ":" not in probe_pin:
+    elif probe_pin and th and sel.probe_on_toolhead and ":" not in probe_pin:
         # Preserve modifiers while adding the MCU name.
         lead = ""
         rest = probe_pin
@@ -626,7 +626,13 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
 
     if probe_id == "bltouch":
         control_pin = sel.probe_control_pin
-        if th and control_pin and ":" not in control_pin and "REPLACE_WITH" not in control_pin:
+        if (
+            th
+            and sel.probe_on_toolhead
+            and control_pin
+            and ":" not in control_pin
+            and "REPLACE_WITH" not in control_pin
+        ):
             control_pin = _prefix_pin(control_pin, mcu)
         sensor = probe_pin or "REPLACE_WITH_YOUR_BLTOUCH_SENSOR_PIN"
         if not sensor.startswith("^"):
