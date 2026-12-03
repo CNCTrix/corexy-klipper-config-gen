@@ -282,12 +282,11 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     if probe_id == "sensorless":
         warnings.append("Sensorless homing requires real diag pins and SGTHRS tuning before use.")
     if mesh_bounds is None:
-        if not probe_cfg or probe_cfg.get("id") == "sensorless":
-            warnings.append("Bed mesh omitted: no Z probe is fitted.")
-        else:
-            warnings.append(
-                "Bed mesh omitted: probe offsets leave no usable mesh area inside the bed."
-            )
+        warnings.append(
+            "Bed mesh omitted: no Z probe is fitted."
+            if probe_id == "sensorless"
+            else "Bed mesh omitted: probe offsets leave no usable mesh area inside the bed."
+        )
     if sel.z_homing == "endstop":
         warnings.append(
             "safe_z_home uses the bed center by default; set home_xy_position to the "
@@ -930,12 +929,8 @@ def render_verify_md(selection: Selection) -> str:
         (
             "- [ ] No Z probe fitted; confirm the physical Z endstop is wired and triggers"
             if sel.probe and sel.probe["id"] == "sensorless"
-            else "- [ ] Probe triggers reliably; run `PROBE_CALIBRATE` and save `z_offset`"
-        ),
-        (
-            "- [ ] No Z probe section is expected for sensorless homing"
-            if sel.probe and sel.probe["id"] == "sensorless"
-            else f"- [ ] Probe type is {sel.probe['name'] if sel.probe else 'inductive'}; section and pins match the installed hardware"
+            else f"- [ ] Probe type is {sel.probe['name'] if sel.probe else 'inductive'}; "
+            "section and pins match the installed hardware. Run `PROBE_CALIBRATE` and save `z_offset`"
         ),
         f"- [ ] XY homing is {sel.xy_homing} and Z homing is {sel.z_homing}; endstops/probe verified",
         f"- [ ] {'QGL' if sel.printer['leveling'] == 'quad_gantry_level' else 'Z_TILT_ADJUST'} points are inside the bed and ports are reachable",

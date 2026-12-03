@@ -611,9 +611,9 @@ as the end G-code.
 
 ## Publishing
 
-The repository is public and GitHub Pages is configured from the `/docs` folder.
-Pushing changes to `main` updates the live form. The runtime copies in `docs/`
-must match the root generator; `tests/test_web_form.py` enforces that.
+GitHub Pages is configured from the `/docs` folder. Pushing changes to `main`
+updates the live form. The runtime copies in `docs/` must match the root
+generator; `tests/test_web_form.py` enforces that.
 
 ## License
 

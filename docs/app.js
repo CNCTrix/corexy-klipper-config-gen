@@ -185,10 +185,7 @@ function renderMachine() {
       ${isPreset ? '' : text('custom_bed_size', 'Bed size in mm', state.bed || '', 'Enter the length of one side.')}
       ${state.advanced ? advanced : '<p class="hint">Need custom travel limits? Turn on Advanced mode above.</p>'}
     </div>`;
-  bind('printer', 'printer', () => {
-    const options = revisionsFor(state.printer);
-    if (!options.some(([id]) => id === state.revision)) state.revision = options[0][0];
-  });
+  bind('printer', 'printer');
   bind('revision', 'revision');
   bind('bed', 'bed', () => {
     const value = $('bed').value;

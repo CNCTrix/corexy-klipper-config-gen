@@ -81,14 +81,13 @@ class SpecAuditTests(unittest.TestCase):
 
     def test_reference_sources_exist(self):
         root = Path(__file__).resolve().parent.parent
-        for name in ("boards",):
-            boards = json.loads(
-                (root / "data" / f"{name}.json").read_text(encoding="utf-8")
-            )["boards"]
-            for board in boards:
-                for source in board.get("sources", []):
-                    if source.startswith("reference/"):
-                        self.assertTrue((root / source).exists(), source)
+        boards = json.loads(
+            (root / "data" / "boards.json").read_text(encoding="utf-8")
+        )["boards"]
+        for board in boards:
+            for source in board.get("sources", []):
+                if source.startswith("reference/"):
+                    self.assertTrue((root / source).exists(), source)
 
 
 if __name__ == "__main__":

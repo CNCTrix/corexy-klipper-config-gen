@@ -305,8 +305,9 @@ class Catalog:
             geometry["points"] = _scale_points(
                 geometry.get("points", []), base_x, base_y, target_x, target_y
             )
+        if xy_overridden:
             build_warnings.append(
-                "QGL/Z-tilt points were scaled to the new bed/build area; gantry corners "
+                "QGL/Z-tilt points were scaled to the new build area; gantry corners "
                 "remain from the preset. Verify them for your frame."
             )
 
