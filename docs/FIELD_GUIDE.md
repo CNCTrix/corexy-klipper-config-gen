@@ -9,15 +9,15 @@ in the form's chat helper. For full installation steps see
 
 ### Printer family
 
-`flying_gantry` means the gantry moves up and down while the bed stays fixed. It has four Z motors and uses `QUAD_GANTRY_LEVEL`. `moving_bed` means the gantry stays at one height and the bed rises and falls. It has three Z motors and uses `Z_TILT_ADJUST`. Choose by how your printer is built, not by brand.
+`flying_gantry` means the gantry moves up and down while the bed stays fixed. It has four Z motors and uses `QUAD_GANTRY_LEVEL`. `moving_bed` means the gantry stays at one height and the bed rises and falls. It has three Z motors and uses `Z_TILT_ADJUST`. Choose by how your printer is built, not by brand. The `custom_flying` and `custom_moving` choices are the same mechanics without Voron dimensions: enter your real build volume and the leveling geometry is derived from it.
 
 ### Bed size
 
-Use 250, 300 or 350 mm for the built-in geometry tables. Any other number is a custom bed: the generator scales the nearest preset's QGL/Z-tilt points to the new bed and warns you to review them against your frame.
+Use 250, 300 or 350 mm to keep the built-in preset tables. Any other number is a custom bed: the generator derives the QGL/Z-tilt corners, positions and points from the build dimensions and warns you to measure them against your frame. The custom profiles also accept the three presets as starting sizes, but still derive the geometry.
 
 ### Build area X/Y/Z
 
-These are the software travel limits. By default X and Y follow the bed size and Z follows the family preset. Override them if your frame allows more or less travel than a square bed implies. X/Y overrides scale the QGL/Z-tilt points to the effective build area; verify the scaled points and unchanged gantry corners against your frame.
+These are the software travel limits. By default X and Y follow the bed size and Z follows the family preset. Override them if your frame allows more or less travel than a square bed implies. Overrides or a custom bed derive the QGL/Z-tilt geometry from the new dimensions, keeping probe points on the bed; verify it against your frame or pass measured values with `--gantry-corners`, `--z-positions` and `--level-points`.
 
 ## Mainboard
 

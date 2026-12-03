@@ -325,7 +325,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         )
     if sel.printer["id"] == "moving_bed" and sel.bed == "350":
         warnings.append("A 350mm moving-bed CoreXY is unusual; confirm the frame and bed support are suitable.")
-    if sel.printer["id"] == "moving_bed":
+    if sel.printer["leveling"] == "z_tilt":
         warnings.append(
             "moving-bed CoreXY Z rotation_distance defaults to 8 (TR8x8). Use 4 for TR8x4 or 2 for TR8x2."
         )
@@ -1252,9 +1252,9 @@ def render_verify_md(selection: Selection) -> str:
             lines.append(f"- {sel.board['name']} has no native CAN: a USB-to-CAN adapter is required.")
         if sel.connection == "can" and sel.board["can"]["native"] == "unknown":
             lines.append(f"- CAN support on {sel.board['name']} is unverified; check the board.")
-    if sel.printer["id"] == "moving_bed":
+    if sel.printer["leveling"] == "z_tilt":
         lines.append("- moving-bed CoreXY Z `rotation_distance` assumes TR8x8 (8). TR8x4 = 4, TR8x2 = 2.")
-    if sel.printer["id"] == "flying_gantry":
+    if sel.printer["leveling"] == "quad_gantry_level":
         lines.append(
             "- QGL gantry corners are measured values; confirm them against your frame if leveling behaves oddly."
         )

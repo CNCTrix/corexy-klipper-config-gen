@@ -7,7 +7,8 @@ runtime never reads the `reference/` directory — it is kept only as provenance
 
 ```
 printers[]
-  id, name, kinematics, leveling ("quad_gantry_level" | "z_tilt"), z_motors
+  id, name, short_label, kinematics, leveling ("quad_gantry_level" | "z_tilt"), z_motors
+  derive_geometry  optional; derive leveling geometry from the build instead of sizes
   revisions[]      id, label, notes
   defaults         speeds, distances, microsteps, homing and leveling settings
   sizes            "250" | "300" | "350":
@@ -20,8 +21,12 @@ printers[]
 `xy_max` is the preset square-bed limit; `x_max` and `y_max` are the per-axis
 travel limits used by `[stepper_x]` and `[stepper_y]`, and `z_max` is the Z
 travel limit. The CLI `--build-x/y/z` overrides these at generation time and
-`--bed` accepts non-preset values, in which case the nearest preset supplies
-placeholder leveling points with a warning.
+`--bed` accepts non-preset values. A custom bed, an X/Y build override, or a
+profile with `derive_geometry` regenerates the QGL/Z-tilt corners, Z positions
+and points from the final dimensions (the probe points are clamped to the bed),
+with a warning to measure them. `--gantry-corners`, `--z-positions` and
+`--level-points` replace the derived values and are recorded under
+`selection.geometry` in `manifest.json`.
 
 `leveling` selects both the emitted Klipper section and the command used in the
 `G32` macro. `z_motors` determines how many `stepper_*` sections are rendered;
@@ -151,6 +156,7 @@ selection            printer, revision, bed/build area, board, variant, firmware
                      homing, probe, components
                      (extruder, hotend, motor, fans, hotend_fan, rgb)
                      probe_pins/probe_offsets, diag_pins, z_endstop, bed_soak
+                     geometry (gantry_corners, z_positions or points overrides)
 pin_data_confidence  how well the board pin data is sourced (verified/partial)
 sources              config files and vendor references the bundle is based on
 validation           errors, warnings and the user input still required

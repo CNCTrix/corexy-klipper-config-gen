@@ -29,6 +29,8 @@ test('the printer dropdown covers every gantry, drive and Z combination', async 
   expect(values).toEqual([
     'flying_gantry:ab:4', 'flying_gantry:awd:4',
     'moving_bed:ab:2', 'moving_bed:ab:3', 'moving_bed:ab:4',
+    'custom_flying:ab:4', 'custom_flying:awd:4',
+    'custom_moving:ab:2', 'custom_moving:ab:3', 'custom_moving:ab:4',
   ]);
 });
 

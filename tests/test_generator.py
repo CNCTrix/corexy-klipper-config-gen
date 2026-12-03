@@ -7,7 +7,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from generate import MANIFEST_SCHEMA_VERSION, build_parser, resolve_args, write_bundle
+from generate import (
+    MANIFEST_SCHEMA_VERSION,
+    build_parser,
+    resolve_args,
+    selection_from_manifest,
+    write_bundle,
+)
 from corexycfg.model import Catalog, ConfigError
 from corexycfg.render import render_firmware_md, render_printer_cfg, render_verify_md
 from corexycfg.validate import validate_config
@@ -112,7 +118,7 @@ class GeneratorTests(unittest.TestCase):
     def test_bad_selection_raises(self):
         custom = self.catalog.resolve("flying_gantry", "r2_d", "500", "octopus_v1_1", None, None)
         self.assertTrue(custom.custom_bed)
-        self.assertEqual(custom.build_x, "500.0")
+        self.assertEqual(custom.build_x, "500")
         with self.assertRaises(ConfigError):
             self.catalog.resolve("flying_gantry", "r2_d", "abc", "octopus_v1_1", None, None)
         with self.assertRaises(ConfigError):
@@ -142,17 +148,17 @@ class GeneratorTests(unittest.TestCase):
         self.assertIn("position_max: 320", x_section)
         self.assertIn("position_max: 310", y_section)
         self.assertIn("position_max: 280", z_section)
-        self.assertIn("QGL/Z-tilt points were scaled", config)
+        self.assertIn("derived from the custom build dimensions", config)
         self.assertEqual(validate_config(config, selection).errors, [])
 
-    def test_smaller_build_scales_leveling_points(self):
+    def test_smaller_build_derives_leveling_points(self):
         selection = self.catalog.resolve(
             "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
             build_x="240", build_y="240",
         )
         config = render_printer_cfg(selection, self.today)
-        self.assertIn("   40,20", config)
-        self.assertIn("   200,180", config)
+        self.assertIn("   48,24", config)
+        self.assertIn("   192,168", config)
         self.assertEqual(validate_config(config, selection).errors, [])
 
     def test_validator_rejects_bad_leveling_and_safe_z(self):
@@ -212,13 +218,70 @@ class GeneratorTests(unittest.TestCase):
         )
         self.assertTrue(any("no Z probe is fitted" in error for error in report.errors))
 
-    def test_custom_bed_uses_nearest_preset_points(self):
+    def test_custom_bed_derives_geometry(self):
         selection = self.catalog.resolve("moving_bed", "r2", "400", "kraken", None, None)
         config = render_printer_cfg(selection, self.today)
         self.assertIn("Bed: 400mm", config)
-        self.assertIn("using 350mm leveling points", config)
+        self.assertIn("geometry is derived from the build dimensions", config)
+        self.assertIn("   200,452", config)
+        self.assertIn("   370,5", config)
         self.assertIn("position_max: 400", config.split("[stepper_x]")[1].split("[")[0])
         self.assertEqual(validate_config(config, selection).errors, [])
+
+    def test_custom_flying_printer_derives_geometry_from_build(self):
+        selection = self.catalog.resolve(
+            "custom_flying", "custom", "400", "octopus_v1_1", None, None,
+            build_x="420", build_y="380", build_z="350",
+        )
+        config = render_printer_cfg(selection, self.today)
+        self.assertIn("   480,450", config)
+        self.assertIn("   350,305", config)
+        self.assertIn("position_max: 420", config.split("[stepper_x]")[1].split("[")[0])
+        self.assertEqual(validate_config(config, selection).errors, [])
+
+    def test_custom_moving_printer_supports_two_three_and_four_z(self):
+        for motors, expected in ((2, 2), (3, 3), (4, 4)):
+            selection = self.catalog.resolve(
+                "custom_moving", "custom", "350", "octopus_v1_1", None, None,
+                z_motors=motors,
+            )
+            config = render_printer_cfg(selection, self.today)
+            section = config.split("[z_tilt]")[1].split("[")[0]
+            self.assertEqual(section.count(","), expected * 2)
+            self.assertEqual(validate_config(config, selection).errors, [])
+
+    def test_geometry_overrides_round_trip_through_manifest(self):
+        selection = self.catalog.resolve(
+            "custom_flying", "custom", "300", "octopus_v1_1", None, None,
+            gantry_corners="-50,-10;350,360",
+            level_points="60,30;60,260;240,260;240,30",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = write_bundle(selection, Path(tmp), self.today)
+            stored = json.loads((Path(tmp) / "manifest.json").read_text(encoding="utf-8"))
+        geometry = stored["selection"]["geometry"]
+        self.assertEqual(geometry["gantry_corners"], ["-50,-10", "350,360"])
+        self.assertEqual(geometry["points"][0], "60,30")
+        restored = selection_from_manifest(self.catalog, manifest)
+        self.assertEqual(restored.geometry["gantry_corners"][0], "-50,-10")
+        self.assertIn("   240,30", render_printer_cfg(restored, self.today))
+
+    def test_geometry_overrides_validate_pair_counts(self):
+        with self.assertRaises(ConfigError):
+            self.catalog.resolve(
+                "custom_flying", "custom", "300", "octopus_v1_1", None, None,
+                gantry_corners="-50,-10",
+            )
+        with self.assertRaises(ConfigError):
+            self.catalog.resolve(
+                "custom_moving", "custom", "300", "octopus_v1_1", None, None,
+                z_positions="0,0;300,0",
+            )
+        with self.assertRaises(ConfigError):
+            self.catalog.resolve(
+                "custom_moving", "custom", "300", "octopus_v1_1", None, None,
+                gantry_corners="-50,-10;350,360",
+            )
 
     def test_notes_are_generated(self):
         selection = self.select(bed=300)
