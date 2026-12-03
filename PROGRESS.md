@@ -31,6 +31,9 @@ Updated: 2026-12-03
   CAN adapter, hotend fan and RGB.
 - Klipper's own `ConfigFileReader` parses 527 generated configs in CI, plus a
   check that rejects repeated sections/options that Klipper would merge.
+- `manifest.json` starts with `schema_version` (currently 1), documented in
+  `docs/DATA_MODEL.md` with a consumer example; `MANIFEST_SCHEMA_VERSION` in
+  `generate.py` is the single place to bump.
 - `docs/HARDWARE.md` is generated from the data by `tools/build_compat.py`:
   mainboards, toolhead boards, a full compatibility matrix and the adapters;
   `--check` and `tests/test_compat_page.py` fail when it falls behind.
@@ -39,8 +42,8 @@ Updated: 2026-12-03
 
 - None failing. The Actions form is static: it cannot hide fields that don't
   apply, and a bad `build_area` string only fails once the generator runs.
-- `manifest.json` has no `schema_version`, so downstream scripts must guess the
-  layout.
+- Bundles are still write-only: nothing reads `manifest.json` back yet, so
+  rebuilding a configuration after a data update means re-entering it.
 - Klipper parsing proves syntax, not that pins exist or values are sane; that
   still rests on the validator and vendor pin data.
 - The compatibility page only covers boards, toolheads and adapters; probes,
@@ -48,6 +51,7 @@ Updated: 2026-12-03
 
 ## Next step
 
-Add `schema_version` to `manifest.json` (write it in `write_bundle`, document it
-in `docs/DATA_MODEL.md`, and cover it in the manifest tests) so scripts that read
-a bundle can detect a layout change instead of guessing.
+Add `--from-manifest` to `generate.py`: load a bundle's `manifest.json`, reject a
+`schema_version` it does not know, rebuild the `resolve()` call from `selection`,
+and regenerate the bundle. Test it with a manifest written by `write_bundle` plus
+one with an unknown version and one with a retired id.
