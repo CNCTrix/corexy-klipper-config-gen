@@ -205,6 +205,7 @@ def _awd_carriage_sections(
         pinset = pins[role]
         out.extend([
             f"[carriage carriage_{axis}]",
+            f"axis: {axis}",
             f"endstop_pin: {pinset['endstop_pin']}",
             "position_min: 0",
             f"position_endstop: {limit}",
@@ -214,7 +215,7 @@ def _awd_carriage_sections(
             f"homing_positive_dir: {defaults['homing_positive_dir']}",
             "",
         ])
-    z_lines = ["[carriage carriage_z]"]
+    z_lines = ["[carriage carriage_z]", "axis: z"]
     if virtual_probe:
         z_lines.append("endstop_pin: probe:z_virtual_endstop")
         if zero_homing_retract:

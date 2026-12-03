@@ -61,7 +61,8 @@ class KlipperParseTests(unittest.TestCase):
 
     def assert_config(self, selection) -> None:
         fileconfig, text = self.parse(selection)
-        for section in ("printer", "mcu", "stepper_z", "extruder", "heater_bed"):
+        z_section = "stepper z" if selection.xy_drive == "awd" else "stepper_z"
+        for section in ("printer", "mcu", z_section, "extruder", "heater_bed"):
             self.assertTrue(fileconfig.has_section(section), section)
         self.assert_no_duplicates(text, fileconfig)
 
@@ -97,6 +98,28 @@ class KlipperParseTests(unittest.TestCase):
                 self.assert_config(selection)
             count += 1
         self.assertGreaterEqual(count, 360)
+
+    def test_awd_configs_parse(self):
+        boards = [
+            board_id
+            for board_id, board in self.catalog.boards.items()
+            if "x1" in board["pins"] and "y1" in board["pins"]
+        ]
+        self.assertTrue(boards, "no board exposes x1/y1 driver roles")
+        for board_id in boards:
+            selection = self.catalog.resolve(
+                **{**BASE, "board_id": board_id}, xy_drive="awd"
+            )
+            with self.subTest(board=board_id):
+                self.assert_config(selection)
+                _, text = self.parse(selection)
+                for axis in ("x", "y", "z"):
+                    header = f"[carriage carriage_{axis}]"
+                    self.assertIn(header, text)
+                    block = text.split(header, 1)[1].split("[", 1)[0]
+                    # Klipper's generic kinematics needs axis: on a carriage
+                    # whose name is not simply x, y or z.
+                    self.assertIn(f"axis: {axis}", block)
 
     def test_every_toolhead_and_connection_parses(self):
         for toolhead_id, toolhead in self.catalog.toolheads.items():
