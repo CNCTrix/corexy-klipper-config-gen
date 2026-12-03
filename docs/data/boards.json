@@ -8,8 +8,8 @@
       "confidence": "verified",
       "sources": [
         "reference/klipper-octopus-v1.1.cfg",
-        "reference/corexy2-octopus.cfg",
-        "reference/moving_bed-octopus.cfg"
+        "reference/flying-gantry-octopus.cfg",
+        "reference/moving-bed-octopus.cfg"
       ],
       "firmware_options": [
         {
@@ -126,7 +126,7 @@
       "confidence": "verified",
       "sources": [
         "reference/klipper-octopus-pro-v1.0.cfg",
-        "reference/corexy2-octopus.cfg"
+        "reference/flying-gantry-octopus.cfg"
       ],
       "firmware_options": [
         {
@@ -250,8 +250,8 @@
       "confidence": "verified",
       "sources": [
         "reference/klipper-octopus-pro-v1.1.cfg",
-        "reference/corexy2-octopus.cfg",
-        "reference/moving_bed-octopus.cfg"
+        "reference/flying-gantry-octopus.cfg",
+        "reference/moving-bed-octopus.cfg"
       ],
       "firmware_options": [
         {
@@ -485,8 +485,8 @@
       "confidence": "verified",
       "sources": [
         "reference/klipper-m8p-v1.0.cfg",
-        "reference/corexy2-m8p-v1.0.cfg",
-        "reference/moving_bed-m8p-v2.0.cfg"
+        "reference/flying-gantry-m8p-v1.0.cfg",
+        "reference/moving-bed-m8p-v2.0.cfg"
       ],
       "host": "CB1 / CM4 module runs Klipper host; STM32 is the secondary MCU",
       "firmware_options": [
@@ -595,7 +595,7 @@
       "confidence": "verified",
       "sources": [
         "reference/klipper-m8p-v1.1.cfg",
-        "reference/corexy2-m8p-v1.1.cfg"
+        "reference/flying-gantry-m8p-v1.1.cfg"
       ],
       "host": "CB1 / CM4 module runs Klipper host; STM32 is the secondary MCU",
       "firmware_options": [
@@ -704,8 +704,8 @@
       "name": "BigTreeTech Manta M8P V2.0",
       "confidence": "verified",
       "sources": [
-        "reference/corexy2-m8p-v2.0.cfg",
-        "reference/moving_bed-m8p-v2.0.cfg"
+        "reference/flying-gantry-m8p-v2.0.cfg",
+        "reference/moving-bed-m8p-v2.0.cfg"
       ],
       "host": "CB1 / CM4 module runs Klipper host; STM32 is the secondary MCU",
       "firmware_options": [
@@ -813,8 +813,8 @@
       "name": "BigTreeTech Kraken",
       "confidence": "verified",
       "sources": [
-        "reference/corexy2-kraken.cfg",
-        "reference/moving_bed-kraken.cfg"
+        "reference/flying-gantry-kraken.cfg",
+        "reference/moving-bed-kraken.cfg"
       ],
       "firmware_options": [
         {
@@ -930,7 +930,7 @@
       "confidence": "verified",
       "sources": [
         "reference/klipper-spider.cfg",
-        "reference/corexy2-spider.cfg"
+        "reference/flying-gantry-spider.cfg"
       ],
       "firmware_options": [
         {

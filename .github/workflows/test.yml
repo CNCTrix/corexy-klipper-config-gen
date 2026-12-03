@@ -29,3 +29,11 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Smoke generate on this OS
         run: python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 --out out/smoke
+      - name: Clone Klipper for config parser
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
+        run: git clone --depth 1 https://github.com/Klipper3d/klipper.git "$RUNNER_TEMP/klipper"
+      - name: Klipper config-parse smoke test
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
+        env:
+          KLIPPER_DIR: ${{ runner.temp }}/klipper
+        run: python tests/test_klipper_parse.py -v

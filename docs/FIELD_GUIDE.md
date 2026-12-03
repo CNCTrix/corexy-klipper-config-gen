@@ -17,11 +17,11 @@ Revisions describe versions of the frame/electronics mounting. R2 REV A/B/C/D/D+
 
 ### Bed size
 
-Use 250, 300 or 350 mm for the built-in geometry tables. Any other number is a custom bed: the generator uses the nearest preset's leveling points as placeholders and warns you to review them.
+Use 250, 300 or 350 mm for the built-in geometry tables. Any other number is a custom bed: the generator scales the nearest preset's QGL/Z-tilt points to the new bed and warns you to review them against your frame.
 
 ### Build area X/Y/Z
 
-These are the software travel limits. By default X and Y follow the bed size and Z follows the family preset. Override them if your frame allows more or less travel than a square bed implies. Changing them does **not** recalculate QGL/Z-tilt points.
+These are the software travel limits. By default X and Y follow the bed size and Z follows the family preset. Override them if your frame allows more or less travel than a square bed implies. X/Y overrides scale the QGL/Z-tilt points to the effective build area; verify the scaled points and unchanged gantry corners against your frame.
 
 ## Mainboard
 
@@ -81,7 +81,7 @@ Neopixel count and colour order for toolhead LEDs. If the selected electronics b
 
 ### Probe
 
-Seven sensing options: `inductive`, `klicky`, `tap`, `bltouch`, `beacon`, `cartographer` and `sensorless`. Switch probes use `[probe]`, BLTouch uses `[bltouch]`, Beacon and Cartographer are serial devices with their own sections. See the [README](../README.md#bed-leveling-and-probing).
+Seven sensing options: `inductive`, `klicky`, `tap`, `bltouch`, `beacon`, `cartographer` and `sensorless`. Switch probes use `[probe]`, BLTouch uses `[bltouch]`, Beacon and Cartographer are serial devices with their own sections. `sensorless` means **no Z probe is fitted**: it selects XY stall homing and a physical Z endstop, and the generator omits the probe and bed-mesh sections. See the [README](../README.md#bed-leveling-and-probing).
 
 ### Probe pins and offsets
 
@@ -93,11 +93,11 @@ Pins come from the selected board unless overridden. X/Y offsets are the probe's
 
 ### Z homing
 
-By default Z homes with the selected probe through `probe:z_virtual_endstop`. Choose `endstop` only if you have a physical Z endstop wired.
+By default Z homes with the selected probe through `probe:z_virtual_endstop`. Choose `endstop` only if you have a physical Z endstop wired; selecting `sensorless`/no probe forces this automatically. The generated `[safe_z_home]` uses the bed center as a safe default — change `home_xy_position` to the real Z endstop location.
 
 ### Starter sections
 
-The generated `PRINT_START`/`PRINT_END` macros, bed mesh and input-shaper placeholders are starting points. Tune them after the basic checks pass.
+The generated `PRINT_START`/`PRINT_END` macros, bed mesh and input-shaper placeholders are starting points. The bed-mesh bounds are calculated from the bed size, build limits and probe offsets; with no Z probe, the mesh section is omitted. Tune everything after the basic checks pass.
 
 ## Output
 

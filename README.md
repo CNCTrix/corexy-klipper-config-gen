@@ -6,7 +6,7 @@
 
 It asks a few simple questions and gives you four files to copy onto your printer. You do not need to understand Klipper to use it.
 
-- **Basic mode** (default): printer type, bed size, mainboard, print-head electronics, probe. Four short steps.
+- **Basic mode** (default): printer type and revision, bed size, mainboard, probe. Four short steps.
 - **Advanced mode**: tick the box in the form to also choose custom bed/build sizes, board versions, firmware, toolhead design, extruder, hotend, motor, fans, LEDs, probe pins, homing method and macros.
 
 > **Important:** the files are ready to install, but you still need a computer to copy them to the printer, flash firmware and calibrate. Never power motors or heaters until `VERIFY.md` is complete.
@@ -53,8 +53,7 @@ It asks a few simple questions and gives you four files to copy onto your printe
 ### What does **not** work on a mobile device
 
 - Tapping a `.py` file in the repo does nothing; GitHub displays code but does
-  not execute Python in the repository page.
-- There is no GitHub Pages web app. GitHub Pages cannot run this Python code.
+  not execute Python in the repository page. Use the guided web form instead.
 - Editing `data/*.json` to add new hardware is impractical on a phone.
 - Copying the bundle into `~/printer_data/config/`, flashing MCU firmware,
   finding `/dev/serial/by-id/` or CAN UUIDs, and running calibration commands
@@ -127,7 +126,8 @@ not supported.
 Before anything is called ready, GitHub runs:
 
 - **Spec audit** — asserts documented hardware facts (NEMA 14 pancake = 200 steps, printer Z-motor counts, bed/Z geometry, probe list, CAN capability)
-- **Python tests** — 71+ tests covering generation, compatibility pairs, probes, homing and web-form assets
+- **Python tests** — 80+ tests covering generation, compatibility pairs, probes, homing, references and web-form assets
+- **Klipper config parser** — parses representative generated configs with Klipper's own `ConfigFileReader` on Linux
 - **Browser tests** — the form served exactly like GitHub Pages, in desktop Chromium, iPhone/WebKit and Android/Pixel emulation
 - **Cross-platform tests** — Ubuntu, Ubuntu ARM, macOS and Windows
 - **Live smoke test** — checks every deployed file on the real Pages URL returns HTTP 200 after each deployment
@@ -176,9 +176,9 @@ uses Pyodide to run the **same Python generator** in your browser — nothing is
 uploaded, and custom bed/build-area values work. The first load downloads the
 Pyodide runtime, so it needs an internet connection once.
 
-The form walks through: printer → bed size → mainboard → print-head electronics →
-probe → review → download. In Advanced mode it also asks about toolhead parts and
-custom settings. Every field has a **?** button that shows a short explanation on
+The form walks through: printer and revision → bed size → mainboard → probe →
+review → download. In Advanced mode it also asks about print-head electronics,
+toolhead parts and custom settings. Every field has a **?** button that shows a short explanation on
 the same page, with a link to the full [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md)
 if you want more detail. The form never navigates away or loses your progress.
 
@@ -330,8 +330,10 @@ See [`data/toolhead_designs.json`](data/toolhead_designs.json) and
 ## Bed leveling and probing
 
 `flying_gantry` uses `QUAD_GANTRY_LEVEL` with four Z motors. `moving_bed` uses
-`Z_TILT_ADJUST` with three Z motors. Both include documented probe points for the
-bed presets and a `[bed_mesh]` starter section sized to your build area.
+`Z_TILT_ADJUST` with three Z motors. QGL/Z-tilt points come from the bed presets
+and are scaled when you choose a custom bed or smaller X/Y build area. The
+`[bed_mesh]` starter is calculated from the bed, build limits and probe offsets
+so the probe stays over the bed; it is omitted when no Z probe is fitted.
 
 Probe options:
 
@@ -343,7 +345,7 @@ Probe options:
 | `bltouch` | `bltouch` | Requires a sensor pin (with pull-up) and a control pin. |
 | `beacon` | `beacon` | Connects by USB serial; no MCU pin. Measure offsets and trigger distance. |
 | `cartographer` | `cartographer` | Connects by USB serial or CAN. Set homing_retract_dist to 0 on Z. |
-| `sensorless` | `sensorless` | Uses TMC StallGuard diag pins. Requires real diag pin values and SGTHRS tuning. |
+| `sensorless` | none | No Z probe: uses TMC StallGuard for X/Y and the physical Z endstop. Requires real diag pins and SGTHRS tuning. |
 
 ## Homing options
 
@@ -353,10 +355,15 @@ emits active `virtual_endstop` settings, DIAG pins, `driver_SGTHRS` (TMC2209/224
 or `driver_SGT` (TMC5160), a `HOME_SEQ` macro that homes one axis at a time, and
 warnings until real pins and thresholds are supplied via `--xy-diag-x/--xy-diag-y`.
 
-Z homes with the selected probe by default (`--z-homing probe`). Every probe type
-sets `endstop_pin: probe:z_virtual_endstop` on `[stepper_z]`. If you have a physical
-Z endstop, choose `--z-homing endstop` to keep `position_endstop` and the board's
-Z endstop pin. Beacon and Cartographer additionally set `homing_retract_dist: 0`.
+Z homes with the selected probe by default (`--z-homing probe`). Switch, BLTouch,
+Beacon and Cartographer probes set `endstop_pin: probe:z_virtual_endstop` on
+`[stepper_z]`. If you have a physical Z endstop, choose `--z-homing endstop` to
+keep `position_endstop` and the board's Z endstop pin. Selecting the
+`sensorless`/no-probe option forces this automatically. Beacon and Cartographer
+additionally set `homing_retract_dist: 0`.
+
+The generated `[safe_z_home]` uses the bed center as a safe default. Change
+`home_xy_position` to the measured Z endstop location before homing.
 
 Probe offsets are starting values — run `PROBE_CALIBRATE`. Sensorless thresholds
 must be tuned with `SET_TMC_FIELD`; see
@@ -370,7 +377,7 @@ the build:
 - Extruder/hotend choices not supported by the selected toolhead design
 - Fan setup differing from the design's typical configuration
 - Toolhead electronics board physically unmapped to the chosen design
-- Build area larger or smaller than the bed, and non-positive Z
+- Build area larger or smaller than the bed (non-positive build sizes are rejected)
 - CAN capability, Z-motor count, driver variants and derived pin data
 - Placeholder serials/UUIDs and sensorless-homing tuning requirements
 
@@ -604,11 +611,9 @@ as the end G-code.
 
 ## Publishing
 
-The repository is currently private. When you are ready to make it public:
-
-```powershell
-& 'G:\Projects\gh-cli\bin\gh.exe' repo edit CNCTrix/corexy-klipper-config-gen --visibility public
-```
+The repository is public and GitHub Pages is configured from the `/docs` folder.
+Pushing changes to `main` updates the live form. The runtime copies in `docs/`
+must match the root generator; `tests/test_web_form.py` enforces that.
 
 ## License
 

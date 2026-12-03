@@ -10,10 +10,11 @@ let rawData = {};
 let code = {};
 let knowledge = [];
 let pyodide = null;
+let pyStderr = [];
 let step = 0;
 
 const helpMap = {
-  printer: 'printer_family', bed: 'bed_size', custom_bed_size: 'bed_size',
+  printer: 'printer_family', revision: 'revision', bed: 'bed_size', custom_bed_size: 'bed_size',
   build_x: 'build_area', build_y: 'build_area', build_z: 'build_area',
   board: 'mainboard', variant: 'board_variant', firmware: 'firmware',
   toolhead: 'toolhead_board', toolhead_variant: 'toolhead_variant', connection: 'connection',
@@ -167,6 +168,10 @@ function renderMachine() {
     p.id === 'flying_gantry'
       ? 'Flying gantry — bed stays still'
       : 'Moving bed — bed moves up and down']);
+  const revisionOptions = revisionsFor(state.printer);
+  if (!revisionOptions.some(([id]) => id === state.revision)) {
+    state.revision = revisionOptions[0][0];
+  }
   const advanced = `
     ${text('build_x', 'Build width X (mm)', state.build_x, 'Leave blank to use the bed size.')}
     ${text('build_y', 'Build depth Y (mm)', state.build_y, 'Leave blank to use the bed size.')}
@@ -175,11 +180,16 @@ function renderMachine() {
     <div class="card">
       <h2>1. Your printer</h2>
       ${select('printer', 'Which kind of printer do you have?', familyOptions, state.printer)}
+      ${select('revision', 'Which revision?', revisionOptions, state.revision)}
       ${select('bed', 'How big is the bed?', bedOptions, isPreset ? state.bed : 'custom')}
       ${isPreset ? '' : text('custom_bed_size', 'Bed size in mm', state.bed || '', 'Enter the length of one side.')}
       ${state.advanced ? advanced : '<p class="hint">Need custom travel limits? Turn on Advanced mode above.</p>'}
     </div>`;
-  bind('printer', 'printer');
+  bind('printer', 'printer', () => {
+    const options = revisionsFor(state.printer);
+    if (!options.some(([id]) => id === state.revision)) state.revision = options[0][0];
+  });
+  bind('revision', 'revision');
   bind('bed', 'bed', () => {
     const value = $('bed').value;
     state.bed = value === 'custom' ? '' : value;
@@ -281,8 +291,13 @@ function renderProbe() {
       ${state.advanced ? advanced : '<p class="hint">Standard settings are used. Turn on Advanced mode for offsets, pins and homing choices.</p>'}
     </div>`;
   bind('probe', 'probe', () => {
-    if ($('probe').value === 'sensorless') state.xy_homing = 'sensorless';
-    else if (state.xy_homing === 'sensorless') state.xy_homing = 'endstop';
+    if ($('probe').value === 'sensorless') {
+      state.xy_homing = 'sensorless';
+      state.z_homing = 'endstop';
+    } else if (state.xy_homing === 'sensorless') {
+      state.xy_homing = 'endstop';
+      if (state.z_homing === 'endstop') state.z_homing = 'probe';
+    }
   });
   ['probe_pin', 'probe_control_pin', 'probe_x_offset', 'probe_y_offset',
     'xy_homing', 'xy_diag_x', 'xy_diag_y', 'z_homing', 'starters', 'output_name']
@@ -292,6 +307,7 @@ function renderProbe() {
 function renderReview() {
   const rows = Object.entries({
     'Printer': state.printer,
+    'Revision': state.revision,
     'Bed': state.bed,
     'Build area': [state.build_x, state.build_y, state.build_z].filter(Boolean).join(' x ') || 'presets',
     'Mainboard': [state.board, state.variant, state.firmware].filter(Boolean).join(' / '),
@@ -352,6 +368,7 @@ function buildArgs() {
   add('--xy-diag-x', state.xy_diag_x);
   add('--xy-diag-y', state.xy_diag_y);
   if (state.starters === 'no') args.push('--no-starters');
+  args.push('--fail-on-errors');
   return { args, safeName };
 }
 
@@ -360,12 +377,15 @@ async function generate() {
   const button = $('generate');
   button.disabled = true;
   button.textContent = 'Generating… (first load may take a minute)';
+  $('error').hidden = true;
+  $('error').textContent = '';
+  pyStderr = [];
   try {
     if (!pyodide) {
       pyodide = await loadPyodide({
         indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/',
         stdout: (line) => console.log(line),
-        stderr: (line) => console.error(line),
+        stderr: (line) => { pyStderr.push(String(line)); console.error(line); },
       });
       const encode = (text) => new TextEncoder().encode(text);
       pyodide.FS.mkdirTree('/generator/corexycfg');
@@ -396,6 +416,11 @@ os.chdir("/work")
 import generate
 rc = generate.main(list(argv))
     `);
+    const rc = Number(pyodide.globals.get('rc'));
+    if (rc !== 0) {
+      const detail = pyStderr.filter(Boolean).slice(-12).join('\n');
+      throw new Error(detail || `Generator exited with code ${rc}.`);
+    }
 
     const folder = `/work/out/${safeName}`;
     const files = ['printer.cfg', 'FIRMWARE.md', 'VERIFY.md', 'manifest.json'];
@@ -425,8 +450,13 @@ rc = generate.main(list(argv))
 }
 
 function showError(error) {
+  let message = error && error.message;
+  if (message && typeof message === 'object') {
+    try { message = JSON.stringify(message); } catch { message = String(message); }
+  }
+  if (!message) message = String(error);
   $('error').hidden = false;
-  $('error').textContent = `Something went wrong:\n${error.message || error}`;
+  $('error').textContent = `Something went wrong:\n${message}`;
 }
 
 $('advanced-mode').addEventListener('change', (event) => {

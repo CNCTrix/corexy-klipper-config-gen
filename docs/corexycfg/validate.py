@@ -36,6 +36,14 @@ class ValidationReport:
         return not self.errors
 
 
+def _coordinate(value: str) -> tuple[float, float] | None:
+    try:
+        x_text, y_text = value.split(",", 1)
+        return float(x_text), float(y_text)
+    except (AttributeError, ValueError):
+        return None
+
+
 def _parse_sections(text: str) -> tuple[dict[str, list[tuple[str, str]]], list[str]]:
     sections: dict[str, list[tuple[str, str]]] = {}
     errors: list[str] = []
@@ -112,16 +120,43 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
                 report.errors.append(f"[{section_name}] {key} resolved to None")
             if "REPLACE_WITH" in value:
                 report.required_input.append(f"[{section_name}] {key}: {value}")
-            if key.endswith("_pin") and value and "REPLACE" not in value:
+            if (key.endswith("_pin") or key == "pin") and value and "REPLACE" not in value:
                 used_pins.setdefault(value, []).append(f"[{section_name}] {key}")
 
     for pin, owners in sorted(used_pins.items()):
         if len(owners) > 1:
             report.warnings.append(f"pin {pin} is used by multiple entries: {', '.join(owners)}")
 
+    for section_name, entries in sections.items():
+        for key, value in entries:
+            if key != "endstop_pin" or not value.endswith(":virtual_endstop"):
+                continue
+            provider = value[: -len(":virtual_endstop")]
+            if provider == "probe":
+                if not any(
+                    name in sections
+                    for name in ("probe", "bltouch", "beacon", "cartographer")
+                ):
+                    report.errors.append(
+                        f"[{section_name}] {key} uses probe:z_virtual_endstop but no "
+                        "[probe]/[bltouch]/[beacon]/[cartographer] section provides it"
+                    )
+            elif provider.startswith("tmc") and "_stepper_" in provider:
+                driver, _, stepper = provider.partition("_")
+                expected = f"{driver} {stepper}"
+                if expected not in sections:
+                    report.errors.append(
+                        f"[{section_name}] {key} uses {value} but section [{expected}] "
+                        "is missing"
+                    )
+
     if selection is not None:
         report.warnings.extend(selection.build_warnings or [])
         report.warnings.extend(selection.compat_warnings or [])
+        if selection.probe and selection.probe["id"] == "sensorless" and selection.z_homing == "probe":
+            report.errors.append(
+                "sensorless homing has no Z probe; Z homing must use the physical endstop"
+            )
         if selection.probe:
             probe = selection.probe
             if probe.get("serial_placeholder"):
@@ -195,11 +230,42 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
                     f"for a {selection.bed}mm {selection.printer['name']}"
                 )
 
+        limit_x = float(expected_x)
+        limit_y = float(expected_y)
+        for level_name in ("quad_gantry_level", "z_tilt"):
+            for key, value in sections.get(level_name, []):
+                if key != "points":
+                    continue
+                point = _coordinate(value)
+                if point is None:
+                    continue
+                x, y = point
+                if not (0 <= x <= limit_x and 0 <= y <= limit_y):
+                    report.errors.append(
+                        f"[{level_name}] point {value} is outside the build area "
+                        f"0..{limit_x:g} x 0..{limit_y:g}"
+                    )
+
+        safe_home = dict(sections.get("safe_z_home", []))
+        home_xy = safe_home.get("home_xy_position")
+        if home_xy and "REPLACE" not in home_xy:
+            point = _coordinate(home_xy)
+            if point is None:
+                report.errors.append(
+                    f"[safe_z_home] home_xy_position {home_xy!r} is not an X,Y pair"
+                )
+            else:
+                x, y = point
+                if not (0 <= x <= limit_x and 0 <= y <= limit_y):
+                    report.errors.append(
+                        f"[safe_z_home] home_xy_position {home_xy} is outside the "
+                        f"build area 0..{limit_x:g} x 0..{limit_y:g}"
+                    )
+
     # Generic placeholder detection that does not depend on exact strings.
     for token, description in (
         (SERIAL_PLACEHOLDER, "MCU serial"),
         (THERMISTOR_PLACEHOLDER, "thermistor type"),
-        ("-10,-10", "safe Z home XY"),
     ):
         if token in text and not any(token in entry for entry in report.required_input):
             report.required_input.append(description)
