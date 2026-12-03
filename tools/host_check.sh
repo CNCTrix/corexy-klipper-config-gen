@@ -41,7 +41,7 @@ fail() { # fail <stage> <note> <log>
     FAILED=$((FAILED + 1))
     if [ -n "${3:-}" ] && [ -f "$3" ]; then
         tail -n 25 "$3" | sed 's/^/    /'
-        annotate error "$1 failed: $2. $(tail -n 12 "$3")"
+        annotate error "$1 failed: $2. $(tail -n 40 "$3")"
     else
         annotate error "$1 failed: $2"
     fi
