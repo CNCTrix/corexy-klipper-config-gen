@@ -338,7 +338,11 @@
         "probe_pin": null,
         "endstop_x": null,
         "endstop_y": null,
-        "adxl": null
+        "adxl": {
+          "chip": "lis2dw",
+          "cs_pin": "PB1",
+          "spi_bus": "spi2_PB2_PB11_PB10"
+        }
       },
       "notes": []
     },
@@ -383,7 +387,11 @@
         "probe_pin": null,
         "endstop_x": null,
         "endstop_y": null,
-        "adxl": null
+        "adxl": {
+          "chip": "lis2dw",
+          "cs_pin": "PB1",
+          "spi_bus": "spi2_PB2_PB11_PB10"
+        }
       },
       "notes": []
     },
@@ -427,7 +435,11 @@
         "probe_pin": null,
         "endstop_x": null,
         "endstop_y": null,
-        "adxl": null
+        "adxl": {
+          "chip": "lis2dw",
+          "cs_pin": "gpio1",
+          "spi_bus": "spi0a"
+        }
       },
       "notes": [
         "USB-only board; no CAN mode.",
@@ -853,7 +865,8 @@
       "confidence": "verified",
       "sources": [
         "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_lis3dh/cfg",
-        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_lis3dh"
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_lis3dh",
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_lis3dh/adxl"
       ],
       "connections": [
         "can",
@@ -891,7 +904,15 @@
         "probe_pin": "^gpio3",
         "endstop_x": "!gpio21",
         "endstop_y": null,
-        "adxl": null,
+        "adxl": {
+          "chip": "lis3dh",
+          "cs_pin": "gpio9",
+          "spi": {
+            "sclk": "gpio10",
+            "mosi": "gpio11",
+            "miso": "gpio12"
+          }
+        },
         "bltouch": {
           "sensor_pin": "^gpio3",
           "control_pin": "gpio7"
