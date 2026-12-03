@@ -196,7 +196,7 @@
         },
         "fan_pin": "gpio13",
         "hotend_fan_pin": "gpio14",
-        "neopixel_pin": null,
+        "neopixel_pin": "gpio16",
         "probe_pin": null,
         "endstop_x": null,
         "endstop_y": null,
@@ -431,9 +431,9 @@
           "heater_pin": "gpio7",
           "sensor_pin": "gpio26"
         },
-        "fan_pin": null,
-        "hotend_fan_pin": null,
-        "neopixel_pin": null,
+        "fan_pin": "gpio14",
+        "hotend_fan_pin": "gpio4",
+        "neopixel_pin": "gpio15",
         "probe_pin": null,
         "endstop_x": null,
         "endstop_y": null,
@@ -445,8 +445,7 @@
         }
       },
       "notes": [
-        "USB-only board; no CAN mode.",
-        "The sample config does not define fans \u2014 add them manually from the board pinout."
+        "USB-only board; no CAN mode."
       ]
     },
     {
@@ -486,7 +485,7 @@
         },
         "fan_pin": "PA4",
         "hotend_fan_pin": "PA3",
-        "neopixel_pin": null,
+        "neopixel_pin": "PA8",
         "probe_pin": null,
         "endstop_x": null,
         "endstop_y": null,
