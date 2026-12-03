@@ -148,6 +148,135 @@ const state = {
   starters: 'yes', output_name: 'configuration', bed_soak: '', advanced: false,
 };
 
+const STATE_KEY = 'corexycfg.selection';
+const STATE_VERSION = 1;
+const stateDefaults = { ...state };
+
+function changedState() {
+  const picks = {};
+  for (const [key, value] of Object.entries(state)) {
+    if (stateDefaults[key] !== value) picks[key] = value;
+  }
+  return picks;
+}
+
+function statePayload() {
+  return JSON.stringify({ v: STATE_VERSION, s: changedState() });
+}
+
+function readPayload(raw) {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.v !== STATE_VERSION) return null;
+    if (!parsed.s || typeof parsed.s !== 'object') return null;
+    return parsed.s;
+  } catch (error) {
+    return null;
+  }
+}
+
+function hashPayload() {
+  const hash = window.location.hash;
+  if (!hash.startsWith('#s=')) return null;
+  try {
+    return decodeURIComponent(hash.slice(3));
+  } catch (error) {
+    return null;
+  }
+}
+
+function applyPayload(picks) {
+  let applied = false;
+  for (const [key, value] of Object.entries(picks || {})) {
+    if (!(key in state) || typeof value !== typeof state[key]) continue;
+    state[key] = value;
+    applied = true;
+  }
+  return applied;
+}
+
+// A shared link wins over the last local selection, so opening someone else's
+// URL shows their configuration rather than yours.
+function restoreState() {
+  const fromHash = readPayload(hashPayload());
+  if (fromHash) return fromHash;
+  try {
+    return readPayload(localStorage.getItem(STATE_KEY));
+  } catch (error) {
+    return null;
+  }
+}
+
+function storeState() {
+  const payload = statePayload();
+  try {
+    localStorage.setItem(STATE_KEY, payload);
+  } catch (error) {
+    // Private browsing and storage policies can refuse writes; the URL still works.
+  }
+  const hash = `#s=${encodeURIComponent(payload)}`;
+  if (window.location.hash !== hash) {
+    window.history.replaceState(null, '', hash);
+  }
+}
+
+function optionExists(options, id) {
+  return options.some((item) => item.id === id);
+}
+
+// Stored ids can disappear when the data changes, so every restored value is
+// checked against the loaded catalog and replaced with the default if unknown.
+function sanitizeState() {
+  const pick = (options, id, fallback) => (optionExists(options, id) ? id : fallback);
+  state.printer = pick(data.printers, state.printer, data.printers[0].id);
+  if (state.bed !== '' && !/^\d+(\.\d+)?$/.test(state.bed)) state.bed = '300';
+  state.board = pick(data.boards, state.board, data.boards[0].id);
+  const board = data.boards.find((item) => item.id === state.board) || data.boards[0];
+  if (!board.variants.some((item) => item.id === state.variant)) state.variant = '';
+  if (!board.firmware_options.some((item) => item.id === state.firmware)) state.firmware = '';
+  if (state.toolhead !== 'none' && !optionExists(data.toolheads, state.toolhead)) {
+    state.toolhead = 'none';
+  }
+  const toolhead = data.toolheads.find((item) => item.id === state.toolhead);
+  if (!toolhead) {
+    state.toolhead_variant = '';
+    state.connection = 'auto';
+    state.can_adapter = '';
+  } else {
+    if (!(toolhead.variants || []).some((item) => item.id === state.toolhead_variant)) {
+      state.toolhead_variant = '';
+    }
+    if (!['auto'].concat(toolhead.connections).includes(state.connection)) {
+      state.connection = 'auto';
+    }
+  }
+  if (state.can_adapter && !optionExists(data.canAdapters, state.can_adapter)) {
+    state.can_adapter = '';
+  }
+  if (state.design !== 'none' && !optionExists(data.designs, state.design)) state.design = 'none';
+  const components = {
+    extruder: 'extruders', hotend: 'hotends', motor: 'motors',
+    fans: 'fans', hotend_fan: 'hotend_fans', rgb: 'rgb',
+  };
+  for (const [key, kind] of Object.entries(components)) {
+    if (state[key] !== 'default' && !optionExists(data.components[kind], state[key])) {
+      state[key] = 'default';
+    }
+  }
+  state.probe = pick(data.probes, state.probe, data.probes[0].id);
+  if (!['endstop', 'sensorless'].includes(state.xy_homing)) state.xy_homing = 'endstop';
+  if (!['probe', 'endstop'].includes(state.z_homing)) state.z_homing = 'probe';
+  if (!['yes', 'no'].includes(state.starters)) state.starters = 'yes';
+  if (!state.output_name) state.output_name = 'configuration';
+  for (const key of ['build_x', 'build_y', 'build_z', 'probe_pin', 'probe_control_pin',
+    'probe_x_offset', 'probe_y_offset', 'xy_diag_x', 'xy_diag_y',
+    'z_endstop_x', 'z_endstop_y', 'bed_soak']) {
+    if (typeof state[key] !== 'string') state[key] = '';
+  }
+  state.advanced = Boolean(state.advanced);
+}
+
 function activeSteps() {
   return state.advanced ? steps : [steps[0], steps[1], steps[4], steps[5]];
 }
@@ -206,6 +335,10 @@ async function boot() {
     state.printer = data.printers[0].id;
     state.board = data.boards[0].id;
     state.probe = data.probes[0].id;
+
+    applyPayload(restoreState());
+    sanitizeState();
+    $('advanced-mode').checked = state.advanced;
 
     $('loading').hidden = true;
     $('wizard').hidden = false;
@@ -445,6 +578,7 @@ function renderStep() {
     if ($(id)) showFieldError(id, fieldErrors[id] || '');
   }
   updateControls();
+  storeState();
 }
 
 function buildArgs() {
@@ -592,5 +726,14 @@ $('next').addEventListener('click', () => {
   if (step < activeSteps().length - 1) { step += 1; renderStep(); }
 });
 $('generate').addEventListener('click', generate);
+window.addEventListener('hashchange', () => {
+  const picks = readPayload(hashPayload());
+  if (!picks) return;
+  applyPayload(picks);
+  sanitizeState();
+  $('advanced-mode').checked = state.advanced;
+  step = 0;
+  renderStep();
+});
 
 boot();
