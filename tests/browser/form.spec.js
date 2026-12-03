@@ -134,6 +134,27 @@ test('moving bed generation uses the chosen revision', async ({ page }) => {
   expect(printerCfg).not.toContain('moving-bed CoreXY R1 ');
 });
 
+test('sensorless bundle homes X/Y before the physical Z switch', async ({ page }) => {
+  generationOnly();
+  test.setTimeout(180000);
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('#next').click();
+  await page.locator('#next').click();
+  await expect(page.locator('#probe')).toBeVisible();
+  await page.selectOption('#probe', 'sensorless');
+  await toReview(page);
+  await page.locator('#generate').click();
+  await expect(page.locator('#downloads a')).toHaveCount(4, { timeout: 120000 });
+
+  const printerCfg = await downloadText(page, 'printer.cfg');
+  expect(printerCfg).not.toContain('\n[safe_z_home]\n');
+  const sequence = printerCfg.split('[gcode_macro HOME_SEQ]')[1].split('\n[')[0];
+  expect(sequence).toContain('G28 Z0');
+  expect(sequence.indexOf('G28 Y0')).toBeLessThan(sequence.indexOf('G28 Z0'));
+  expect(sequence.indexOf('G28 X0')).toBeLessThan(sequence.indexOf('G28 Z0'));
+});
+
 test('generator errors are readable and point at the field', async ({ page }) => {
   generationOnly();
   test.setTimeout(180000);

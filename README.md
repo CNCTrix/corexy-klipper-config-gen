@@ -365,11 +365,18 @@ keep `position_endstop` and the board's Z endstop pin. Selecting the
 `sensorless`/no-probe option forces this automatically. Beacon and Cartographer
 additionally set `homing_retract_dist: 0`.
 
+`G32` and the starter `PRINT_START` run one commissioning sequence in every
+mode: home X/Y (`G28` for endstops, the generated `HOME_SEQ` macro for stall
+homing, which homes Y, moves clear, pauses, then homes X), move to the bed
+centre, home Z, level the bed (`QUAD_GANTRY_LEVEL` or `Z_TILT_ADJUST`), then home
+Z once more so the leveling offset is referenced to the probe or switch.
+`PRINT_START` maps the mesh after that sequence.
+
 The generated `[safe_z_home]` uses the bed center as a safe default for probe
 homing; refine `home_xy_position` if the probe sits far from the nozzle. With a
-physical Z endstop (including `none` and `sensorless`) the section is omitted,
-because Klipper then homes Z at the current XY — add `[safe_z_home]` only if your
-switch is not near the XY home corner.
+physical Z endstop (including `none` and `sensorless`) the section is omitted, so
+Z homes at the XY home corner and the final re-home repeats the XY home; add
+`[safe_z_home]` with the measured switch position if the switch is elsewhere.
 
 Probe offsets are starting values — run `PROBE_CALIBRATE`. Sensorless thresholds
 must be tuned with `SET_TMC_FIELD`; see

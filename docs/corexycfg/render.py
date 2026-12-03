@@ -293,8 +293,9 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         )
     if not virtual_probe:
         warnings.append(
-            "[safe_z_home] is omitted because Z homes on a physical endstop; add it with "
-            "the measured switch XY if the switch is not at the XY home corner."
+            "[safe_z_home] is omitted because Z homes on a physical endstop; homing "
+            "runs X/Y first so Z homes at the XY home corner. Add [safe_z_home] with "
+            "the measured switch position if the switch is elsewhere."
         )
     if sel.xy_homing == "sensorless":
         if "REPLACE_WITH" in sel.xy_diag_x or "REPLACE_WITH" in sel.xy_diag_y:
@@ -363,7 +364,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             (
                 "#   3. [safe_z_home] home_xy_position -> bed-center default; refine for your probe"
                 if virtual_probe
-                else "#   3. [safe_z_home] omitted: Z homes at the current XY; add it for a corner switch"
+                else "#   3. [safe_z_home] omitted: X/Y home first, then Z at the XY home corner"
             ),
             "#   4. PROBE_CALIBRATE for z_offset, then PID tuning and rotation_distance checks",
         ])
@@ -670,25 +671,27 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         ])
         level_command = "Z_TILT_ADJUST"
 
+    safe_x = min(float(sel.bed), float(sel.build_x)) / 2
+    safe_y = min(float(sel.bed), float(sel.build_y)) / 2
     home_command = "HOME_SEQ" if sel.xy_homing == "sensorless" else "G28"
     if sel.xy_homing == "sensorless":
-        out.extend([
+        sequence = [
             "[gcode_macro HOME_SEQ]",
             "gcode:",
             "    G90",
-            "    G28 Z0",
-            "    G0 Z10 F1200",
             "    G28 Y0",
             "    G0 Y5 F1200",
             "    G4 P2000",
             "    G28 X0",
             "    G0 X5 F1200",
-            "",
-        ])
+        ]
+        if virtual_probe:
+            # Z homes on the probe: reach the bed centre before probing.
+            sequence.append(f"    G0 X{safe_x:g} Y{safe_y:g} F6000")
+        sequence.extend(["    G28 Z0", ""])
+        out.extend(sequence)
 
     if virtual_probe:
-        safe_x = min(float(sel.bed), float(sel.build_x)) / 2
-        safe_y = min(float(sel.bed), float(sel.build_y)) / 2
         out.extend([
             "[safe_z_home]",
             "# Usable-area center default; refine after PROBE_CALIBRATE if the probe is far from the nozzle.",
@@ -699,17 +702,25 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         ])
     else:
         out.extend([
-            "# [safe_z_home] omitted: Z homes at the current XY on the physical Z endstop.",
+            "# [safe_z_home] omitted: homing reaches the XY home corner before Z.",
             "# If the switch is not near the XY home corner, add:",
             "# [safe_z_home]",
             "# home_xy_position: <measured X>,<measured Y>",
             "",
         ])
+    if virtual_probe:
+        final_home = ["    G28 Z0"]
+        final_note = "# Final Z home after leveling: the safe Z home returns to the probe position."
+    else:
+        final_home = [f"    {home_command}"]
+        final_note = "# Final home after leveling: a corner Z switch needs X/Y back at the corner."
     out.extend([
         "[gcode_macro G32]",
+        final_note,
         "gcode:",
         f"    {home_command}",
         f"    {level_command}",
+        *final_home,
         f"    G0 X{geometry['park'][0]} Y{geometry['park'][1]} Z20 F6000",
         "",
         "[gcode_macro PARK]",
@@ -731,6 +742,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             "    M104 S0",
             f"    {home_command}",
             f"    {level_command}",
+            *final_home,
             *(["    BED_MESH_CALIBRATE"] if mesh_bounds else []),
             f"    G0 X{park_x} Y{park_y} Z20 F6000",
             "    M190 S{BED}",
@@ -865,13 +877,14 @@ def render_firmware_md(selection: Selection) -> str:
         "",
         f"- XY: {sel.xy_homing}",
         f"- Z: {sel.z_homing}",
+        "- Order: home X/Y, bed centre, initial Z home, leveling, final Z home.",
     ]
     if sel.xy_homing == "sensorless":
         lines += [
             "- Sensorless homing uses TMC StallGuard DIAG pins. Tune `driver_SGTHRS` "
             "(TMC2209/2240) or `driver_SGT` (TMC5160) with `SET_TMC_FIELD`.",
-            "- Use the generated `HOME_SEQ` macro: home Z, lift, home Y, move away, "
-            "pause 2 seconds, then home X.",
+            "- Use the generated `HOME_SEQ` macro: home Y, move away, pause 2 seconds, "
+            "home X, move to the bed centre, then home Z.",
             "- Reference: https://www.klipper3d.org/TMC_Drivers.html#sensorless-homing",
         ]
     if sel.probe:
@@ -951,8 +964,8 @@ def render_verify_md(selection: Selection) -> str:
         "- [ ] X and Y endstops trigger when manually actuated (`QUERY_ENDSTOPS`)",
         "- [ ] Z endstop triggers at the expected height",
         (
-            "- [ ] Z homes at the current XY on the physical endstop; add `[safe_z_home]` "
-            "if the switch is not at the XY home corner"
+            "- [ ] `G32`/`PRINT_START` run X/Y, bed centre, Z, leveling, then a final "
+            "home; add `[safe_z_home]` if the switch is not at the XY home corner"
             if sel.z_homing == "endstop"
             else "- [ ] `home_xy_position` in `[safe_z_home]` reaches the probe safely"
         ),
