@@ -143,6 +143,7 @@ generator_version    generator release that wrote the bundle
 generated_on         ISO date the bundle was written
 selection            printer, revision, bed/build area, board, variant, firmware,
                      toolhead, connection, can_adapter, homing, probe, components
+                     (extruder, hotend, motor, fans, hotend_fan, rgb)
 pin_data_confidence  how well the board pin data is sourced (verified/partial)
 sources              config files and vendor references the bundle is based on
 validation           errors, warnings and the user input still required
@@ -162,6 +163,20 @@ if manifest.get("schema_version") != 1:
 
 Bump `MANIFEST_SCHEMA_VERSION` in `generate.py` and the number above together
 when that happens.
+
+A bundle can be regenerated from its own manifest, for example after the pin data
+or firmware notes change:
+
+```
+python generate.py --from-manifest out/my-printer/manifest.json
+python generate.py --from-manifest out/my-printer/manifest.json --out out/rebuilt
+```
+
+Without `--out` the bundle is written to `out/<config-name>`; the printer, board,
+toolhead, adapter and components all come from the file. Overrides the manifest
+does not record (probe pin and offsets, DIAG pins, Z endstop XY, bed soak) fall
+back to their defaults, so pass those flags again if the original bundle used
+them.
 
 ## Adding a board
 

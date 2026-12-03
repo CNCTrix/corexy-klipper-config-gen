@@ -31,6 +31,9 @@ Updated: 2026-12-03
   CAN adapter, hotend fan and RGB.
 - Klipper's own `ConfigFileReader` parses 527 generated configs in CI, plus a
   check that rejects repeated sections/options that Klipper would merge.
+- `generate.py --from-manifest <bundle>/manifest.json` rebuilds a bundle from its
+  own manifest, rejecting an unknown `schema_version` and retired ids; without
+  `--out` it writes to `out/<config-name>`.
 - `manifest.json` starts with `schema_version` (currently 1), documented in
   `docs/DATA_MODEL.md` with a consumer example; `MANIFEST_SCHEMA_VERSION` in
   `generate.py` is the single place to bump.
@@ -42,8 +45,8 @@ Updated: 2026-12-03
 
 - None failing. The Actions form is static: it cannot hide fields that don't
   apply, and a bad `build_area` string only fails once the generator runs.
-- Bundles are still write-only: nothing reads `manifest.json` back yet, so
-  rebuilding a configuration after a data update means re-entering it.
+- The manifest does not record probe pin/offsets, DIAG pins, Z endstop XY or bed
+  soak, so `--from-manifest` resets those overrides to defaults.
 - Klipper parsing proves syntax, not that pins exist or values are sane; that
   still rests on the validator and vendor pin data.
 - The compatibility page only covers boards, toolheads and adapters; probes,
@@ -51,7 +54,7 @@ Updated: 2026-12-03
 
 ## Next step
 
-Add `--from-manifest` to `generate.py`: load a bundle's `manifest.json`, reject a
-`schema_version` it does not know, rebuild the `resolve()` call from `selection`,
-and regenerate the bundle. Test it with a manifest written by `write_bundle` plus
-one with an unknown version and one with a retired id.
+Add a scheduled source-link check: read every `sources[]` URL from `data/*.json`,
+fetch it with a short timeout, and fail on 404/410 while allowing an explicit
+allowlist for sites that block bots. Run it weekly so provenance cannot rot
+silently.
