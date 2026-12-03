@@ -13,8 +13,8 @@ Updated: 2026-12-03
   generator in the browser through Pyodide 0.27.7; hosted on GitHub Pages.
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`.
-- **Tests:** `unittest` (211 tests, 9 skipped without Klipper env vars) and
-  Playwright (90 tests; 83 run, 7 Android generation tests skip).
+- **Tests:** `unittest` (215 tests, 9 skipped without Klipper env vars) and
+  Playwright (96 tests; 88 run, 8 Android generation tests skip).
 
 ## What works
 
@@ -27,7 +27,8 @@ Updated: 2026-12-03
   FYSETC, MKS, Mellow (FLY), LDO and Isik's Tech.
 - Guided form saves selections in the URL (`#s=…`) and `localStorage`, restores
   across reloads and falls back on retired ids. AWD needs x1/y1; the toolhead
-  step appears when required and Generate waits for it.
+  step appears when required. Advanced mode exposes Z rotation/gear, motion
+  limits and measured leveling geometry; the CLI has the same flags.
 - Actions form: 25 inputs (GitHub's limit) with one `XxYxZ` `build_area` field,
   CAN adapter, hotend fan and RGB.
 - Klipper's `ConfigFileReader` parses every generated config in CI plus a
@@ -36,15 +37,16 @@ Updated: 2026-12-03
 - `generate.py --from-manifest <bundle>/manifest.json` rebuilds a bundle from its
   own manifest, rejecting an unknown `schema_version` and retired ids; without
   `--out` it writes to `out/<config-name>`.
-- The manifest records probe/control pins, probe offsets, DIAG pins, Z endstop,
-  bed soak and geometry overrides; `--from-manifest` restores them.
+- The manifest records probe/control pins, offsets, DIAG pins, Z endstop, bed
+  soak, geometry and machine overrides; `--from-manifest` restores them.
 - Restored values that restate a default are skipped, so later data changes reach
   rebuilt bundles; older manifests without these blocks still load.
 - Step 1 covers AB/AWD and fixed-gantry 2/3/4 Z; `custom_flying` and
   `custom_moving` derive QGL/Z-tilt corners, points and Z positions from the
   build dimensions, as does a custom bed or X/Y/Z build override on a preset.
   `--gantry-corners`, `--z-positions` and `--level-points` replace the derived
-  values and round-trip through `manifest.json`. AWD emits `generic_cartesian`
+  values; `--z-rotation-distance`, `--z-gear-ratio` and the motion-limit flags
+  replace the profile defaults. Both round-trip through `manifest.json`. AWD emits `generic_cartesian`
   carriages with `axis:` on twelve boards; eight-driver boards reuse the E0 plus
   spare socket, so they need a toolhead and `--matrix` adds a USB EBB.
 - Toolhead wiring: traditional cable, CAN (native or U2C + power feed) or USB + power harness; `wiring` in `manifest.json`.

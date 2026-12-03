@@ -7,7 +7,7 @@
 It asks a few simple questions and gives you four files to copy onto your printer. You do not need to understand Klipper to use it.
 
 - **Basic mode** (default): printer type, bed size, mainboard, probe. Four short steps.
-- **Advanced mode**: tick the box in the form to also choose custom bed/build sizes, board versions, firmware, toolhead design, extruder, hotend, motor, part-cooling fan, hotend fan, LEDs, CAN adapter, probe pins, homing method and macros.
+- **Advanced mode**: tick the box in the form to also choose custom bed/build sizes, Z drive and motion limits, measured leveling geometry, board versions, firmware, toolhead design, extruder, hotend, motor, part-cooling fan, hotend fan, LEDs, CAN adapter, probe pins, homing method and macros.
 
 > **Important:** the files are ready to install, but you still need a computer to copy them to the printer, flash firmware and calibrate. Never power motors or heaters until `VERIFY.md` is complete.
 
@@ -309,6 +309,7 @@ Requires Python 3.10+. No third-party packages.
 | Group | Options |
 | --- | --- |
 | Machine | `--printer`, `--revision`, `--bed`, `--build-x`, `--build-y`, `--build-z`, `--gantry-corners`, `--z-positions`, `--level-points` |
+| Motion | `--z-rotation-distance`, `--z-gear-ratio`, `--max-velocity`, `--max-accel`, `--max-z-velocity`, `--max-z-accel`, `--square-corner-velocity` |
 | Mainboard | `--board`, `--variant`, `--firmware` |
 | Toolhead electronics | `--toolhead`, `--toolhead-variant`, `--connection`, `--can-adapter` |
 | Mechanical toolhead | `--toolhead-design`, `--extruder`, `--hotend`, `--motor`, `--fans`, `--hotend-fan`, `--rgb` |

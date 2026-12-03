@@ -27,42 +27,84 @@ const helpMap = {
   starters: 'starters', output_name: 'output_name',
 };
 
-const numericFields = {
-  custom_bed_size: { label: 'Bed size', positive: true, required: true },
-  build_x: { label: 'Build width X', positive: true },
-  build_y: { label: 'Build depth Y', positive: true },
-  build_z: { label: 'Build height Z', positive: true },
-  probe_x_offset: { label: 'Probe X offset' },
-  probe_y_offset: { label: 'Probe Y offset' },
-  z_endstop_x: { label: 'Z switch X' },
-  z_endstop_y: { label: 'Z switch Y' },
-  bed_soak: { label: 'Bed heat soak' },
-};
-
-// Which field a generator error belongs to, and where that field lives.
+const numericFields = {
+  custom_bed_size: { label: 'Bed size', positive: true, required: true },
+  build_x: { label: 'Build width X', positive: true },
+  build_y: { label: 'Build depth Y', positive: true },
+  build_z: { label: 'Build height Z', positive: true },
+  probe_x_offset: { label: 'Probe X offset' },
+  probe_y_offset: { label: 'Probe Y offset' },
+  z_endstop_x: { label: 'Z switch X' },
+  z_endstop_y: { label: 'Z switch Y' },
+  bed_soak: { label: 'Bed heat soak' },
+  z_rotation_distance: { label: 'Z rotation distance', positive: true },
+  max_velocity: { label: 'Max velocity', positive: true },
+  max_accel: { label: 'Max acceleration', positive: true },
+  max_z_velocity: { label: 'Max Z velocity', positive: true },
+  max_z_accel: { label: 'Max Z acceleration', positive: true },
+  square_corner_velocity: { label: 'Square corner velocity', nonnegative: true },
+};
+
+const PAIR_RE = /^\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*(?:;\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*)*$/;
+const pairFields = {
+  gantry_corners: { label: 'Gantry corners', count: () => 2 },
+  z_positions: { label: 'Z positions', count: () => Number(printerChoice(state.printer).z) },
+  level_points: { label: 'Leveling points', count: () => printerProfile().leveling === 'quad_gantry_level' ? 4 : Number(printerChoice(state.printer).z) },
+};
+const textFields = {
+  z_gear_ratio: {
+    label: 'Z gear ratio',
+    pattern: /^(?:\d+(?:\.\d+)?:\d+(?:\.\d+)?|none)$/i,
+    message: 'Use a ratio like 80:16, or none.',
+  },
+};
+
 const errorFields = [
   { pattern: /bed size/i, field: 'custom_bed_size', step: 0 },
   { pattern: /build x/i, field: 'build_x', step: 0 },
   { pattern: /build y/i, field: 'build_y', step: 0 },
   { pattern: /build z/i, field: 'build_z', step: 0 },
   { pattern: /probe x offset/i, field: 'probe_x_offset', step: 4 },
-  { pattern: /probe y offset/i, field: 'probe_y_offset', step: 4 },
+  { pattern: /probe y offset/i, field: 'probe_y_offset', step: 4 },
+  { pattern: /--z-rotation-distance|z rotation distance/i, field: 'z_rotation_distance', step: 0 },
+  { pattern: /--z-gear-ratio|z gear ratio/i, field: 'z_gear_ratio', step: 0 },
+  { pattern: /--max-velocity|max velocity/i, field: 'max_velocity', step: 0 },
+  { pattern: /--max-accel|max acceleration/i, field: 'max_accel', step: 0 },
+  { pattern: /--max-z-velocity|max z velocity/i, field: 'max_z_velocity', step: 0 },
+  { pattern: /--max-z-accel|max z acceleration/i, field: 'max_z_accel', step: 0 },
+  { pattern: /--square-corner-velocity|square corner velocity/i, field: 'square_corner_velocity', step: 0 },
+  { pattern: /--gantry-corners|gantry corners/i, field: 'gantry_corners', step: 0 },
+  { pattern: /--z-positions|z positions/i, field: 'z_positions', step: 0 },
+  { pattern: /--level-points|level points/i, field: 'level_points', step: 0 },
 ];
 
 const fieldErrors = {};
 let busy = false;
 
-function validateNumber(id, value) {
-  const rule = numericFields[id];
-  if (!rule) return '';
-  const text = String(value === null || value === undefined ? '' : value).trim();
-  if (!text) return rule.required ? `${rule.label} is required.` : '';
-  const number = Number(text);
-  if (!Number.isFinite(number)) return `${rule.label} must be a number.`;
-  if (rule.positive && number <= 0) return `${rule.label} must be greater than zero.`;
-  return '';
-}
-
+function validateField(id, value) {
+  const text = String(value === null || value === undefined ? '' : value).trim();
+  if (!text) return '';
+  const pairRule = pairFields[id];
+  if (pairRule) {
+    if (!PAIR_RE.test(text)) return `${pairRule.label} must be X,Y pairs separated by ;.`;
+    const expected = pairRule.count();
+    if (Number.isFinite(expected) && expected > 0 && text.split(';').length !== expected) {
+      return `${pairRule.label} needs ${expected} X,Y pairs.`;
+    }
+    return '';
+  }
+  const textRule = textFields[id];
+  if (textRule) return textRule.pattern.test(text) ? '' : textRule.message;
+  const rule = numericFields[id];
+  if (!rule) return '';
+  if (rule.required && !text) return `${rule.label} is required.`;
+  const number = Number(text);
+  if (!Number.isFinite(number)) return `${rule.label} must be a number.`;
+  if (rule.positive && number <= 0) return `${rule.label} must be greater than zero.`;
+  if (rule.nonnegative && number < 0) return `${rule.label} cannot be negative.`;
+  return '';
+}
+
 function showFieldError(id, message) {
   const box = $(`error-${id}`);
   const input = $(id);
@@ -73,7 +115,7 @@ function showFieldError(id, message) {
 function applyFieldError(id) {
   const input = $(id);
   if (!input) return;
-  const message = validateNumber(id, input.value);
+  const message = validateField(id, input.value);
   if (message) fieldErrors[id] = message; else delete fieldErrors[id];
   showFieldError(id, message);
   updateControls();
@@ -111,6 +153,17 @@ function bindNumeric(id, key) {
   element.addEventListener('change', apply);
 }
 
+function bindText(id, key) {
+  const element = $(id);
+  if (!element) return;
+  const apply = () => {
+    state[key] = element.value;
+    applyFieldError(id);
+  };
+  element.addEventListener('input', apply);
+  element.addEventListener('change', apply);
+}
+
 function helpButton(fieldId) {
   const topic = helpMap[fieldId];
   if (!topic) return '';
@@ -154,9 +207,18 @@ function printerChoice(id) {
     || choices[0];
 }
 
+function printerProfile() {
+  const choice = printerChoice(state.printer);
+  return data.printers.find((printer) => printer.id === choice.printer) || {};
+}
+
 const state = {
   printer: '', bed: '300', z_motors: '3',
-  build_x: '', build_y: '', build_z: '',
+  build_x: '', build_y: '', build_z: '',
+  z_rotation_distance: '', z_gear_ratio: '',
+  max_velocity: '', max_accel: '', max_z_velocity: '', max_z_accel: '',
+  square_corner_velocity: '',
+  gantry_corners: '', z_positions: '', level_points: '',
   board: '', variant: '', firmware: '',
   toolhead: 'none', toolhead_variant: '', connection: 'auto', can_adapter: '',
   design: 'none', extruder: 'default', hotend: 'default',
@@ -340,7 +402,10 @@ function sanitizeState() {
   if (!state.output_name) state.output_name = 'configuration';
   for (const key of ['build_x', 'build_y', 'build_z', 'probe_pin', 'probe_control_pin',
     'probe_x_offset', 'probe_y_offset', 'xy_diag_x', 'xy_diag_y',
-    'z_endstop_x', 'z_endstop_y', 'bed_soak']) {
+    'z_endstop_x', 'z_endstop_y', 'bed_soak',
+    'z_rotation_distance', 'z_gear_ratio', 'max_velocity', 'max_accel',
+    'max_z_velocity', 'max_z_accel', 'square_corner_velocity',
+    'gantry_corners', 'z_positions', 'level_points']) {
     if (typeof state[key] !== 'string') state[key] = '';
   }
   state.advanced = Boolean(state.advanced);
@@ -463,11 +528,28 @@ function renderMachine() {
       + (awdSupport === 'toolhead board required'
         ? ' This board uses the extruder sockets, so a toolhead board is required and the toolhead step is shown.'
         : '');
-  const familyOptions = driveChoices().map((choice) => [choice.id, choice.label]);
+  const familyOptions = driveChoices().map((choice) => [choice.id, choice.label]);
+  const profile = printerProfile();
+  const profileDefaults = profile.defaults || {};
+  const zCount = Number(printerChoice(state.printer).z);
+  const probeCount = profile.leveling === 'quad_gantry_level' ? 4 : zCount;
   const advanced = `
     ${text('build_x', 'Build width X (mm)', state.build_x, 'Leave blank to use the bed size.')}
     ${text('build_y', 'Build depth Y (mm)', state.build_y, 'Leave blank to use the bed size.')}
-    ${text('build_z', 'Build height Z (mm)', state.build_z, 'Leave blank for the standard height.')}`;
+    ${text('build_z', 'Build height Z (mm)', state.build_z, 'Leave blank for the standard height.')}
+    <p class="hint">Z drive and motion limits. Blank keeps the profile default shown.</p>
+    ${text('z_rotation_distance', 'Z rotation distance (mm/rev)', state.z_rotation_distance, 'Blank keeps ' + profileDefaults.z_rotation_distance + ' mm/rev.')}
+    ${text('z_gear_ratio', 'Z gear ratio', state.z_gear_ratio, 'Blank keeps ' + (profileDefaults.z_gear_ratio || 'no gear ratio') + '; type none to omit it.')}
+    ${text('max_velocity', 'Max velocity (mm/s)', state.max_velocity, 'Blank keeps ' + profileDefaults.max_velocity + '.')}
+    ${text('max_accel', 'Max acceleration (mm/s^2)', state.max_accel, 'Blank keeps ' + profileDefaults.max_accel + '.')}
+    ${text('max_z_velocity', 'Max Z velocity (mm/s)', state.max_z_velocity, 'Blank keeps ' + profileDefaults.max_z_velocity + '.')}
+    ${text('max_z_accel', 'Max Z acceleration (mm/s^2)', state.max_z_accel, 'Blank keeps ' + profileDefaults.max_z_accel + '.')}
+    ${text('square_corner_velocity', 'Square corner velocity (mm/s)', state.square_corner_velocity, 'Blank keeps ' + profileDefaults.square_corner_velocity + '.')}
+    <p class="hint">Measured leveling geometry. Blank derives it from the build area.</p>
+    ${profile.leveling === 'quad_gantry_level'
+      ? text('gantry_corners', 'Gantry corners (x,y;x,y)', state.gantry_corners, 'Enter two X,Y pairs measured on the gantry.')
+      : text('z_positions', 'Z motor positions (' + zCount + ' x,y pairs)', state.z_positions, 'Enter ' + zCount + ' X,Y pairs for the Z screws.')}
+    ${text('level_points', 'Probe points (' + probeCount + ' x,y pairs)', state.level_points, 'Enter ' + probeCount + ' X,Y pairs for the probe.')}`;
   $('step').innerHTML = `
     <div class="card">
       <h2>1. Your printer</h2>
@@ -482,7 +564,13 @@ function renderMachine() {
     const value = $('bed').value;
     state.bed = value === 'custom' ? '' : value;
   });
-  ['build_x', 'build_y', 'build_z'].forEach((key) => bindNumeric(key, key));
+  ['build_x', 'build_y', 'build_z', 'z_rotation_distance', 'max_velocity',
+    'max_accel', 'max_z_velocity', 'max_z_accel', 'square_corner_velocity']
+    .forEach((key) => bindNumeric(key, key));
+  ['gantry_corners', 'z_positions', 'level_points', 'z_gear_ratio']
+    .forEach((key) => { if ($(key)) bindText(key, key); });
+  ['gantry_corners', 'z_positions', 'level_points', 'z_gear_ratio']
+    .forEach((key) => { if ($(key)) applyFieldError(key); });
   if (!isPreset) {
     bindNumeric('custom_bed_size', 'bed');
     applyFieldError('custom_bed_size');
@@ -628,7 +716,16 @@ function renderReview() {
     'XY drive': printerChoice(state.printer).drive === 'awd'
       ? `AWD — ${awdLabel(currentBoard())}` : 'AB motors',
     'Bed': state.bed,
-    'Build area': [state.build_x, state.build_y, state.build_z].filter(Boolean).join(' x ') || 'presets',
+    'Build area': [state.build_x, state.build_y, state.build_z].filter(Boolean).join(' x ') || 'presets',
+    ...(state.z_rotation_distance || state.z_gear_ratio
+      ? { 'Z drive': [state.z_rotation_distance, state.z_gear_ratio].filter(Boolean).join(' / ') } : {}),
+    ...(state.max_velocity || state.max_accel || state.max_z_velocity || state.max_z_accel
+      || state.square_corner_velocity
+      ? { 'Motion limits': [state.max_velocity, state.max_accel, state.max_z_velocity,
+        state.max_z_accel, state.square_corner_velocity].filter(Boolean).join(' / ') } : {}),
+    ...(state.gantry_corners || state.z_positions || state.level_points
+      ? { 'Leveling geometry': [state.gantry_corners, state.z_positions, state.level_points]
+        .filter(Boolean).join(' / ') } : {}),
     'Mainboard': [state.board, state.variant, state.firmware].filter(Boolean).join(' / '),
     'Toolhead wiring': state.toolhead === 'none' ? 'Traditional cable bundle' : state.toolhead,
     'Connection': state.toolhead === 'none' ? 'n/a' : state.connection,
@@ -657,8 +754,10 @@ function renderStep() {
   const last = step === list.length - 1;
   $('next').hidden = last;
   $('generate').hidden = !last;
-  for (const id of Object.keys(numericFields)) {
-    if ($(id)) showFieldError(id, fieldErrors[id] || '');
+  const allFieldRules = { ...numericFields, ...pairFields, ...textFields };
+  for (const id of Object.keys(allFieldRules)) {
+    if (!$(id)) { delete fieldErrors[id]; continue; }
+    showFieldError(id, fieldErrors[id] || '');
   }
   updateControls();
   storeState();
@@ -677,7 +776,20 @@ function buildArgs() {
   const add = (flag, value) => { if (value !== '' && value !== null && value !== undefined) args.push(flag, String(value)); };
   add('--build-x', state.build_x);
   add('--build-y', state.build_y);
-  add('--build-z', state.build_z);
+  add('--build-z', state.build_z);
+  add('--z-rotation-distance', state.z_rotation_distance);
+  add('--z-gear-ratio', state.z_gear_ratio);
+  add('--max-velocity', state.max_velocity);
+  add('--max-accel', state.max_accel);
+  add('--max-z-velocity', state.max_z_velocity);
+  add('--max-z-accel', state.max_z_accel);
+  add('--square-corner-velocity', state.square_corner_velocity);
+  if (printerProfile().leveling === 'quad_gantry_level') {
+    add('--gantry-corners', state.gantry_corners);
+  } else {
+    add('--z-positions', state.z_positions);
+  }
+  add('--level-points', state.level_points);
   if (choice.drive !== 'ab') args.push('--xy-drive', choice.drive);
   if (String(choice.z) !== String(printerDefaults.z_motors)) {
     args.push('--z-motors', String(choice.z));

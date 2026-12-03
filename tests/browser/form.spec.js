@@ -64,6 +64,68 @@ test('advanced mode reveals extra options', async ({ page }) => {
   await expect(page.locator('#build_x')).toHaveCount(0);
   await page.locator('#advanced-mode').check();
   await expect(page.locator('#build_x')).toBeVisible();
+  await expect(page.locator('#z_rotation_distance')).toBeVisible();
+  await expect(page.locator('#max_velocity')).toBeVisible();
+  await expect(page.locator('#gantry_corners')).toBeVisible();
+});
+
+test('advanced mode validates measured geometry and Z drive overrides', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('#advanced-mode').check();
+  await page.selectOption('#printer', 'custom_moving:ab:3');
+  await expect(page.locator('#z_positions')).toBeVisible();
+  await expect(page.locator('#gantry_corners')).toHaveCount(0);
+
+  await page.fill('#z_positions', '0,0');
+  await expect(page.locator('#error-z_positions')).toContainText('needs 3');
+  await page.fill('#z_positions', '0,0;150,352;300,0');
+  await expect(page.locator('#error-z_positions')).toBeHidden();
+
+  await page.fill('#z_gear_ratio', '80-16');
+  await expect(page.locator('#error-z_gear_ratio')).toContainText('80:16');
+  await page.fill('#z_gear_ratio', 'none');
+  await expect(page.locator('#error-z_gear_ratio')).toBeHidden();
+});
+
+test('custom machine and geometry overrides reach the generated config', async ({ page }) => {
+  generationOnly();
+  test.setTimeout(180000);
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('#advanced-mode').check();
+  await page.selectOption('#printer', 'custom_moving:ab:3');
+  await page.fill('#z_rotation_distance', '4');
+  await page.fill('#z_gear_ratio', '2:1');
+  await page.fill('#max_velocity', '500');
+  await page.fill('#max_accel', '8000');
+  await page.fill('#max_z_velocity', '20');
+  await page.fill('#max_z_accel', '400');
+  await page.fill('#square_corner_velocity', '8');
+  await page.fill('#z_positions', '0,0;150,352;300,0');
+  await page.fill('#level_points', '30,5;150,245;270,5');
+  await toReview(page);
+  await expect(page.locator('#generate')).toBeEnabled();
+  await page.locator('#generate').click();
+  await expect(page.locator('#downloads a')).toHaveCount(4, { timeout: 120000 });
+
+  const manifest = JSON.parse(await downloadText(page, 'manifest.json'));
+  expect(manifest.selection.machine).toEqual({
+    z_rotation_distance: '4',
+    z_gear_ratio: '2:1',
+    max_velocity: '500',
+    max_accel: '8000',
+    max_z_velocity: '20',
+    max_z_accel: '400',
+    square_corner_velocity: '8',
+  });
+  expect(manifest.selection.geometry.z_positions).toEqual(['0,0', '150,352', '300,0']);
+  const printerCfg = await downloadText(page, 'printer.cfg');
+  expect(printerCfg).toContain('max_velocity: 500');
+  expect(printerCfg).toContain('rotation_distance: 4');
+  expect(printerCfg).toContain('gear_ratio: 2:1');
+  expect(printerCfg).toContain('   150,352');
+  expect(printerCfg).toContain('   150,245');
 });
 
 test('the machine step no longer asks for a revision', async ({ page }) => {

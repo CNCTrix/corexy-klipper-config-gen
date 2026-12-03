@@ -17,7 +17,15 @@ Use 250, 300 or 350 mm to keep the built-in preset tables. Any other number is a
 
 ### Build area X/Y/Z
 
-These are the software travel limits. By default X and Y follow the bed size and Z follows the family preset. Override them if your frame allows more or less travel than a square bed implies. Overrides or a custom bed derive the QGL/Z-tilt geometry from the new dimensions, keeping probe points on the bed; verify it against your frame or pass measured values with `--gantry-corners`, `--z-positions` and `--level-points`.
+These are the software travel limits. By default X and Y follow the bed size and Z follows the family preset. Override them if your frame allows more or less travel than a square bed implies. Overrides or a custom bed derive the QGL/Z-tilt geometry from the new dimensions, keeping probe points on the bed; verify it against your frame or enter measured values in the advanced form fields (`--gantry-corners`, `--z-positions` and `--level-points` on the CLI).
+
+### Z drive and motion limits
+
+The advanced form and CLI can replace the profile's Z drive and motion defaults. `--z-rotation-distance` is the distance the Z axis moves in one revolution: 8 for a TR8x8 leadscrew, 4 for TR8x4, 2 for TR8x2. `--z-gear-ratio` is the belt or gear reduction, such as `80:16`; use `none` when the motor couples directly. The motion limits are `--max-velocity`, `--max-accel`, `--max-z-velocity`, `--max-z-accel` and `--square-corner-velocity`. Leave a field blank to keep the selected profile value, and tune the generated values against the machine before printing.
+
+### Measured leveling geometry
+
+Advanced mode shows the fields that apply to the selected printer: two gantry corners for QGL, one X,Y position per Z motor for Z tilt, and one probe point per leveling point. Enter them as `x,y` pairs separated by semicolons, for example `0,0;150,352;300,0`. Leaving the fields blank keeps the derived geometry.
 
 ## Mainboard
 
