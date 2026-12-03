@@ -97,7 +97,7 @@ By default Z homes with the selected probe through `probe:z_virtual_endstop`. Ch
 
 ### Starter sections
 
-The generated `PRINT_START`/`PRINT_END` macros, bed mesh and input-shaper placeholders are starting points. The bed-mesh bounds are calculated from the bed size, build limits and probe offsets, the probe count scales with the mesh, and `PRINT_START` runs `BED_MESH_CALIBRATE`; with no Z probe, the mesh section is omitted. Tune everything after the basic checks pass.
+The generated `PRINT_START`/`PRINT_END` macros, bed mesh and input-shaper placeholders are starting points. The bed-mesh bounds are calculated from the bed size, build limits and probe offsets, the probe count scales with the mesh, and `PRINT_START` waits for the bed to reach temperature before leveling and running `BED_MESH_CALIBRATE`; with no Z probe, the mesh section is omitted. Tune everything after the basic checks pass.
 
 ## Output
 
