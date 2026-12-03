@@ -381,3 +381,75 @@ test('generation produces four downloads', async ({ page }) => {
   await expect(page.locator('#result')).toBeVisible();
   await expect(page.locator('#downloads a')).toHaveCount(4);
 });
+
+test('AWD is only offered on mainboards with second X and Y drivers', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await expect(page.locator('#printer option[value="flying_gantry:awd:4"]')).toHaveCount(1);
+  await page.selectOption('#printer', 'flying_gantry:awd:4');
+  await page.locator('#next').click();
+  await page.selectOption('#board', 'leviathan_v1_2');
+  await expect(page.locator('#step')).toContainText('AWD: not supported');
+
+  await page.locator('#back').click();
+  await expect(page.locator('#printer option[value="flying_gantry:awd:4"]')).toHaveCount(0);
+  await expect(page.locator('#printer')).toHaveValue('flying_gantry:ab:4');
+  await expect(page.locator('#awd-support')).toContainText('AWD: not supported');
+});
+
+test('the board step labels AWD the same way as the hardware page', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('#next').click();
+  await expect(page.locator('#step')).toContainText('AWD: toolhead board required');
+  await page.selectOption('#board', 'octopus_max_ez');
+  await expect(page.locator('#step')).toContainText('AWD: direct');
+  await page.selectOption('#board', 'leviathan_v1_2');
+  await expect(page.locator('#step')).toContainText('AWD: not supported');
+});
+
+test('AWD on an eight-driver board waits for a toolhead board', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.selectOption('#printer', 'flying_gantry:awd:4');
+  await page.locator('#next').click();
+  await page.locator('#next').click();
+  await expect(page.locator('#toolhead')).toBeVisible();
+  await expect(page.locator('#step')).toContainText('Choose a toolhead board in step 3');
+
+  await toReview(page);
+  await expect(page.locator('#generate')).toBeDisabled();
+  await expect(page.locator('#awd-requirement')).toContainText('Choose a toolhead board');
+
+  await page.locator('#back').click();
+  await page.locator('#back').click();
+  await page.selectOption('#toolhead', 'btt_ebb_sb2209_usb');
+  await toReview(page);
+  await expect(page.locator('#generate')).toBeEnabled();
+  await expect(page.locator('#step')).toContainText('AWD — toolhead board required');
+});
+
+test('AWD on a ten-driver board runs without a toolhead board', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.selectOption('#printer', 'flying_gantry:awd:4');
+  await page.locator('#next').click();
+  await page.selectOption('#board', 'octopus_max_ez');
+  await expect(page.locator('#step')).toContainText('AWD: direct');
+  await toReview(page);
+  await expect(page.locator('#generate')).toBeEnabled();
+  await expect(page.locator('#step')).toContainText('AWD — direct');
+});
+
+test('a link with AWD on an unsupported board falls back to AB motors', async ({ page }) => {
+  const payload = encodeURIComponent(JSON.stringify({
+    v: 1,
+    s: { printer: 'flying_gantry:awd:4', board: 'leviathan_v1_2' },
+  }));
+  await page.goto(`/index.html#s=${payload}`);
+  await expect(page.locator('#wizard')).toBeVisible();
+  await expect(page.locator('#printer')).toHaveValue('flying_gantry:ab:4');
+  await expect(page.locator('#printer option[value="flying_gantry:awd:4"]')).toHaveCount(0);
+  await toReview(page);
+  await expect(page.locator('#step')).toContainText('XY drive: AB motors');
+});

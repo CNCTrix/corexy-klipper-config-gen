@@ -15,8 +15,8 @@ Updated: 2026-12-03
 - **GitHub Actions:** `generate.yml` (manual form), `generate-advanced.yml`
   (free-form CLI), `test.yml` (4 OS × 3 Python), `browser-tests.yml`,
   `live-smoke.yml`, `source-links.yml` (weekly provenance check).
-- **Tests:** `unittest` (192 tests, 9 skipped without Klipper env vars) and
-  Playwright (62 tests on desktop Chromium, iPhone WebKit, Android Chromium).
+- **Tests:** `unittest` (193 tests, 9 skipped without Klipper env vars) and
+  Playwright (87 tests; 80 run, 7 Android generation tests skip).
 
 ## What works
 
@@ -29,7 +29,9 @@ Updated: 2026-12-03
 - Hotend fan choice per design; mainboard/toolhead/design coverage from BTT,
   FYSETC, MKS, Mellow (FLY), LDO and Isik's Tech.
 - Guided form saves selections in the URL (`#s=…`) and `localStorage`, restores
-  across reloads, shares links, and falls back to defaults for retired ids.
+  across reloads, shares links and falls back on retired ids. AWD is offered only
+  on x1/y1 boards; the toolhead step appears when required and Generate waits for
+  it, with the same direct/toolhead labels as `docs/HARDWARE.md`.
 - Actions form: 25 inputs (GitHub's limit) with one `XxYxZ` `build_area` field,
   CAN adapter, hotend fan and RGB.
 - Klipper's `ConfigFileReader` parses 723 generated configs in CI plus a
@@ -52,12 +54,11 @@ Updated: 2026-12-03
 - `manifest.json` starts with `schema_version` (currently 1), documented in
   `docs/DATA_MODEL.md` with a consumer example; `MANIFEST_SCHEMA_VERSION` in
   `generate.py` is the single place to bump, and only for breaking changes.
-- `docs/HARDWARE.md` is generated from the data by `tools/build_compat.py` and
-  covers printers (bed sizes, revisions, leveling), mainboards with every
-  firmware option and direct/toolhead AWD support, toolhead boards with their firmware, the compatibility
-  matrix, the adapters, probes and homing, all 46 toolhead designs with their
-  extruder and hotend options, and the 42 mechanical components; `--check`
-  and `tests/test_compat_page.py` fail when it falls behind.
+- `docs/HARDWARE.md` is generated from the data by `tools/build_compat.py`:
+  printers, mainboards with every firmware option and direct/toolhead AWD
+  support, toolhead boards, the compatibility matrix, adapters, probes and
+  homing, 46 designs and 42 components; `--check` and `tests/test_compat_page.py`
+  fail when it falls behind.
 - `tools/check_sources.py` checks provenance: every `sources[]` entry in
   `data/*.json` is fetched (21 URLs) or must exist as a reference file (44
   files), failing on 404/410 and network errors; hosts that block automated
