@@ -71,6 +71,15 @@ class GitHubTests(unittest.TestCase):
         self.assertIn("- 'custom'", workflow)
         self.assertIn("custom_flying:custom|custom_moving:custom", workflow)
 
+    def test_workflow_validates_build_area_before_generating(self):
+        workflow = (self.root / ".github/workflows/generate.yml").read_text(encoding="utf-8")
+        self.assertIn("name: Validate build area", workflow)
+        self.assertIn("build_area must be XxYxZ", workflow)
+        self.assertLess(
+            workflow.index("name: Validate build area"),
+            workflow.index("name: Generate bundle"),
+        )
+
     def test_cross_platform_ci_exists(self):
         workflow = (self.root / ".github/workflows/test.yml").read_text(encoding="utf-8")
         for token in ("ubuntu-latest", "ubuntu-24.04-arm", "macos-latest",

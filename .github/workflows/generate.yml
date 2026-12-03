@@ -305,6 +305,19 @@ jobs:
             *) echo "::error::Revision '$REVISION' is not valid for printer family '$PRINTER'. Use the guided form or Advanced workflow."; exit 1 ;;
           esac
 
+      - name: Validate build area
+        env:
+          BUILD_AREA: ${{ inputs.build_area }}
+        run: |
+          set -euo pipefail
+          area="${BUILD_AREA//[Xx*]/x}"
+          area="${area// /}"
+          if [[ -z "$area" ]]; then exit 0; fi
+          if [[ ! "$area" =~ ^([0-9]+([.][0-9]+)?)?(x([0-9]+([.][0-9]+)?)?){0,2}$ || ! "$area" =~ [0-9] ]]; then
+            echo "::error::build_area must be XxYxZ with positive numbers, for example 320x310x280."
+            exit 1
+          fi
+
       - name: Generate bundle
         env:
           PRINTER: ${{ inputs.printer }}
