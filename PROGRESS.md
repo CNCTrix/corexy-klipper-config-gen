@@ -13,7 +13,7 @@ Updated: 2026-12-03
   generator in the browser through Pyodide 0.27.7; hosted on GitHub Pages.
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`.
-- **Tests:** `unittest` (218 tests, 9 skipped without Klipper env vars) and
+- **Tests:** `unittest` (219 tests, 9 skipped without Klipper env vars) and
   Playwright (99 tests; 91 run, 8 Android generation tests skip).
 
 ## What works
@@ -23,14 +23,15 @@ Updated: 2026-12-03
   and four printer profiles (two Voron presets plus two generic CoreXY).
 - CAN adapters are offered only for CAN toolheads on boards without native CAN
   (11 native, 7 need one), recorded in the bundle and rejected for USB/direct.
-- Mellow Super 8 HV uses the verified Z=Drive2 (PE4) and E=Drive3 (PE14)
-  mapping; Klipper's generic file and Mellow's driver table agree.
+- Mellow Super 8 HV uses verified Z=Drive2/E=Drive3 pins from Klipper and Mellow.
 - Hotend fan choice per design; mainboard/toolhead/design coverage from BTT,
   FYSETC, MKS, Mellow (FLY), LDO and Isik's Tech.
 - Guided form saves selections in the URL (`#s=…`) and `localStorage`, restores
   across reloads and falls back on retired ids. AWD needs x1/y1; the toolhead
   step appears when required. Advanced mode exposes Z rotation/gear, motion
   limits and measured leveling geometry; the CLI has the same flags.
+- The validator rejects off-bed points, zero-area QGL corners and duplicate or
+  collinear Z positions; it warns when points leave the gantry rectangle.
 - Actions form: 25 inputs (GitHub's limit) with one `XxYxZ` `build_area` field,
   CAN adapter, hotend fan, RGB and the generic profiles under revision `custom`.
 - Klipper's `ConfigFileReader` parses every generated config in CI plus a
