@@ -335,9 +335,23 @@ class HostCoverageTests(unittest.TestCase):
 
     def test_every_toolhead_accelerometer_names_its_spi_pins(self):
         for toolhead_id, toolhead in Catalog().toolheads.items():
-            adxl = (toolhead.get("pins") or {}).get("adxl")
-            if not adxl:
+            pins = toolhead.get("pins") or {}
+            if "adxl" not in pins:
+                # A board with no accelerometer omits the key entirely.
                 continue
+            adxl = pins["adxl"]
+            self.assertTrue(
+                adxl,
+                f"{toolhead_id} has an empty adxl entry, so its config would"
+                f" silently have no accelerometer section; fill in the chip,"
+                f" cs_pin and bus, or drop the key if the board has none",
+            )
+            self.assertTrue(
+                adxl.get("chip"), f"{toolhead_id} names no accelerometer chip"
+            )
+            self.assertTrue(
+                adxl.get("cs_pin"), f"{toolhead_id} has no accelerometer cs_pin"
+            )
             self.assertTrue(
                 adxl.get("spi") or adxl.get("spi_bus"),
                 f"{toolhead_id} has no accelerometer SPI bus or pins, so Klipper"

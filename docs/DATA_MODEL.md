@@ -85,7 +85,7 @@ toolheads[]
   pins
     extruder                  {step_pin, dir_pin, enable_pin, driver_pin, heater_pin, sensor_pin}
     fan_pin, hotend_fan_pin, neopixel_pin, probe_pin, endstop_x, endstop_y
-    adxl                      {chip, cs_pin, spi_bus | spi{miso,mosi,sclk}}
+    adxl                      {chip, cs_pin, spi_bus | spi{miso,mosi,sclk}}; omit if none
 ```
 
 Pins are stored **without** an MCU prefix. The renderer adds `toolhead:` (with

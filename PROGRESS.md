@@ -41,8 +41,8 @@ Updated: 2026-12-03
 - Actions form: 25 inputs (GitHub's limit) with one `XxYxZ` `build_area` field,
   CAN adapter, hotend fan, RGB and the generic profiles under revision `custom`.
 - Klipper's `ConfigFileReader` parses every config, and `klippy` loads all 900
-  bundles and all 24 toolhead boards (each variant and connection) with its own
-  chip's dictionary on x86_64/arm64/armv7; `KLIPPER_REQUIRE_LOAD` fails skips.
+  bundles and all 24 toolhead boards, accelerometers included, with a dictionary
+  per chip on x86_64/arm64/armv7; `KLIPPER_REQUIRE_LOAD` fails a skipped load.
 - `generate.py --from-manifest <bundle>/manifest.json` rebuilds a bundle from its
   own manifest, rejecting an unknown `schema_version` and retired ids; without
   `--out` it writes to `out/<config-name>`.
