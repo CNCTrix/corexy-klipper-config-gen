@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shlex
 import tempfile
 import unittest
 from pathlib import Path
@@ -319,6 +320,7 @@ class GeneratorTests(unittest.TestCase):
             x, y = pair.split(",")
             self.assertIn(f"| {x} | {y} |", verify)
         self.assertIn("derived from the build dimensions", verify)
+        self.assertIn("--build-x 420 --build-y 380 --build-z 350", verify)
         self.assertIn("`QUAD_GANTRY_LEVEL`", verify)
         self.assertIn("`PROBE_ACCURACY SAMPLES=10`", verify)
         self.assertIn("`BED_MESH_CALIBRATE`", verify)
@@ -350,12 +352,39 @@ class GeneratorTests(unittest.TestCase):
         self.assertIn("| 1 | 60 | 30 |", verify)
         self.assertIn("Gantry corners: measured override.", verify)
         self.assertIn("Probe points: measured override.", verify)
-        self.assertIn('--gantry-corners "x,y;x,y"', verify)
+        self.assertIn('--gantry-corners "-50,-10;350,360"', verify)
+        self.assertIn(
+            '--level-points "60,30;60,260;240,260;240,30"', verify
+        )
         config = render_printer_cfg(selection, self.today)
         for pair in selection.geometry["gantry_corners"]:
             self.assertIn(f"   {pair}", config)
         for pair in selection.geometry["points"]:
             self.assertIn(f"   {pair}", config)
+
+    def test_verify_md_regeneration_command_reproduces_a_custom_build(self):
+        selection = self.catalog.resolve(
+            "custom_moving", "custom", "350", "octopus_v1_1", None, None,
+            build_x="420", build_y="380", build_z="400",
+            z_motors=2,
+        )
+        verify = render_verify_md(selection)
+        self.assertIn("--build-x 420 --build-y 380 --build-z 400", verify)
+        self.assertIn("--z-motors 2", verify)
+        self.assertIn("python generate.py --from-manifest manifest.json", verify)
+
+        # The printed command has to rebuild the same geometry and Z motor count.
+        section = verify.split("### Check the values against the frame", 1)[1]
+        block = section.split("```sh", 1)[1].split("```", 1)[0]
+        # Join the shell line continuations before parsing the flags.
+        args = build_parser().parse_args(shlex.split(block.replace("\\", " "))[2:])
+        rebuilt = resolve_args(self.catalog, args)
+        self.assertEqual(rebuilt.z_motors, selection.z_motors)
+        self.assertEqual(
+            (rebuilt.build_x, rebuilt.build_y, rebuilt.build_z),
+            (selection.build_x, selection.build_y, selection.build_z),
+        )
+        self.assertEqual(rebuilt.geometry, selection.geometry)
 
     def test_every_profile_gets_leveling_geometry_and_checks(self):
         for printer_id, printer in self.catalog.printers.items():
