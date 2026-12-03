@@ -202,7 +202,12 @@
         "endstop_y": null,
         "adxl": {
           "chip": "adxl345",
-          "cs_pin": "gpio1"
+          "cs_pin": "gpio1",
+          "spi": {
+            "sclk": "gpio2",
+            "mosi": "gpio0",
+            "miso": "gpio3"
+          }
         },
         "bltouch": {
           "sensor_pin": "^gpio21",
@@ -934,7 +939,12 @@
         "endstop_y": "gpio12",
         "adxl": {
           "chip": "adxl345",
-          "cs_pin": "gpio21"
+          "cs_pin": "gpio21",
+          "spi": {
+            "sclk": "gpio18",
+            "mosi": "gpio20",
+            "miso": "gpio19"
+          }
         }
       },
       "notes": [
@@ -985,7 +995,12 @@
         "endstop_y": null,
         "adxl": {
           "chip": "adxl345",
-          "cs_pin": "gpio27"
+          "cs_pin": "gpio27",
+          "spi": {
+            "sclk": "gpio18",
+            "mosi": "gpio20",
+            "miso": "gpio19"
+          }
         }
       },
       "notes": [
@@ -1034,7 +1049,12 @@
         "endstop_y": null,
         "adxl": {
           "chip": "adxl345",
-          "cs_pin": "PB12"
+          "cs_pin": "PB12",
+          "spi": {
+            "sclk": "PB13",
+            "mosi": "PB15",
+            "miso": "PB14"
+          }
         }
       },
       "notes": []
@@ -1082,7 +1102,12 @@
         "endstop_y": null,
         "adxl": {
           "chip": "adxl345",
-          "cs_pin": "PB12"
+          "cs_pin": "PB12",
+          "spi": {
+            "sclk": "PB13",
+            "mosi": "PB15",
+            "miso": "PB14"
+          }
         }
       },
       "notes": [

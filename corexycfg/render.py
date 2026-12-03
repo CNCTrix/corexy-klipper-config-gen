@@ -84,7 +84,10 @@ def _driver_section(
     for key, value in override.get("extra", driver.get("extra", {})).items():
         lines.append(f"{key}: {value}")
     lines.append(f"run_current: {run_current}")
-    lines.append(f"sense_resistor: {sense}")
+    # Klipper's tmc2240 takes rref and has no sense_resistor option; the data
+    # keeps the value because the board does have a sense resistor.
+    if driver_type != "tmc2240":
+        lines.append(f"sense_resistor: {sense}")
     if sensorless:
         diag = diag_pin
         if "REPLACE_WITH" in (diag or ""):
@@ -138,7 +141,9 @@ def _toolhead_driver_section(driver: dict, pins: dict, mcu: str, run_current: st
     for key, value in driver.get("extra", {}).items():
         lines.append(f"{key}: {_prefix_pin(value, mcu)}" if key.endswith("_pin") else f"{key}: {value}")
     lines.append(f"run_current: {run_current or driver['run_current']}")
-    lines.append(f"sense_resistor: {driver['sense_resistor']}")
+    # Klipper's tmc2240 takes rref and has no sense_resistor option.
+    if driver_type != "tmc2240":
+        lines.append(f"sense_resistor: {driver['sense_resistor']}")
     return "\n".join(lines) + "\n"
 
 

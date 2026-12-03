@@ -124,6 +124,15 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
         )
         if leveling_section not in sections:
             missing.add(leveling_section)
+        toolhead = selection.toolhead or {}
+        adxl = (toolhead.get("pins") or {}).get("adxl") or {}
+        if adxl and not adxl.get("spi") and not adxl.get("spi_bus"):
+            # With a cs_pin but no bus, Klipper silently picks the first bus the
+            # MCU defines (spi0a on RP2040) and drives the wrong pins.
+            report.errors.append(
+                "the toolhead accelerometer has neither a SPI bus nor SPI pins;"
+                " Klipper would fall back to the MCU's first bus"
+            )
     for name in sorted(missing):
         report.errors.append(f"missing required section [{name}]")
 
