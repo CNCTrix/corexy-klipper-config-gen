@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import shlex
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -320,7 +322,10 @@ class GeneratorTests(unittest.TestCase):
             x, y = pair.split(",")
             self.assertIn(f"| {x} | {y} |", verify)
         self.assertIn("derived from the build dimensions", verify)
-        self.assertIn("--build-x 420 --build-y 380 --build-z 350", verify)
+        self.assertIn(
+            f"--from-manifest out/{selection.slug}/manifest.json --out out/{selection.slug}",
+            verify,
+        )
         self.assertIn("`QUAD_GANTRY_LEVEL`", verify)
         self.assertIn("`PROBE_ACCURACY SAMPLES=10`", verify)
         self.assertIn("`BED_MESH_CALIBRATE`", verify)
@@ -369,22 +374,64 @@ class GeneratorTests(unittest.TestCase):
             z_motors=2,
         )
         verify = render_verify_md(selection)
-        self.assertIn("--build-x 420 --build-y 380 --build-z 400", verify)
-        self.assertIn("--z-motors 2", verify)
-        self.assertIn("python generate.py --from-manifest manifest.json", verify)
-
-        # The printed command has to rebuild the same geometry and Z motor count.
         section = verify.split("### Check the values against the frame", 1)[1]
-        block = section.split("```sh", 1)[1].split("```", 1)[0]
-        # Join the shell line continuations before parsing the flags.
-        args = build_parser().parse_args(shlex.split(block.replace("\\", " "))[2:])
-        rebuilt = resolve_args(self.catalog, args)
-        self.assertEqual(rebuilt.z_motors, selection.z_motors)
-        self.assertEqual(
-            (rebuilt.build_x, rebuilt.build_y, rebuilt.build_z),
-            (selection.build_x, selection.build_y, selection.build_z),
+        measured, rebuild = (
+            block.strip()
+            for block in section.split("```sh")[1:]
         )
-        self.assertEqual(rebuilt.geometry, selection.geometry)
+        measured = measured.split("```")[0].strip()
+        rebuild = rebuild.split("```")[0].strip()
+        # One line each: a `\` continuation breaks in cmd and PowerShell.
+        for command in (measured, rebuild):
+            self.assertNotIn("\\", command)
+            self.assertNotIn("\n", command)
+        expected = f"--from-manifest out/{selection.slug}/manifest.json --out out/{selection.slug}"
+        self.assertIn(expected, measured)
+        self.assertIn(expected, rebuild)
+        # The manifest carries the build dimensions and the Z motor count; the
+        # coordinate flags carry this selection's leveling geometry.
+        self.assertIn(
+            '--z-positions "' + ";".join(selection.geometry["z_positions"]) + '"',
+            measured,
+        )
+        self.assertIn(
+            '--level-points "' + ";".join(selection.geometry["points"]) + '"',
+            measured,
+        )
+        for flag in ("--z-positions", "--level-points"):
+            self.assertNotIn(flag, rebuild)
+
+    def test_verify_md_printed_command_rebuilds_the_config(self):
+        selection = self.catalog.resolve(
+            "custom_moving", "custom", "350", "octopus_v1_1", None, None,
+            build_x="420", build_y="380", build_z="400",
+            z_motors=2,
+            toolhead_id="btt_ebb36_gen2",
+            connection="usb",
+            probe_id="klicky",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            write_bundle(selection, bundle, self.today)
+            verify = (bundle / "VERIFY.md").read_text(encoding="utf-8")
+            section = verify.split("### Check the values against the frame", 1)[1]
+            command = section.split("```sh", 1)[1].split("```", 1)[0].strip()
+            result = subprocess.run(
+                [sys.executable, *shlex.split(command)[1:]],
+                cwd=Path(__file__).resolve().parent.parent,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            rebuilt = (bundle / "printer.cfg").read_text(encoding="utf-8")
+        expected = render_printer_cfg(selection, self.today)
+
+        def without_date(text: str) -> str:
+            return "\n".join(
+                line for line in text.splitlines() if not line.startswith("# Generated")
+            )
+
+        self.assertEqual(without_date(rebuilt), without_date(expected))
 
     def test_every_profile_gets_leveling_geometry_and_checks(self):
         for printer_id, printer in self.catalog.printers.items():

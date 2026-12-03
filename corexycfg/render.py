@@ -1155,21 +1155,7 @@ def _geometry_origin(sel: Selection) -> str:
     return "from the printer profile"
 
 
-def _regeneration_flags(sel: Selection) -> list[str]:
-    """Flags that make the VERIFY.md command rebuild this bundle's geometry."""
-    flags: list[str] = []
-    if sel.build_overridden:
-        flags += [
-            "--build-x", str(sel.build_x),
-            "--build-y", str(sel.build_y),
-            "--build-z", str(sel.build_z),
-        ]
-    if sel.z_motors != int(sel.printer["z_motors"]):
-        flags += ["--z-motors", str(sel.z_motors)]
-    return flags
-
-
-def _leveling_geometry_lines(sel: Selection) -> list[str]:
+def _leveling_geometry_lines(sel: Selection, bundle_dir: str) -> list[str]:
     """List the leveling coordinates and the checks that prove they work."""
     qgl = sel.printer["leveling"] == "quad_gantry_level"
     geometry = sel.geometry
@@ -1239,40 +1225,43 @@ def _leveling_geometry_lines(sel: Selection) -> list[str]:
         if "points" in overrides
         else f"Probe points: {origin}."
     )
+    # The manifest carries the dimensions, Z motor count and wiring, so one
+    # command rebuilds the bundle; the coordinate flags replace only the
+    # leveling geometry. Both stay on one line: the block is copied out of a
+    # file whose line endings differ per platform, and cmd/PowerShell have no
+    # `\` continuation.
+    rebuild = [
+        "python", "generate.py",
+        "--from-manifest", f"{bundle_dir}/manifest.json",
+        "--out", bundle_dir,
+    ]
+    if qgl:
+        coordinates = ["--gantry-corners", ";".join(geometry["gantry_corners"])]
+    else:
+        coordinates = ["--z-positions", ";".join(geometry["z_positions"])]
+    coordinates += ["--level-points", ";".join(geometry["points"])]
+    measured = rebuild + coordinates
+
+    def one_line(tokens: list[str]) -> str:
+        return " ".join(f'"{token}"' if ";" in token else token for token in tokens)
+
     lines += [
         "",
         "### Check the values against the frame",
         "",
         "Measure the frame anchors at these coordinates from the same X0,Y0 origin,",
-        "then replace the coordinates below with the measured pairs. Run as printed,",
-        "the command rebuilds this bundle's geometry unchanged:",
+        "then put the measured pairs in the first command; it rewrites this bundle",
+        "with them, keeping its build dimensions, Z motor count and wiring:",
         "",
         "```sh",
-        f"python generate.py --printer {sel.printer['id']} \\",
-        f"  --revision {sel.revision['id']} --bed {sel.bed} --board {sel.board['id']} \\",
-    ]
-    build_flags = _regeneration_flags(sel)
-    if build_flags:
-        lines.append("  " + " ".join(build_flags) + " \\")
-    coordinates = [
-        (
-            f'--gantry-corners "{";".join(geometry["gantry_corners"])}"'
-            if qgl
-            else f'--z-positions "{";".join(geometry["z_positions"])}"'
-        ),
-        f'--level-points "{";".join(geometry["points"])}"',
-    ]
-    lines.append("  " + " ".join(coordinates))
-    lines += [
+        one_line(measured),
         "```",
         "",
-        "The build dimensions and Z motor count in the command keep the derived",
-        "geometry the same as this bundle's. To rebuild the whole bundle, pins and",
-        "warnings included, run this from the bundle directory (the one holding this",
-        "file); it writes to `out/<config-name>`:",
+        "Without the coordinate flags the same command regenerates this bundle",
+        "unchanged, which is the one to use after a generator or data update:",
         "",
         "```sh",
-        "python generate.py --from-manifest manifest.json",
+        one_line(rebuild),
         "```",
         "",
         "The advanced mode of the guided form accepts the same values. Leveling cannot",
@@ -1311,8 +1300,11 @@ def _leveling_geometry_lines(sel: Selection) -> list[str]:
     return lines
 
 
-def render_verify_md(selection: Selection) -> str:
+def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str:
+    """Render the checklist. ``bundle_dir`` is where the bundle is written, so the
+    regeneration and ``--from-manifest`` commands point at the real paths."""
     sel = selection
+    bundle_dir = (bundle_dir or f"out/{sel.slug}").replace("\\", "/").rstrip("/")
     adapter = sel.can_adapter
     lines = [
         f"# Commissioning checklist: {sel.name}",
@@ -1388,7 +1380,7 @@ def render_verify_md(selection: Selection) -> str:
             "- [ ] Hotend cooling fan matches the design's shroud and is on the heater fan output",
             "- [ ] RGB chain count and colour order match the installed LEDs",
         ]
-    lines += _leveling_geometry_lines(sel)
+    lines += _leveling_geometry_lines(sel, bundle_dir)
     lines += [
         "",
         "## Specific warnings for this build",

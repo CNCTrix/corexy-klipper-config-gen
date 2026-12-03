@@ -32,9 +32,9 @@ Updated: 2026-12-03
   limits and measured leveling geometry; the CLI has the same flags.
 - The validator rejects off-bed points, zero-area QGL corners and duplicate or
   collinear Z positions; it warns when points leave the gantry rectangle.
-- Every bundle's `VERIFY.md` lists the leveling coordinates actually used and
-  a `generate.py` command that rebuilds them (build dimensions, Z motor count,
-  or that bundle's `manifest.json`), plus convergence and acceptance checks.
+- Every bundle's `VERIFY.md` lists the leveling coordinates actually used and a
+  `--from-manifest` command that rewrites the bundle with measured pairs (or
+  unchanged), plus convergence and acceptance checks.
 - Actions form: 25 inputs (GitHub's limit) with one `XxYxZ` `build_area` field,
   CAN adapter, hotend fan, RGB and the generic profiles under revision `custom`.
 - Klipper's `ConfigFileReader` parses every generated config in CI plus a

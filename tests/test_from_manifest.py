@@ -54,6 +54,36 @@ class FromManifestTests(unittest.TestCase):
         self.assertEqual(rebuilt.can_adapter["id"], "fysetc_ucan")
         self.assertEqual(rebuilt.hotend_fan["id"], "hotend_4010")
 
+    def test_geometry_flags_replace_the_manifest_coordinates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = self.write_bundle(
+                Path(tmp),
+                printer_id="custom_moving",
+                revision_id="custom",
+                bed="350",
+                board_id="octopus_v1_1",
+                build_x="420",
+                build_y="380",
+                z_motors=2,
+            )
+            rebuilt = selection_from_manifest(
+                self.catalog,
+                manifest,
+                z_positions="0,100;420,100",
+                level_points="40,100;380,100",
+            )
+            self.assertEqual(rebuilt.z_motors, 2)
+            self.assertEqual(rebuilt.build_x, "420")
+            self.assertEqual(rebuilt.geometry["z_positions"], ["0,100", "420,100"])
+            self.assertEqual(rebuilt.geometry["points"], ["40,100", "380,100"])
+            config = render_printer_cfg(rebuilt, TODAY)
+            self.assertIn("0,100", config)
+            self.assertIn("380,100", config)
+            with self.assertRaises(ConfigError):
+                selection_from_manifest(
+                    self.catalog, manifest, z_positions="0,100;200,100;400,100"
+                )
+
     def test_round_trip_restores_probe_and_homing_overrides(self):
         with tempfile.TemporaryDirectory() as tmp:
             manifest = self.write_bundle(

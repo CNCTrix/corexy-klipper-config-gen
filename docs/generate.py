@@ -39,7 +39,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--list", action="store_true", help="list available printers, boards and options")
     parser.add_argument(
         "--from-manifest",
-        help="regenerate a bundle from its manifest.json instead of passing options",
+        help=(
+            "regenerate a bundle from its manifest.json instead of passing options; "
+            "--gantry-corners, --z-positions and --level-points still apply"
+        ),
     )
     parser.add_argument("--printer", help="printer id (see --list)")
     parser.add_argument("--revision", help="revision id (default: first for the printer)")
@@ -189,7 +192,9 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "printer.cfg").write_text(config, encoding="utf-8")
     (out_dir / "FIRMWARE.md").write_text(render_firmware_md(selection), encoding="utf-8")
-    (out_dir / "VERIFY.md").write_text(render_verify_md(selection), encoding="utf-8")
+    (out_dir / "VERIFY.md").write_text(
+        render_verify_md(selection, str(out_dir)), encoding="utf-8"
+    )
     manifest = {
         "schema_version": MANIFEST_SCHEMA_VERSION,
         "generator_version": __version__,
@@ -337,8 +342,18 @@ def read_manifest(path: Path) -> dict:
         raise ConfigError(f"{path} is not valid JSON: {exc}") from exc
 
 
-def selection_from_manifest(catalog: Catalog, manifest: dict):
-    """Rebuild a selection from a bundle's manifest.json."""
+def selection_from_manifest(
+    catalog: Catalog,
+    manifest: dict,
+    gantry_corners: str | None = None,
+    z_positions: str | None = None,
+    level_points: str | None = None,
+):
+    """Rebuild a selection from a bundle's manifest.json.
+
+    The geometry flags replace the coordinates the manifest recorded, so a
+    measured frame can be applied without retyping the rest of the selection.
+    """
     version = manifest.get("schema_version")
     if version != MANIFEST_SCHEMA_VERSION:
         raise ConfigError(
@@ -397,9 +412,11 @@ def selection_from_manifest(catalog: Catalog, manifest: dict):
         selection.get("bed_soak"),
         z_motors=selection.get("z_motors"),
         xy_drive=selection.get("xy_drive"),
-        gantry_corners=";".join(geometry.get("gantry_corners") or []) or None,
-        z_positions=";".join(geometry.get("z_positions") or []) or None,
-        level_points=";".join(geometry.get("points") or []) or None,
+        gantry_corners=gantry_corners
+        or ";".join(geometry.get("gantry_corners") or [])
+        or None,
+        z_positions=z_positions or ";".join(geometry.get("z_positions") or []) or None,
+        level_points=level_points or ";".join(geometry.get("points") or []) or None,
         z_rotation_distance=_manifest_present(machine, "z_rotation_distance"),
         z_gear_ratio=_manifest_present(machine, "z_gear_ratio"),
         max_velocity=_manifest_present(machine, "max_velocity"),
@@ -478,7 +495,13 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.from_manifest:
             manifest_payload = read_manifest(Path(args.from_manifest))
-            selection = selection_from_manifest(catalog, manifest_payload)
+            selection = selection_from_manifest(
+                catalog,
+                manifest_payload,
+                gantry_corners=args.gantry_corners,
+                z_positions=args.z_positions,
+                level_points=args.level_points,
+            )
             out_dir = Path(args.out)
             if args.out == parser.get_default("out"):
                 out_dir = out_dir / selection.slug
