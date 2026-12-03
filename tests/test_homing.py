@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import unittest
 
+from corexycfg.model import ConfigError
 from generate import build_parser, resolve_args
 from corexycfg.render import render_firmware_md, render_printer_cfg, render_verify_md
 from corexycfg.validate import validate_config
@@ -90,6 +91,33 @@ class HomingTests(unittest.TestCase):
         self.assertNotIn("G28 Z0", g32)
         self.assertLess(g32.index("G28\n"), g32.index("Z_TILT_ADJUST"))
         self.assertIn("\n    G28\n", g32)
+        self.assertEqual(report.errors, [])
+
+    def test_z_switch_coordinates_emit_safe_z_home(self):
+        _, config, report = self.render(
+            z_homing="endstop", z_endstop_x="5", z_endstop_y="295"
+        )
+        safe = config.split("\n[safe_z_home]\n")[1].split("\n[")[0]
+        self.assertIn("home_xy_position: 5,295", safe)
+        self.assertNotIn("[safe_z_home] omitted", config)
+        g32 = config.split("[gcode_macro G32]")[1].split("\n[gcode_macro")[0]
+        self.assertIn("    G28 Z0\n", g32)
+        self.assertEqual(report.errors, [])
+
+    def test_z_switch_coordinates_need_both_axes(self):
+        with self.assertRaises(ConfigError):
+            self.select(z_homing="endstop", z_endstop_x="5")
+
+    def test_z_switch_coordinates_outside_bed_are_errors(self):
+        _, _, report = self.render(
+            z_homing="endstop", z_endstop_x="5", z_endstop_y="400"
+        )
+        self.assertTrue(any("outside the bed" in error for error in report.errors))
+
+    def test_z_switch_coordinates_are_ignored_with_probe_homing(self):
+        selection, config, report = self.render(z_endstop_x="5", z_endstop_y="295")
+        self.assertIsNone(selection.z_switch_xy)
+        self.assertTrue(any("ignored" in warning for warning in selection.compat_warnings))
         self.assertEqual(report.errors, [])
 
     def test_physical_z_endstop_omits_safe_z_home(self):

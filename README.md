@@ -287,7 +287,7 @@ Requires Python 3.10+. No third-party packages.
 | Toolhead electronics | `--toolhead`, `--toolhead-variant`, `--connection` |
 | Mechanical toolhead | `--toolhead-design`, `--extruder`, `--hotend`, `--motor`, `--fans`, `--rgb` |
 | Probe/sensing | `--probe`, `--probe-pin`, `--probe-control-pin`, `--probe-x-offset`, `--probe-y-offset` |
-| Homing | `--xy-homing endstop\|sensorless`, `--z-homing endstop\|probe`, `--xy-diag-x`, `--xy-diag-y` |
+| Homing | `--xy-homing endstop\|sensorless`, `--z-homing endstop\|probe`, `--xy-diag-x`, `--xy-diag-y`, `--z-endstop-x`, `--z-endstop-y` |
 | Output/testing | `--list`, `--out`, `--no-starters`, `--matrix`, `--fail-on-errors`, `--version` |
 
 ## Mainboards and firmware
@@ -375,9 +375,11 @@ Z once more so the leveling offset is referenced to the probe or switch.
 
 The generated `[safe_z_home]` uses the bed center as a safe default for probe
 homing; refine `home_xy_position` if the probe sits far from the nozzle. With a
-physical Z endstop (including `none` and `sensorless`) the section is omitted, so
-Z homes at the XY home corner and the final re-home repeats the XY home; add
-`[safe_z_home]` with the measured switch position if the switch is elsewhere.
+physical Z endstop, pass `--z-endstop-x/--z-endstop-y` with the measured switch
+position: `[safe_z_home]` then homes there and the final Z re-home is a plain
+`G28 Z0`. Without those coordinates (including `none` and `sensorless`) the
+section is omitted, so Z homes at the XY home corner and the final re-home
+repeats the XY home; add `[safe_z_home]` yourself if the switch is elsewhere.
 
 Probe offsets are starting values — run `PROBE_CALIBRATE`. Sensorless thresholds
 must be tuned with `SET_TMC_FIELD`; see

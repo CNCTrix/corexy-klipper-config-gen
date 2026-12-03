@@ -112,6 +112,8 @@ class Selection:
     z_homing: str = "probe"
     xy_diag_x: str = "REPLACE_WITH_X_DIAG_PIN"
     xy_diag_y: str = "REPLACE_WITH_Y_DIAG_PIN"
+    z_endstop_x: str = ""
+    z_endstop_y: str = ""
 
     @property
     def defaults(self) -> dict[str, Any]:
@@ -120,6 +122,13 @@ class Selection:
     @property
     def z_motors(self) -> int:
         return int(self.printer["z_motors"])
+
+    @property
+    def z_switch_xy(self) -> tuple[str, str] | None:
+        """Measured X,Y of the physical Z endstop, when both were supplied."""
+        if self.z_endstop_x and self.z_endstop_y:
+            return (self.z_endstop_x, self.z_endstop_y)
+        return None
 
     @property
     def name(self) -> str:
@@ -239,6 +248,8 @@ class Catalog:
         z_homing: str = "probe",
         xy_diag_x: str | None = None,
         xy_diag_y: str | None = None,
+        z_endstop_x: str | None = None,
+        z_endstop_y: str | None = None,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -480,6 +491,23 @@ class Catalog:
                 "No Z probe is fitted; Z homing uses the board's physical endstop."
             )
 
+        if bool(z_endstop_x) != bool(z_endstop_y):
+            raise ConfigError(
+                "--z-endstop-x and --z-endstop-y must be given together (the switch XY)"
+            )
+        resolved_z_x = resolved_z_y = ""
+        if z_endstop_x and z_endstop_y:
+            switch_x = _number(z_endstop_x, "Z switch X")
+            switch_y = _number(z_endstop_y, "Z switch Y")
+            if z_homing == "endstop":
+                resolved_z_x = f"{switch_x:g}"
+                resolved_z_y = f"{switch_y:g}"
+            else:
+                compat_warnings.append(
+                    "Z switch coordinates are ignored because Z homes on the probe; "
+                    "use them with --z-homing endstop."
+                )
+
         default_probe_pin = None
         if probe["section"] == "bltouch" and toolhead and toolhead_pins.get("bltouch"):
             default_probe_pin = toolhead_pins["bltouch"]["sensor_pin"]
@@ -559,4 +587,6 @@ class Catalog:
             z_homing=z_homing,
             xy_diag_x=xy_diag_x or "REPLACE_WITH_X_DIAG_PIN",
             xy_diag_y=xy_diag_y or "REPLACE_WITH_Y_DIAG_PIN",
+            z_endstop_x=resolved_z_x,
+            z_endstop_y=resolved_z_y,
         )

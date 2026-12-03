@@ -93,7 +93,7 @@ Pins come from the selected board unless overridden. X/Y offsets are the probe's
 
 ### Z homing
 
-By default Z homes with the selected probe through `probe:z_virtual_endstop`. Choose `endstop` only if you have a physical Z endstop wired; selecting `none` or `sensorless` forces this automatically. `G32` and `PRINT_START` home X/Y, move to the bed centre, home Z, level (`QUAD_GANTRY_LEVEL` or `Z_TILT_ADJUST`), then home Z again. For probe homing the generated `[safe_z_home]` uses the bed center; with a physical endstop the section is omitted, so Z homes at the XY home corner, not mid-bed, and the final re-home repeats the XY home. Add `[safe_z_home]` yourself with the measured switch position if the switch is elsewhere.
+By default Z homes with the selected probe through `probe:z_virtual_endstop`. Choose `endstop` only if you have a physical Z endstop wired; selecting `none` or `sensorless` forces this automatically. `G32` and `PRINT_START` home X/Y, move to the bed centre, home Z, level (`QUAD_GANTRY_LEVEL` or `Z_TILT_ADJUST`), then home Z again. For probe homing the generated `[safe_z_home]` uses the bed center; with a physical endstop, pass `--z-endstop-x/--z-endstop-y` with the measured switch position and `[safe_z_home]` homes there, so the final Z re-home is a plain `G28 Z0`. Without those coordinates the section is omitted, so Z homes at the XY home corner, not mid-bed, and the final re-home repeats the XY home. Add `[safe_z_home]` yourself with the measured switch position if the switch is elsewhere.
 
 ### Starter sections
 

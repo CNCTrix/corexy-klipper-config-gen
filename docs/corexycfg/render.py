@@ -291,11 +291,11 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             if no_probe
             else "Bed mesh omitted: probe offsets leave no usable mesh area inside the bed."
         )
-    if not virtual_probe:
+    if not virtual_probe and not sel.z_switch_xy:
         warnings.append(
             "[safe_z_home] is omitted because Z homes on a physical endstop; homing "
-            "runs X/Y first so Z homes at the XY home corner. Add [safe_z_home] with "
-            "the measured switch position if the switch is elsewhere."
+            "runs X/Y first so Z homes at the XY home corner. Pass --z-endstop-x and "
+            "--z-endstop-y (or add [safe_z_home]) if the switch is elsewhere."
         )
     if sel.xy_homing == "sensorless":
         if "REPLACE_WITH" in sel.xy_diag_x or "REPLACE_WITH" in sel.xy_diag_y:
@@ -364,7 +364,11 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             (
                 "#   3. [safe_z_home] home_xy_position -> bed-center default; refine for your probe"
                 if virtual_probe
-                else "#   3. [safe_z_home] omitted: X/Y home first, then Z at the XY home corner"
+                else (
+                    "#   3. [safe_z_home] home_xy_position -> measured physical Z switch position"
+                    if sel.z_switch_xy
+                    else "#   3. [safe_z_home] omitted: X/Y home first, then Z at the XY home corner"
+                )
             ),
             "#   4. PROBE_CALIBRATE for z_offset, then PID tuning and rotation_distance checks",
         ])
@@ -700,6 +704,16 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             f"z_hop: {defaults['safe_z_hop']}",
             "",
         ])
+    elif sel.z_switch_xy:
+        switch_x, switch_y = sel.z_switch_xy
+        out.extend([
+            "[safe_z_home]",
+            "# Measured physical Z switch: Z homes here instead of the XY home corner.",
+            f"home_xy_position: {switch_x},{switch_y}",
+            f"speed: {defaults['safe_z_speed']}",
+            f"z_hop: {defaults['safe_z_hop']}",
+            "",
+        ])
     else:
         out.extend([
             "# [safe_z_home] omitted: homing reaches the XY home corner before Z.",
@@ -711,6 +725,9 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     if virtual_probe:
         final_home = ["    G28 Z0"]
         final_note = "# Final Z home after leveling: the safe Z home returns to the probe position."
+    elif sel.z_switch_xy:
+        final_home = ["    G28 Z0"]
+        final_note = "# Final Z home after leveling: the safe Z home returns to the switch position."
     else:
         final_home = [f"    {home_command}"]
         final_note = "# Final home after leveling: a corner Z switch needs X/Y back at the corner."
@@ -964,8 +981,13 @@ def render_verify_md(selection: Selection) -> str:
         "- [ ] X and Y endstops trigger when manually actuated (`QUERY_ENDSTOPS`)",
         "- [ ] Z endstop triggers at the expected height",
         (
-            "- [ ] `G32`/`PRINT_START` run X/Y, bed centre, Z, leveling, then a final "
-            "home; add `[safe_z_home]` if the switch is not at the XY home corner"
+            (
+                "- [ ] `home_xy_position` in `[safe_z_home]` reaches the Z switch, and "
+                "`G32`/`PRINT_START` finish with a Z re-home"
+                if sel.z_switch_xy
+                else "- [ ] `G32`/`PRINT_START` run X/Y, bed centre, Z, leveling, then a "
+                "final home; add `[safe_z_home]` if the switch is not at the XY home corner"
+            )
             if sel.z_homing == "endstop"
             else "- [ ] `home_xy_position` in `[safe_z_home]` reaches the probe safely"
         ),
