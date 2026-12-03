@@ -153,10 +153,6 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
     if selection is not None:
         report.warnings.extend(selection.build_warnings or [])
         report.warnings.extend(selection.compat_warnings or [])
-        if selection.probe and selection.probe["id"] == "sensorless" and selection.z_homing == "probe":
-            report.errors.append(
-                "sensorless homing has no Z probe; Z homing must use the physical endstop"
-            )
         if selection.probe:
             probe = selection.probe
             if probe.get("serial_placeholder"):
