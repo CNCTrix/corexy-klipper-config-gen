@@ -103,7 +103,7 @@ class KlipperLoadTests(unittest.TestCase):
                         f" tools/klipper_dicts.py"
                     )
                 cls.dictionaries[mcu] = path
-            cls.dictionary = cls.dictionaries[klipper_dicts.MCU_CONFIGS["STM32F446"]]
+            cls.dictionary = cls.dictionaries["STM32F446"]
             toolhead = directory / f"{klipper_dicts.TOOLHEAD_CONFIG}{klipper_dicts.DICT_SUFFIX}"
         else:
             cls.dictionary = Path(KLIPPER_DICT).resolve()
