@@ -10,7 +10,7 @@ a syntax-only parse cannot catch.
 Klipper takes pin and bus names from the firmware, so every config is loaded
 with a dictionary built for the chip it actually targets: one per mainboard MCU
 for all 900 ``--matrix`` bundles, and one per toolhead chip (RP2040, STM32F072,
-STM32G0B1, STM32G431) for every toolhead board, variant and connection. Loads run in
+STM32G0B1, STM32G431) for every toolhead board, each of its variants and connections. Loads run
 parallel (``KLIPPER_LOAD_JOBS``, default up to 8) because each is its own
 ``klippy`` process; a load that hangs reports the end of Klipper's log, and
 three of them end the run (``KLIPPER_LOAD_TIMEOUT``,
@@ -18,12 +18,11 @@ three of them end the run (``KLIPPER_LOAD_TIMEOUT``,
 
 Set ``KLIPPER_DIR`` to a Klipper checkout plus ``KLIPPER_DICTS`` to a directory
 of dictionaries built by ``tools/klipper_dicts.py`` (what CI and
-``tools/host_check.sh`` do). ``KLIPPER_DICT`` and ``KLIPPER_TOOLHEAD_DICT`` to
-single mainboard and RP2040 dictionaries still work for machines without the
-directory, but they cannot resolve buses another chip has and they load every
-toolhead against RP2040. Without either, the tests skip so the ordinary suite
-stays dependency free — except when ``KLIPPER_REQUIRE_LOAD=1``, which CI and the
-host check set so a skipped load test fails instead of looking green.
+``tools/host_check.sh`` do). One dictionary per chip is the only way to load a
+config: Klipper resolves bus names against the MCU it was compiled for. Without
+both variables the tests skip so the ordinary suite stays dependency free —
+except when ``KLIPPER_REQUIRE_LOAD=1``, which CI and the host check set so a
+skipped load test fails instead of looking green.
 """
 
 from __future__ import annotations
@@ -52,8 +51,6 @@ from corexycfg.render import render_printer_cfg  # noqa: E402
 
 KLIPPER_DIR = os.environ.get("KLIPPER_DIR")
 KLIPPER_DICTS = os.environ.get("KLIPPER_DICTS")
-KLIPPER_DICT = os.environ.get("KLIPPER_DICT")
-KLIPPER_TOOLHEAD_DICT = os.environ.get("KLIPPER_TOOLHEAD_DICT")
 # Set by CI and tools/host_check.sh: a skipped load test is a failure there.
 REQUIRE_LOAD = os.environ.get("KLIPPER_REQUIRE_LOAD") == "1"
 
@@ -118,34 +115,20 @@ class KlipperLoadTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        if not (
-            KLIPPER_DIR and (KLIPPER_DICTS or (KLIPPER_DICT and KLIPPER_TOOLHEAD_DICT))
-        ):
+        if not (KLIPPER_DIR and KLIPPER_DICTS):
             cls.skip_or_fail(
-                "set KLIPPER_DIR plus KLIPPER_DICTS (or KLIPPER_DICT and"
-                " KLIPPER_TOOLHEAD_DICT) to load configs with Klipper"
+                "set KLIPPER_DIR plus KLIPPER_DICTS to load configs with Klipper"
             )
         cls.klipper = Path(KLIPPER_DIR).resolve()
         if not (cls.klipper / "klippy" / "klippy.py").is_file():
             cls.skip_or_fail(f"{cls.klipper} is not a Klipper checkout")
         cls.dictionaries: dict[str, Path] = {}
         cls.toolhead_dictionaries: dict[str, Path] = {}
-        if KLIPPER_DICTS:
-            directory = Path(KLIPPER_DICTS).resolve()
-            for mcu, config in klipper_dicts.MCU_CONFIGS.items():
-                cls.dictionaries[mcu] = cls.dictionary_file(directory, config)
-            for config in set(klipper_dicts.TOOLHEAD_CHIPS.values()):
-                cls.toolhead_dictionaries[config] = cls.dictionary_file(
-                    directory, config
-                )
-            cls.dictionary = cls.dictionaries["STM32F446"]
-            cls.toolhead_dictionary = cls.toolhead_dictionaries["rp2040"]
-        else:
-            cls.dictionary = Path(KLIPPER_DICT).resolve()
-            cls.toolhead_dictionary = Path(KLIPPER_TOOLHEAD_DICT).resolve()
-            for path in (cls.dictionary, cls.toolhead_dictionary):
-                if not path.is_file():
-                    cls.skip_or_fail(f"{path} is not an MCU dictionary")
+        directory = Path(KLIPPER_DICTS).resolve()
+        for mcu, config in klipper_dicts.MCU_CONFIGS.items():
+            cls.dictionaries[mcu] = cls.dictionary_file(directory, config)
+        for config in set(klipper_dicts.TOOLHEAD_CHIPS.values()):
+            cls.toolhead_dictionaries[config] = cls.dictionary_file(directory, config)
         # klippy compiles klippy/chelper/c_helper.so on first use, and every
         # process that starts before it exists compiles to the same temporary
         # file, so concurrent first loads collide and crawl. Build it once here.
@@ -160,8 +143,6 @@ class KlipperLoadTests(unittest.TestCase):
 
     def dictionary_for(self, selection) -> Path:
         """The dictionary built for this bundle's mainboard MCU."""
-        if not self.dictionaries:
-            return self.dictionary
         mcu = selection.firmware.get("mcu")
         path = self.dictionaries.get(mcu)
         if path is None:
@@ -175,8 +156,6 @@ class KlipperLoadTests(unittest.TestCase):
         toolhead = getattr(selection, "toolhead", None)
         if not toolhead:
             return None
-        if not self.toolhead_dictionaries:
-            return self.toolhead_dictionary
         chip = (toolhead.get("firmware") or {}).get("mcu")
         config = klipper_dicts.toolhead_config(chip)
         if config is None:
@@ -325,7 +304,7 @@ class KlipperLoadTests(unittest.TestCase):
         for toolhead_id, toolhead in self.catalog.toolheads.items():
             chip = (toolhead.get("firmware") or {}).get("mcu")
             if klipper_dicts.toolhead_config(chip) is None:
-                unnamed.append(toolhead_id)
+                unnamed.append(f"{toolhead_id} ({chip})")
                 continue
             for variant_id in self.catalog.toolhead_variant_options(toolhead_id):
                 for connection in toolhead["connections"]:
@@ -347,10 +326,11 @@ class KlipperLoadTests(unittest.TestCase):
                     if code:
                         failures.append((name, self.error_lines(detail)[-700:]))
         self.assertEqual(
-            sorted(unnamed),
-            sorted(klipper_dicts.UNKNOWN_TOOLHEAD_MCUS),
-            "data/toolheads.json names an MCU for a different set of toolheads;"
-            " record the chip in the data and map it in tools/klipper_dicts.py",
+            unnamed,
+            [],
+            "these toolheads name no loadable MCU, so no dictionary can be built;"
+            " record the chip in data/toolheads.json and map it in"
+            " tools/klipper_dicts.py",
         )
         if failures:
             report = "\n\n".join(

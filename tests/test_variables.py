@@ -248,7 +248,7 @@ class HostCoverageTests(unittest.TestCase):
         self.assertIn("matrix.os == 'ubuntu-latest'", workflow)
         self.assertIn("tools/host_check.sh", workflow)
         self.assertIn("KLIPPER_DIR", workflow)
-        self.assertIn("KLIPPER_DICT", workflow)
+        self.assertIn("KLIPPER_DICTS", workflow)
         self.assertIn("tests/test_klipper_load.py", workflow)
 
     def test_every_board_that_carries_a_host_says_so(self):
@@ -311,7 +311,7 @@ class HostCoverageTests(unittest.TestCase):
             chip = (toolhead.get("firmware") or {}).get("mcu")
             config = klipper_dicts.toolhead_config(chip)
             if config is None:
-                unnamed.append(toolhead_id)
+                unnamed.append(f"{toolhead_id} ({chip})")
                 continue
             self.assertIn(
                 config,
@@ -319,9 +319,9 @@ class HostCoverageTests(unittest.TestCase):
                 f"{toolhead_id} maps to {config}, which is not built",
             )
         self.assertEqual(
-            sorted(unnamed),
-            sorted(klipper_dicts.UNKNOWN_TOOLHEAD_MCUS),
-            "data/toolheads.json names an MCU for a different set of toolheads",
+            unnamed,
+            [],
+            "these toolheads name no loadable MCU, so no dictionary can be built",
         )
 
     def test_load_tests_cannot_skip_in_ci(self):

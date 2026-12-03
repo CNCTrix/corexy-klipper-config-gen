@@ -49,19 +49,6 @@ DERIVED_CONFIGS = {
     "stm32f072": ("stm32f070", {"CONFIG_MACH_STM32F070=y": "CONFIG_MACH_STM32F072=y"}),
 }
 
-# Toolheads whose data names no MCU ("see board documentation"), so no
-# dictionary can be chosen for them. The audit test fails if this set and the
-# catalog disagree, so a newly added unnamed board cannot slip through.
-UNKNOWN_TOOLHEAD_MCUS = frozenset(
-    {
-        "mellow_sb2040_pro_v3",
-        "mellow_sht36_lis3dh",
-        "mellow_sht36_pro",
-        "mellow_sht36_v2",
-        "mellow_sht36_v3",
-    }
-)
-
 CONFIGS = sorted(set(MCU_CONFIGS.values()) | set(TOOLHEAD_CHIPS.values()))
 DICT_SUFFIX = ".dict"
 
