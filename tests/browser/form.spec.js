@@ -1,9 +1,24 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
+
+// Generation runs the real generator through Pyodide, so it is checked on one
+// Chromium and one WebKit project; android-chromium repeats desktop's engine.
+const GENERATION_PROJECTS = ['desktop-chromium', 'iphone-webkit'];
+
+function generationOnly() {
+  test.skip(
+    !GENERATION_PROJECTS.includes(test.info().project.name),
+    'generation runs on desktop Chromium and iPhone WebKit'
+  );
+}
 
 async function downloadText(page, name) {
   const link = page.locator(`#downloads a[download="${name}"]`);
   const href = await link.getAttribute('href');
   return page.evaluate(async (url) => (await fetch(url)).text(), href);
+}
+
+async function toReview(page) {
+  while (await page.locator('#next').isVisible()) await page.locator('#next').click();
 }
 
 test('form loads on this device', async ({ page }) => {
@@ -49,21 +64,61 @@ test('moving bed offers its own revisions', async ({ page }) => {
 test('all steps can be navigated', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
-  while (await page.locator('#next').isVisible()) {
-    await page.locator('#next').click();
-  }
+  await toReview(page);
   await expect(page.locator('#generate')).toBeVisible();
   await expect(page.locator('#progress')).toContainText('Review and download');
 });
 
+test('no-probe option defaults to a physical Z endstop', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('#next').click();
+  await page.locator('#next').click();
+  await expect(page.locator('#probe')).toBeVisible();
+  await page.selectOption('#probe', 'none');
+  await page.locator('#next').click();
+  await expect(page.locator('#step')).toContainText('Probe: none');
+  await expect(page.locator('#step')).toContainText('Z homing: endstop');
+});
+
+test('a bad bed size is caught before generating', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.selectOption('#bed', 'custom');
+  await page.fill('#custom_bed_size', '-5');
+  await page.locator('#custom_bed_size').blur();
+  await expect(page.locator('#error-custom_bed_size')).toBeVisible();
+  await expect(page.locator('#error-custom_bed_size')).toContainText('greater than zero');
+  await expect(page.locator('#custom_bed_size')).toHaveClass(/invalid/);
+  await expect(page.locator('#next')).toBeDisabled();
+
+  await page.fill('#custom_bed_size', '320');
+  await expect(page.locator('#error-custom_bed_size')).toBeHidden();
+  await expect(page.locator('#next')).toBeEnabled();
+});
+
+test('a bad build size is caught before generating', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('#advanced-mode').check();
+  await page.fill('#build_x', '0');
+  await page.locator('#build_x').blur();
+  await expect(page.locator('#error-build_x')).toContainText('greater than zero');
+  await expect(page.locator('#next')).toBeDisabled();
+
+  await page.fill('#build_x', '240');
+  await expect(page.locator('#error-build_x')).toBeHidden();
+  await expect(page.locator('#next')).toBeEnabled();
+});
+
 test('moving bed generation uses the chosen revision', async ({ page }) => {
-  test.skip(test.info().project.name !== 'desktop-chromium', 'generation checked on desktop only');
+  generationOnly();
   test.setTimeout(180000);
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
   await page.selectOption('#printer', 'moving_bed');
   await page.selectOption('#revision', 'r2');
-  while (await page.locator('#next').isVisible()) await page.locator('#next').click();
+  await toReview(page);
   await expect(page.locator('#step')).toContainText('Revision: r2');
   await page.locator('#generate').click();
   await expect(page.locator('#downloads a')).toHaveCount(4, { timeout: 120000 });
@@ -79,32 +134,49 @@ test('moving bed generation uses the chosen revision', async ({ page }) => {
   expect(printerCfg).not.toContain('moving-bed CoreXY R1 ');
 });
 
-test('invalid input shows a readable error', async ({ page }) => {
-  test.skip(test.info().project.name !== 'desktop-chromium', 'generation checked on desktop only');
+test('generator errors are readable and point at the field', async ({ page }) => {
+  generationOnly();
   test.setTimeout(180000);
+  // Replace the generator with a stub so this exercises the error path without
+  // depending on which inputs the real validator happens to reject.
+  await page.route('**/generate.py', (route) => route.fulfill({
+    contentType: 'text/plain',
+    body: 'import sys\n\n\n'
+      + 'def main(argv=None):\n'
+      + '    print("error: bed size must be greater than zero", file=sys.stderr)\n'
+      + '    return 2\n',
+  }));
+
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
   await page.selectOption('#bed', 'custom');
-  await page.fill('#custom_bed_size', '-5');
-  await page.locator('#custom_bed_size').blur();
-  while (await page.locator('#next').isVisible()) await page.locator('#next').click();
+  await page.fill('#custom_bed_size', '320');
+  await toReview(page);
   await page.locator('#generate').click();
+
   await expect(page.locator('#error')).toBeVisible({ timeout: 120000 });
   await expect(page.locator('#error')).toContainText('bed size must be greater than zero');
   await expect(page.locator('#error')).not.toContainText('[object Object]');
+  // The failure sends the user back to the field it belongs to.
+  await expect(page.locator('#custom_bed_size')).toBeVisible();
+  await expect(page.locator('#custom_bed_size')).toHaveClass(/invalid/);
+  await expect(page.locator('#custom_bed_size')).toBeFocused();
 });
 
 test('generation produces four downloads', async ({ page }) => {
-  test.skip(test.info().project.name !== 'desktop-chromium', 'generation checked on desktop only');
+  generationOnly();
   test.setTimeout(180000);
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
-  while (await page.locator('#next').isVisible()) await page.locator('#next').click();
+  await toReview(page);
   await page.locator('#generate').click();
-  await page.waitForTimeout(10000);
-  if (await page.locator('#error').isVisible()) {
-    console.log('FORM ERROR:', await page.locator('#error').textContent());
-  }
-  await expect(page.locator('#downloads a')).toHaveCount(4, { timeout: 120000 });
+
+  await page.waitForFunction(() => {
+    const result = document.getElementById('result');
+    const error = document.getElementById('error');
+    return result.hidden === false || error.hidden === false;
+  }, null, { timeout: 120000 });
+  await expect(page.locator('#error')).toBeHidden();
   await expect(page.locator('#result')).toBeVisible();
+  await expect(page.locator('#downloads a')).toHaveCount(4);
 });

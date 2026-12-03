@@ -44,6 +44,17 @@ class HomingTests(unittest.TestCase):
         z_section = config.split("[stepper_z]")[1].split("[")[0]
         self.assertIn("endstop_pin: PG10", z_section)
         self.assertIn("position_endstop: -0.5", z_section)
+        self.assertIn("[safe_z_home] omitted", config)
+        self.assertNotIn("\n[safe_z_home]\n", config)
+        self.assertEqual(report.errors, [])
+
+    def test_physical_z_endstop_omits_safe_z_home(self):
+        selection, config, report = self.render(probe="none")
+        self.assertEqual(selection.z_homing, "endstop")
+        self.assertEqual(selection.xy_homing, "endstop")
+        self.assertNotIn("\n[safe_z_home]\n", config)
+        self.assertIn("[safe_z_home] omitted", config)
+        self.assertEqual(render_verify_md(selection).count("safe_z_home"), 1)
         self.assertEqual(report.errors, [])
 
     def test_sensorless_xy(self):

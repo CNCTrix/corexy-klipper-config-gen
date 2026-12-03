@@ -32,6 +32,9 @@ class StarterTests(unittest.TestCase):
             self.assertIn(section, config)
         self.assertIn("mesh_min: 10,35", config)
         self.assertIn("mesh_max: 290,290", config)
+        self.assertIn("probe_count: 5,5", config)
+        start = config.split("[gcode_macro PRINT_START]")[1].split("[gcode_macro PRINT_END]")[0]
+        self.assertIn("BED_MESH_CALIBRATE", start)
         self.assertIn("# [include mainsail.cfg]", config)
         self.assertIn("Starter PRINT_START/PRINT_END", config)
         self.assertEqual(report.errors, [])

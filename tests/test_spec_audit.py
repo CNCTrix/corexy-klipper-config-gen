@@ -76,7 +76,7 @@ class SpecAuditTests(unittest.TestCase):
         ids = {p["id"] for p in self.data["probes"]}
         self.assertEqual(ids, {
             "inductive", "klicky", "tap", "bltouch",
-            "beacon", "cartographer", "sensorless",
+            "beacon", "cartographer", "none", "sensorless",
         })
 
     def test_reference_sources_exist(self):

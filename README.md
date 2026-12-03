@@ -16,7 +16,7 @@ It asks a few simple questions and gives you four files to copy onto your printe
 - Two printer layouts: flying gantry with fixed bed, or fixed gantry with rising bed
 - 250/300/350 mm bed presets or any custom size
 - Nine mainboards, twenty toolhead electronics boards, 46 mechanical toolhead designs
-- Seven probe types, including BLTouch, Beacon, Cartographer and stall homing
+- Eight probe types, including BLTouch, Beacon, Cartographer, no-probe and stall homing
 - Full details are in the sections below and in [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md)
 
 ## Using it from a phone vs a computer
@@ -126,7 +126,7 @@ not supported.
 Before anything is called ready, GitHub runs:
 
 - **Spec audit** — asserts documented hardware facts (NEMA 14 pancake = 200 steps, printer Z-motor counts, bed/Z geometry, probe list, CAN capability)
-- **Python tests** — 80+ tests covering generation, compatibility pairs, probes, homing, references and web-form assets
+- **Python tests** — 90+ tests covering generation, compatibility pairs, probes, homing, references and web-form assets
 - **Klipper config parser** — parses representative generated configs with Klipper's own `ConfigFileReader` on Linux
 - **Browser tests** — the form served exactly like GitHub Pages, in desktop Chromium, iPhone/WebKit and Android/Pixel emulation
 - **Cross-platform tests** — Ubuntu, Ubuntu ARM, macOS and Windows
@@ -333,7 +333,9 @@ See [`data/toolhead_designs.json`](data/toolhead_designs.json) and
 `Z_TILT_ADJUST` with three Z motors. QGL/Z-tilt points come from the bed presets
 and are scaled when you choose a custom bed or smaller X/Y build area. The
 `[bed_mesh]` starter is calculated from the bed, build limits and probe offsets
-so the probe stays over the bed; it is omitted when no Z probe is fitted.
+so the probe stays over the bed, with the probe count set from the mesh size; it
+is omitted when no Z probe is fitted. `PRINT_START` runs `BED_MESH_CALIBRATE`
+whenever a mesh is generated.
 
 Probe options:
 
@@ -345,7 +347,8 @@ Probe options:
 | `bltouch` | `bltouch` | Requires a sensor pin (with pull-up) and a control pin. |
 | `beacon` | `beacon` | Connects by USB serial; no MCU pin. Measure offsets and trigger distance. |
 | `cartographer` | `cartographer` | Connects by USB serial or CAN. Set homing_retract_dist to 0 on Z. |
-| `sensorless` | none | No Z probe: uses TMC StallGuard for X/Y and the physical Z endstop. Requires real diag pins and SGTHRS tuning. |
+| `none` | none | No Z probe at all: Z homes on the physical endstop and X/Y on their endstops. The probe and bed-mesh sections are omitted. |
+| `sensorless` | none | No Z probe, with TMC StallGuard for X/Y and the physical Z endstop. Requires real diag pins and SGTHRS tuning. |
 
 ## Homing options
 
@@ -362,8 +365,11 @@ keep `position_endstop` and the board's Z endstop pin. Selecting the
 `sensorless`/no-probe option forces this automatically. Beacon and Cartographer
 additionally set `homing_retract_dist: 0`.
 
-The generated `[safe_z_home]` uses the bed center as a safe default. Change
-`home_xy_position` to the measured Z endstop location before homing.
+The generated `[safe_z_home]` uses the bed center as a safe default for probe
+homing; refine `home_xy_position` if the probe sits far from the nozzle. With a
+physical Z endstop (including `none` and `sensorless`) the section is omitted,
+because Klipper then homes Z at the current XY — add `[safe_z_home]` only if your
+switch is not near the XY home corner.
 
 Probe offsets are starting values — run `PROBE_CALIBRATE`. Sensorless thresholds
 must be tuned with `SET_TMC_FIELD`; see

@@ -69,7 +69,7 @@ class WebFormTests(unittest.TestCase):
             self.assertEqual(
                 path.read_bytes(),
                 (self.site / "data" / path.name).read_bytes(),
-                path.name,
+                f"{path.name} is stale; run python tools/sync_docs.py",
             )
 
     def test_readme_documents_pages_form(self):

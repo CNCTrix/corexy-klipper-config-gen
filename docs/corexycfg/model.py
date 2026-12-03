@@ -307,8 +307,9 @@ class Catalog:
             )
         if xy_overridden:
             build_warnings.append(
-                "QGL/Z-tilt points were scaled to the new build area; gantry corners "
-                "remain from the preset. Verify them for your frame."
+                "QGL/Z-tilt points were scaled to the new build area; gantry corners and "
+                "Z positions are belt/jack coordinates and stay from the preset. "
+                "Verify them for your frame."
             )
 
         build_x = geometry["x_max"]
@@ -473,11 +474,10 @@ class Catalog:
                 f"unknown probe {probe_id!r}; choose from {', '.join(self.probe_options())}"
             )
         probe = self.probes[probe_id or "inductive"]
-        if probe["id"] == "sensorless":
+        if probe["id"] in ("none", "sensorless"):
             z_homing = "endstop"
             compat_warnings.append(
-                "No Z probe is fitted with sensorless homing; Z homing uses the board's "
-                "physical endstop."
+                "No Z probe is fitted; Z homing uses the board's physical endstop."
             )
 
         default_probe_pin = None

@@ -142,12 +142,55 @@ class GeneratorTests(unittest.TestCase):
         config = render_printer_cfg(selection, self.today)
         bad_points = config.replace("   50,25", "   500,25", 1)
         report = validate_config(bad_points, selection)
-        self.assertTrue(any("outside the build area" in error for error in report.errors))
+        self.assertTrue(any("outside the bed" in error for error in report.errors))
         bad_safe = config.replace(
             "home_xy_position: 150,150", "home_xy_position: 500,150", 1
         )
         report = validate_config(bad_safe, selection)
         self.assertTrue(any("home_xy_position" in error and "outside" in error for error in report.errors))
+
+    def test_validator_checks_mesh_bounds(self):
+        selection = self.catalog.resolve(
+            "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None
+        )
+        config = render_printer_cfg(selection, self.today)
+        self.assertIn("mesh_min: 10,35", config)
+        self.assertIn("probe_count: 5,5", config)
+        self.assertEqual(validate_config(config, selection).errors, [])
+        inverted = config.replace("mesh_min: 10,35", "mesh_min: 290,35")
+        self.assertTrue(any(
+            "mesh_min must be smaller" in error
+            for error in validate_config(inverted, selection).errors
+        ))
+        outside = config.replace("mesh_max: 290,290", "mesh_max: 390,290")
+        self.assertTrue(any(
+            "mesh_max" in error and "outside the" in error
+            for error in validate_config(outside, selection).errors
+        ))
+        counts = config.replace("probe_count: 5,5", "probe_count: 1,5")
+        self.assertTrue(any(
+            "probe_count" in error for error in validate_config(counts, selection).errors
+        ))
+
+    def test_mesh_handles_negative_probe_offset(self):
+        selection = self.catalog.resolve(
+            "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
+            probe_y_offset="-10",
+        )
+        config = render_printer_cfg(selection, self.today)
+        self.assertIn("mesh_min: 10,10", config)
+        self.assertEqual(validate_config(config, selection).errors, [])
+
+    def test_no_probe_rejects_mesh_section(self):
+        selection = self.catalog.resolve(
+            "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
+            probe_id="none",
+        )
+        config = render_printer_cfg(selection, self.today)
+        report = validate_config(
+            config + "\n[bed_mesh]\nmesh_min: 10,10\nmesh_max: 200,200\n", selection
+        )
+        self.assertTrue(any("no Z probe is fitted" in error for error in report.errors))
 
     def test_custom_bed_uses_nearest_preset_points(self):
         selection = self.catalog.resolve("moving_bed", "r2", "400", "kraken", None, None)

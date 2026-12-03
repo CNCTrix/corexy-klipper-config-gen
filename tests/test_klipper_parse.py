@@ -57,6 +57,7 @@ class KlipperParseSmokeTests(unittest.TestCase):
             "default": {},
             "moving_bed": {"printer_id": "moving_bed", "revision_id": "r2"},
             "sensorless_no_probe": {"probe_id": "sensorless"},
+            "no_probe": {"probe_id": "none"},
             "sensorless_xy_probe_z": {"xy_homing": "sensorless"},
             "leviathan_sensorless": {
                 "board_id": "leviathan_v1_2",
