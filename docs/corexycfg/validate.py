@@ -14,9 +14,6 @@ SECTION_RE = re.compile(r"^\[([^\]]+)\]\s*$")
 REQUIRED_SECTIONS = {
     "mcu",
     "printer",
-    "stepper_x",
-    "stepper_y",
-    "stepper_z",
     "extruder",
     "heater_bed",
     "fan",
@@ -81,7 +78,28 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
     sections, errors = _parse_sections(text)
     report.errors.extend(errors)
 
-    missing = REQUIRED_SECTIONS - set(sections)
+    required = set(REQUIRED_SECTIONS)
+    if selection is not None and selection.xy_drive == "awd":
+        # Klipper's generic Cartesian kinematics names the rails after carriages,
+        # so there are no [stepper_x]/[stepper_y]/[stepper_z] sections.
+        required.update(
+            {
+                "carriage carriage_x",
+                "carriage carriage_y",
+                "carriage carriage_z",
+                "stepper a0",
+                "stepper a1",
+                "stepper b0",
+                "stepper b1",
+                "stepper z",
+            }
+        )
+        required.update(
+            f"stepper z{index}" for index in range(1, selection.z_motors)
+        )
+    else:
+        required.update({"stepper_x", "stepper_y", "stepper_z"})
+    missing = required - set(sections)
     # Multi-line values such as gantry_corners are captured as ("gantry_corners", "")
     if selection is not None:
         if selection.toolhead and f"mcu {selection.toolhead_mcu}" not in sections:
@@ -213,16 +231,24 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
                 "M8P V2.0 clock source is not documented in the upstream template; confirm against the board"
             )
         # Bed-size consistency checks.
-        x_section = dict(sections.get("stepper_x", []))
-        y_section = dict(sections.get("stepper_y", []))
-        z_section = dict(sections.get("stepper_z", []))
+        if selection.xy_drive == "awd":
+            x_name, y_name, z_name = (
+                "carriage carriage_x",
+                "carriage carriage_y",
+                "carriage carriage_z",
+            )
+        else:
+            x_name, y_name, z_name = "stepper_x", "stepper_y", "stepper_z"
+        x_section = dict(sections.get(x_name, []))
+        y_section = dict(sections.get(y_name, []))
+        z_section = dict(sections.get(z_name, []))
         expected_x = selection.geometry.get("x_max", selection.geometry["xy_max"])
         expected_y = selection.geometry.get("y_max", selection.geometry["xy_max"])
         expected_z = selection.geometry["z_max"]
         for name, section, expected in (
-            ("stepper_x", x_section, expected_x),
-            ("stepper_y", y_section, expected_y),
-            ("stepper_z", z_section, expected_z),
+            (x_name, x_section, expected_x),
+            (y_name, y_section, expected_y),
+            (z_name, z_section, expected_z),
         ):
             actual = section.get("position_max")
             if actual != expected:

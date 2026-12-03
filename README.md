@@ -131,7 +131,7 @@ Before anything is called ready, GitHub runs:
 - **Python tests** — 90+ tests covering generation, compatibility pairs, probes, homing, references and web-form assets
 - **Compatibility page drift check** — `tools/build_compat.py --check` fails when `docs/HARDWARE.md` falls behind `data/*.json`
 - **Source link check** — `tools/check_sources.py` fetches every `sources[]` URL in `data/*.json` and fails on 404/410 or a network error, and requires every reference file to exist; hosts that block automated requests need a reason in `tools/source_link_allowlist.json`. Runs weekly (Mondays) and on demand via [`.github/workflows/source-links.yml`](.github/workflows/source-links.yml)
-- **Klipper config parser** — parses every `--matrix` bundle plus every toolhead, connection, design, component, probe and homing choice (527 configs) with Klipper's own `ConfigFileReader` on Linux, and fails on repeated sections or options
+- **Klipper config parser** — parses every `--matrix` bundle plus every toolhead, connection, design, component, probe, homing and AWD choice (528 configs) with Klipper's own `ConfigFileReader` on Linux, and fails on repeated sections or options
 - **Browser tests** — the form served exactly like GitHub Pages, in desktop Chromium, iPhone/WebKit and Android/Pixel emulation
 - **Cross-platform tests** — Ubuntu, Ubuntu ARM, macOS and Windows
 - **Live smoke test** — checks every deployed file on the real Pages URL returns HTTP 200 after each deployment
@@ -340,7 +340,8 @@ bed using 4, 3 or 2 Z motors. The CLI equivalents are `--xy-drive ab|awd` and
 AWD renders `kinematics: generic_cartesian`, so it needs a Klipper version with
 generic Cartesian kinematics, wired X and Y endstops (one DIAG pin per motor is not
 enough) and a board with four XY driver slots. The Mellow Flyboard FLY407ZG is the
-first nine-driver board in the catalog; it covers 4 XY + 4 Z + E.
+first nine-driver board in the catalog; it covers 4 XY + 4 Z + E. Each
+`[carriage ...]` declares its `axis`, which Klipper's generic kinematics requires.
 
 ## Toolhead electronics boards
 

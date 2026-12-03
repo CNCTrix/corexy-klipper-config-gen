@@ -15,7 +15,7 @@ Updated: 2026-12-03
 - **GitHub Actions:** `generate.yml` (manual form), `generate-advanced.yml`
   (free-form CLI), `test.yml` (4 OS × 3 Python), `browser-tests.yml`,
   `live-smoke.yml`, `source-links.yml` (weekly provenance check).
-- **Tests:** `unittest` (178 tests, 6 skipped without `KLIPPER_DIR`) and
+- **Tests:** `unittest` (186 tests, 6 skipped without `KLIPPER_DIR`) and
   Playwright (62 tests on desktop Chromium, iPhone WebKit, Android Chromium).
 
 ## What works
@@ -32,8 +32,8 @@ Updated: 2026-12-03
   across reloads, shares links, and falls back to defaults for retired ids.
 - Actions form: 25 inputs (GitHub's limit) with one `XxYxZ` `build_area` field,
   CAN adapter, hotend fan and RGB.
-- Klipper's own `ConfigFileReader` parses 527 generated configs in CI, plus a
-  check that rejects repeated sections/options that Klipper would merge.
+- Klipper's own `ConfigFileReader` parses 528 generated configs in CI, including an
+  AWD bundle, plus a check that rejects repeated sections/options Klipper would merge.
 - `generate.py --from-manifest <bundle>/manifest.json` rebuilds a bundle from its
   own manifest, rejecting an unknown `schema_version` and retired ids; without
   `--out` it writes to `out/<config-name>`.
@@ -45,8 +45,8 @@ Updated: 2026-12-03
   later data changes still reach rebuilt bundles; manifests written before those
   blocks existed still load, with the blocks treated as absent.
 - One step 1 dropdown covers flying gantry AB/AWD and fixed gantry 4/3/2 Z; AWD emits
-  `generic_cartesian` carriages plus four XY steppers, and the Mellow Flyboard FLY407ZG is
-  the first nine-driver board (`tests/test_awd.py`, `tests/test_z_motors.py`).
+  `generic_cartesian` carriages with `axis:` plus four XY steppers, and the Mellow
+  Flyboard FLY407ZG is the first nine-driver board; Klipper's parser checks AWD too.
 - Toolhead wiring: traditional cable, CAN (native or U2C + power feed) or USB + power harness; `wiring` in `manifest.json`.
 - `manifest.json` starts with `schema_version` (currently 1), documented in
   `docs/DATA_MODEL.md` with a consumer example; `MANIFEST_SCHEMA_VERSION` in
