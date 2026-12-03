@@ -47,6 +47,10 @@ PLACEHOLDERS = {
     "REPLACE_WITH_YOUR_MCU_ID": "dummy-mcu-id",
 }
 
+# The generator leaves PID tuning to the user, but Klipper needs the
+# coefficients before it will load a `control: pid` section at all.
+PID_VALUES = "pid_Kp: 22.2\npid_Ki: 1.08\npid_Kd: 114\n"
+
 
 @unittest.skipUnless(
     KLIPPER_DIR and KLIPPER_DICT,
@@ -70,7 +74,7 @@ class KlipperLoadTests(unittest.TestCase):
         text = render_printer_cfg(selection, "2026-01-01")
         for placeholder, value in PLACEHOLDERS.items():
             text = text.replace(placeholder, value)
-        return text
+        return text.replace("control: pid\n", "control: pid\n" + PID_VALUES)
 
     @staticmethod
     def error_lines(detail: str) -> str:
