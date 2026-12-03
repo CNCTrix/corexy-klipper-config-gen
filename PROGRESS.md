@@ -33,7 +33,9 @@ Updated: 2026-12-03
   check that rejects repeated sections/options that Klipper would merge.
 - `generate.py --from-manifest <bundle>/manifest.json` rebuilds a bundle from its
   own manifest, rejecting an unknown `schema_version` and retired ids; without
-  `--out` it writes to `out/<config-name>`.
+  `--out` it writes to `out/<config-name>`. Probe pin and offsets, DIAG pins,
+  Z endstop XY and bed soak are recorded and restored; plain defaults are not
+  re-applied, so later data changes still reach rebuilt bundles.
 - `manifest.json` starts with `schema_version` (currently 1), documented in
   `docs/DATA_MODEL.md` with a consumer example; `MANIFEST_SCHEMA_VERSION` in
   `generate.py` is the single place to bump.
@@ -45,8 +47,8 @@ Updated: 2026-12-03
 
 - None failing. The Actions form is static: it cannot hide fields that don't
   apply, and a bad `build_area` string only fails once the generator runs.
-- The manifest does not record probe pin/offsets, DIAG pins, Z endstop XY or bed
-  soak, so `--from-manifest` resets those overrides to defaults.
+- The Actions form cannot hide fields that don't apply and only fails on a bad
+  `build_area` when the generator runs.
 - Klipper parsing proves syntax, not that pins exist or values are sane; that
   still rests on the validator and vendor pin data.
 - The compatibility page only covers boards, toolheads and adapters; probes,

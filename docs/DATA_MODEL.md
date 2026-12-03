@@ -144,6 +144,7 @@ generated_on         ISO date the bundle was written
 selection            printer, revision, bed/build area, board, variant, firmware,
                      toolhead, connection, can_adapter, homing, probe, components
                      (extruder, hotend, motor, fans, hotend_fan, rgb)
+                     probe_pins/probe_offsets, diag_pins, z_endstop, bed_soak
 pin_data_confidence  how well the board pin data is sourced (verified/partial)
 sources              config files and vendor references the bundle is based on
 validation           errors, warnings and the user input still required
@@ -173,10 +174,9 @@ python generate.py --from-manifest out/my-printer/manifest.json --out out/rebuil
 ```
 
 Without `--out` the bundle is written to `out/<config-name>`; the printer, board,
-toolhead, adapter and components all come from the file. Overrides the manifest
-does not record (probe pin and offsets, DIAG pins, Z endstop XY, bed soak) fall
-back to their defaults, so pass those flags again if the original bundle used
-them.
+toolhead, adapter, components, probe pin and offsets, DIAG pins, Z endstop XY and
+bed soak all come from the file. A recorded value that merely restates the probe
+or family default is not passed back, so a later data change still updates it.
 
 ## Adding a board
 
