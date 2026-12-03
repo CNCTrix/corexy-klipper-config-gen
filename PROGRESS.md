@@ -24,14 +24,13 @@ Updated: 2026-12-03
 - CAN adapters are offered only for CAN toolheads on boards without native CAN
   (11 native, 7 need one), recorded in the bundle and rejected for USB/direct.
 - Mellow Super 8 HV uses verified Z=Drive2/E=Drive3 pins from Klipper and Mellow.
-- Hotend fan choice per design; mainboard/toolhead/design coverage from BTT,
-  FYSETC, MKS, Mellow (FLY), LDO and Isik's Tech.
+- Hotend fan per design; boards from BTT, FYSETC, MKS, Mellow, LDO and Isik's Tech.
 - Guided form saves selections in the URL (`#s=…`) and `localStorage`, restores
   across reloads and falls back on retired ids. AWD needs x1/y1; the toolhead
   step appears when required and shows the accelerometer and axes_map. Advanced
   mode and the CLI expose the same Z drive, motion and leveling geometry flags.
 - The validator rejects off-bed points, zero-area QGL corners and duplicate or
-  collinear Z positions; it warns when points leave the gantry rectangle.
+  collinear Z positions; `--strict` exits 1 while `REPLACE_WITH` values remain.
 - Every bundle's `VERIFY.md` lists the leveling coordinates, the powered-off pin
   checks, `ACCELEROMETER_QUERY` before `SHAPER_CALIBRATE` (with
   `tools/accel_check.py`), and a `--from-manifest` command plus convergence checks.

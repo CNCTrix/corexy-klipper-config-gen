@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import shlex
 import subprocess
@@ -13,6 +15,7 @@ from pathlib import Path
 from generate import (
     MANIFEST_SCHEMA_VERSION,
     build_parser,
+    main,
     resolve_args,
     selection_from_manifest,
     write_bundle,
@@ -23,6 +26,28 @@ from corexycfg.validate import validate_config
 
 
 class GeneratorTests(unittest.TestCase):
+    def test_strict_fails_while_placeholders_remain(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = [
+                "--printer", "flying_gantry", "--bed", "300",
+                "--board", "octopus_v1_1", "--out", str(Path(tmp) / "b"),
+            ]
+            self.assertEqual(main(base), 0)
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                self.assertEqual(main(base + ["--strict"]), 1)
+            config = (Path(tmp) / "b" / "printer.cfg").read_text(encoding="utf-8")
+            self.assertRegex(config, r"REPLACE_WITH[A-Z_]*")
+            self.assertIn("REPLACE_WITH", err.getvalue())
+
+    def test_strict_refuses_the_matrix(self):
+        err = io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stderr(err):
+            self.assertEqual(
+                main(["--matrix", "--strict", "--out", str(Path(tmp) / "m")]), 2
+            )
+        self.assertIn("--strict", err.getvalue())
+
     @classmethod
     def setUpClass(cls) -> None:
         cls.catalog = Catalog()

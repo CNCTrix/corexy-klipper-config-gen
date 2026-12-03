@@ -10,6 +10,7 @@ Examples:
 
 from __future__ import annotations
 
+import re
 import argparse
 import json
 import sys
@@ -165,6 +166,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--fail-on-errors",
         action="store_true",
         help="exit non-zero if generated configs fail structural validation",
+    )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="exit non-zero while the bundle still contains REPLACE_WITH values",
     )
     return parser
 
@@ -566,6 +572,10 @@ def main(argv: list[str] | None = None) -> int:
                 "--matrix and --from-manifest cannot be combined: --matrix "
                 "generates every combination, --from-manifest rebuilds one bundle"
             )
+        if args.matrix and args.strict:
+            raise ConfigError(
+                "--strict checks one bundle; use --fail-on-errors with --matrix"
+            )
         if args.matrix:
             root = Path(args.out)
             count = 0
@@ -622,6 +632,15 @@ def main(argv: list[str] | None = None) -> int:
     for warning in report["warnings"]:
         print(f"  warning: {warning}")
     print(f"  user input still required: {', '.join(report['required_input'])}")
+    if args.strict:
+        config = (out_dir / "printer.cfg").read_text(encoding="utf-8")
+        missing = sorted(set(re.findall(r"REPLACE_WITH[A-Z_]*", config)))
+        if missing:
+            print(
+                f"ERROR {out_dir.name}: still needs {', '.join(missing)}",
+                file=sys.stderr,
+            )
+            return 1
     return 1 if report["errors"] and args.fail_on_errors else 0
 
 
