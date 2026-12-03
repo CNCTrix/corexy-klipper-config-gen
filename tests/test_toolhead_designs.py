@@ -28,7 +28,7 @@ class ToolheadDesignTests(unittest.TestCase):
         )
         if design:
             args.toolhead_design = design
-        for key in ("extruder", "hotend", "motor", "fans", "rgb"):
+        for key in ("extruder", "hotend", "motor", "fans", "hotend_fan", "rgb"):
             if key in overrides:
                 setattr(args, key, overrides[key])
         return resolve_args(self.catalog, args)
@@ -80,6 +80,22 @@ class ToolheadDesignTests(unittest.TestCase):
         config = render_printer_cfg(selection, self.today)
         self.assertIn("full_steps_per_rotation: 400", config)
         self.assertIn("run_current: 0.8", config)
+        self.assertEqual(validate_config(config, selection).errors, [])
+
+    def test_hotend_fan_defaults_from_the_design(self):
+        selection = self.select("stealthburner")
+        config = render_printer_cfg(selection, self.today)
+        self.assertEqual(selection.hotend_fan["id"], "hotend_4010")
+        self.assertIn("# Hotend fan: 4010 fan", config)
+        self.assertIn("hotend fan=4010 fan", config)
+        self.assertEqual(validate_config(config, selection).errors, [])
+
+    def test_hotend_fan_override_warns(self):
+        selection = self.select("stealthburner", hotend_fan="hotend_3010")
+        config = render_printer_cfg(selection, self.today)
+        self.assertEqual(selection.hotend_fan["id"], "hotend_3010")
+        self.assertIn("# Hotend fan: 3010 fan", config)
+        self.assertTrue(any("hotend fan" in w for w in selection.compat_warnings))
         self.assertEqual(validate_config(config, selection).errors, [])
 
     def test_dual_fans_and_no_rgb(self):

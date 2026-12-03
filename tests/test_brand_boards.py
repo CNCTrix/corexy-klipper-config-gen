@@ -1,0 +1,97 @@
+"""Pin and firmware checks for the added mainboard brands.
+
+Run with: python -m unittest discover -s tests -v
+"""
+
+from __future__ import annotations
+
+import unittest
+
+from corexycfg.model import Catalog
+from corexycfg.render import render_printer_cfg
+from corexycfg.validate import validate_config
+
+# board id -> (firmware option id, distinctive step pins, expected driver type)
+NEW_BOARDS = {
+    "octopus_max_ez": (
+        "h723_25mhz",
+        {"x": "PC13", "z0": "PE1", "z1": "PB8", "z2": "PG15", "z3": "PD3", "e": "PB5"},
+        "tmc2209",
+    ),
+    "monster8_v1_0": (
+        "f407_8mhz",
+        {"x": "PC14", "z0": "PE1", "z1": "PD6", "z2": "PD2", "z3": "PC7", "e": "PB5"},
+        "tmc2209",
+    ),
+    "mellow_super8_hv": (
+        "f407_8mhz",
+        {"x": "PE2", "z0": "PE4", "z1": "PE15", "z2": "PE1", "z3": "PE0", "e": "PE14"},
+        "tmc2208",
+    ),
+}
+
+
+class BrandBoardTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.catalog = Catalog()
+        cls.today = "2026-12-03"
+
+    def render(self, printer: str, board_id: str, bed: str = "300"):
+        board = self.catalog.boards[board_id]
+        selection = self.catalog.resolve(
+            printer,
+            None,
+            bed,
+            board_id,
+            board["variants"][0]["id"],
+            board["firmware_options"][0]["id"],
+        )
+        config = render_printer_cfg(selection, self.today)
+        return selection, config, validate_config(config, selection)
+
+    def test_added_boards_are_in_the_catalog(self):
+        for board_id in NEW_BOARDS:
+            self.assertIn(board_id, self.catalog.boards)
+
+    def test_pins_and_firmware_are_sourced(self):
+        for board_id, (firmware_id, pins, driver_type) in NEW_BOARDS.items():
+            board = self.catalog.boards[board_id]
+            self.assertEqual(board["firmware_options"][0]["id"], firmware_id, board_id)
+            self.assertEqual(board["driver"]["type"], driver_type, board_id)
+            for motor, step_pin in pins.items():
+                self.assertEqual(
+                    board["pins"][motor]["step_pin"], step_pin, f"{board_id} {motor}"
+                )
+            for motor in ("z0", "z1", "z2", "z3"):
+                self.assertIn(motor, board["pins"], f"{board_id} is missing {motor}")
+            self.assertTrue(board["sources"], board_id)
+            self.assertTrue(board["can"], board_id)
+
+    def test_each_added_board_drives_every_printer_family(self):
+        for board_id in NEW_BOARDS:
+            for printer in ("flying_gantry", "moving_bed"):
+                selection, config, report = self.render(printer, board_id)
+                self.assertEqual(
+                    report.errors, [], f"{board_id} on {printer}: {report.errors}"
+                )
+                z_motors = 4 if printer == "flying_gantry" else 3
+                for index in range(1, z_motors):
+                    self.assertIn(f"[stepper_z{index}]", config, board_id)
+                self.assertIn("[fan]", config, board_id)
+                self.assertIn("[heater_bed]", config, board_id)
+                # The generated [extruder] must use the board's own e pins.
+                self.assertIn(
+                    f"step_pin: {selection.pins['e']['step_pin']}", config, board_id
+                )
+
+    def test_board_specific_notes_reach_the_bundle(self):
+        _, config, _ = self.render("flying_gantry", "monster8_v1_0")
+        self.assertIn("48KiB", config)
+        self.assertIn("8MHz", config)
+        _, config, _ = self.render("flying_gantry", "mellow_super8_hv")
+        self.assertIn("DERIVED", config)
+
+
+if __name__ == "__main__":
+    unittest.main()

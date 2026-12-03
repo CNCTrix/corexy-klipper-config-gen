@@ -6,8 +6,8 @@
 
 It asks a few simple questions and gives you four files to copy onto your printer. You do not need to understand Klipper to use it.
 
-- **Basic mode** (default): printer type and revision, bed size, mainboard, probe. Four short steps.
-- **Advanced mode**: tick the box in the form to also choose custom bed/build sizes, board versions, firmware, toolhead design, extruder, hotend, motor, fans, LEDs, probe pins, homing method and macros.
+- **Basic mode** (default): printer type, bed size, mainboard, probe. Four short steps.
+- **Advanced mode**: tick the box in the form to also choose custom bed/build sizes, board versions, firmware, toolhead design, extruder, hotend, motor, part-cooling fan, hotend fan, LEDs, probe pins, homing method and macros.
 
 > **Important:** the files are ready to install, but you still need a computer to copy them to the printer, flash firmware and calibrate. Never power motors or heaters until `VERIFY.md` is complete.
 
@@ -15,7 +15,7 @@ It asks a few simple questions and gives you four files to copy onto your printe
 
 - Two printer layouts: flying gantry with fixed bed, or fixed gantry with rising bed
 - 250/300/350 mm bed presets or any custom size
-- Nine mainboards, twenty toolhead electronics boards, 46 mechanical toolhead designs
+- Twelve mainboards, twenty-four toolhead electronics boards, 46 mechanical toolhead designs
 - Eight probe types, including BLTouch, Beacon, Cartographer, no-probe and stall homing
 - Full details are in the sections below and in [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md)
 
@@ -38,7 +38,7 @@ It asks a few simple questions and gives you four files to copy onto your printe
 - Open the repository in the GitHub iOS/Android app or a mobile browser and read
   all documentation and generated examples.
 - Run the generator through **Actions → Generate Configuration Bundle → Run
-  workflow**. The form exposes the same choices as the CLI: printer, revision,
+  workflow**. The form exposes the same choices as the CLI: printer,
   custom bed/build area, mainboard, toolhead electronics, mechanical design,
   components, probe and XY/Z homing. This is the interactive path on a phone.
   GitHub limits workflows to 25 inputs, so advanced probe-pin/offset overrides
@@ -176,7 +176,7 @@ uses Pyodide to run the **same Python generator** in your browser — nothing is
 uploaded, and custom bed/build-area values work. The first load downloads the
 Pyodide runtime, so it needs an internet connection once.
 
-The form walks through: printer and revision → bed size → mainboard → probe →
+The form walks through: printer → bed size → mainboard → probe →
 review → download. In Advanced mode it also asks about print-head electronics,
 toolhead parts and custom settings. Every field has a **?** button that shows a short explanation on
 the same page, with a link to the full [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md)
@@ -199,7 +199,7 @@ Pages, Vercel, or a local `python -m http.server` for testing).
 4. Add a toolhead electronics board with `--toolhead`, `--toolhead-variant` and
    `--connection can|usb` if you have one on the print head.
 5. Add a mechanical toolhead design with `--toolhead-design` and, optionally,
-   `--extruder`, `--hotend`, `--motor`, `--fans` and `--rgb`.
+   `--extruder`, `--hotend`, `--motor`, `--fans`, `--hotend-fan` and `--rgb`.
 6. Choose a probe with `--probe` and, if needed, override its pins and offsets.
 7. Generate the bundle with `--out <folder>`.
 8. Follow [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md): install Klipper and a web UI,
@@ -285,7 +285,7 @@ Requires Python 3.10+. No third-party packages.
 | Machine | `--printer`, `--revision`, `--bed`, `--build-x`, `--build-y`, `--build-z` |
 | Mainboard | `--board`, `--variant`, `--firmware` |
 | Toolhead electronics | `--toolhead`, `--toolhead-variant`, `--connection` |
-| Mechanical toolhead | `--toolhead-design`, `--extruder`, `--hotend`, `--motor`, `--fans`, `--rgb` |
+| Mechanical toolhead | `--toolhead-design`, `--extruder`, `--hotend`, `--motor`, `--fans`, `--hotend-fan`, `--rgb` |
 | Probe/sensing | `--probe`, `--probe-pin`, `--probe-control-pin`, `--probe-x-offset`, `--probe-y-offset` |
 | Homing | `--xy-homing endstop\|sensorless`, `--z-homing endstop\|probe`, `--xy-diag-x`, `--xy-diag-y`, `--z-endstop-x`, `--z-endstop-y` |
 | Output/testing | `--list`, `--out`, `--no-starters`, `--bed-soak`, `--matrix`, `--fail-on-errors`, `--version` |
@@ -303,13 +303,16 @@ Requires Python 3.10+. No third-party packages.
 | BigTreeTech Manta M8P V2.0 | STM32H723 / 8KiB / see board documentation | verified |
 | BigTreeTech Kraken | STM32H723Z6 / 128KiB / 25MHz | verified |
 | Fysetc Spider | STM32F446 / 32KiB / 12MHz | verified |
+| BigTreeTech Octopus Max EZ | STM32H723 / 128KiB / 25MHz | derived |
+| Makerbase (MKS) Monster8 V1.0 | STM32F407 / 48KiB / 8MHz | verified |
+| Mellow Super 8 HV | STM32F407 / 32KiB / 8MHz | derived |
 
 ## Toolhead electronics boards
 
 - **BigTreeTech:** EBB36/42 CAN V1.0, EBB36/42 CAN V1.1, EBB36/42 CAN V1.2, EBB SB2209 CAN (RP2040), EBB SB2240/SB2209 CAN V1.0, EBB36 GEN2 V1.0, EBB42 GEN2 V1.0, EBB SB2209 USB V1.0, Hermit Crab CAN
-- **FYSETC:** FYSETC SB CAN Toolhead, FYSETC SB Combo V2
-- **LDO:** Nitehawk-SB, Nitehawk-36
-- **Mellow:** FLY SB2040 V1/V2, FLY SB2040 PRO, FLY SB2040 PRO V3, FLY SHT36 V3, FLY SHT36 PRO, FLY SHT36 V2, FLY SHT36 LIS3DH
+- **FYSETC:** FYSETC SB CAN Toolhead, FYSETC SB Combo V2, FYSETC H36 Combo V2, FYSETC H42 Combo V1.0
+- **LDO:** Nitehawk-SB, Nitehawk-36, Nitehawk-SB V2
+- **Mellow:** FLY SB2040 V1/V2, FLY SB2040 PRO, FLY SB2040 PRO V3, FLY SHT36 V3, FLY SHT36 PRO, FLY SHT36 V2, FLY SHT36 LIS3DH, FLY SHT36/42 V1
 
 A second `[mcu toolhead]` section is emitted with `canbus_uuid` or `serial`, and
 the extruder, fans, probe, LEDs and accelerometer are mapped onto that MCU.
@@ -319,7 +322,9 @@ See [`data/toolheads.json`](data/toolheads.json).
 
 `--toolhead-design` selects one of 46 designs. Component selections set
 extruder gear ratios and rotation distances, hotend temperature limits and
-thermistors, motor step angles and currents, fan counts and RGB chain counts.
+thermistors, motor step angles and currents, part-cooling fan counts, the
+hotend fan size (Stealthburner/Afterburner 4010, Dragon Burner 3010, A4T 2510)
+and RGB chain counts.
 The default extruder motor is a **NEMA 14 pancake** (36 mm face, 20 mm body,
 1.8° / 200 steps), which is what most Stealthburner, Clockwork 2, Galileo,
 Orbiter and LGX Lite toolheads use. NEMA 17 options remain for custom builds.
@@ -394,6 +399,7 @@ the build:
 
 - Extruder/hotend choices not supported by the selected toolhead design
 - Fan setup differing from the design's typical configuration
+- Hotend fan differing from the size the design normally uses
 - Toolhead electronics board physically unmapped to the chosen design
 - Build area larger or smaller than the bed (non-positive build sizes are rejected)
 - CAN capability, Z-motor count, driver variants and derived pin data
@@ -450,7 +456,7 @@ README.md, LICENSE, .gitignore
 | [`data/boards.json`](data/boards.json) | Mainboard pin maps, firmware options, variants and CAN capability. Edit to add a mainboard. |
 | [`data/toolheads.json`](data/toolheads.json) | Toolhead electronics pin maps, drivers and connection modes. |
 | [`data/toolhead_designs.json`](data/toolhead_designs.json) | Mechanical designs with designer links, licences and typical BOM notes. |
-| [`data/toolhead_components.json`](data/toolhead_components.json) | Extruder/hotend/motor/fan/RGB starting values with sources. |
+| [`data/toolhead_components.json`](data/toolhead_components.json) | Extruder/hotend/motor/part-cooling fan/hotend fan/RGB starting values with sources. |
 | [`data/probes.json`](data/probes.json) | Probe definitions, section names, offsets and sources. |
 | [`docs/RESEARCH.md`](docs/RESEARCH.md) | Where every value came from: upstream URLs, firmware matrix, compatibility risks. |
 | [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) | Field-by-field schema and instructions for adding hardware. |
@@ -581,9 +587,10 @@ does not redistribute CAD/STL files or claim authorship of upstream work.
 | Source | What was used | Link |
 | --- | --- | --- |
 | BIGTREETECH EBB repository | EBB36/42 CAN v1.0/v1.1/v1.2, SB2209, SB2240/2209, GEN2 and USB configs | [bigtreetech/EBB](https://github.com/bigtreetech/EBB) |
-| Mellow FLY documentation | SB2040 V1/V2, PRO, PRO V3 and SHT36 V3/PRO/V2/LIS3DH pin maps | [Mellow docs](https://mellow.klipper.cn/en/docs) |
-| LDO Motors | Nitehawk-SB and Nitehawk-36 USB toolboard configs | [Nitehawk-SB](https://docs.ldomotors.com/en/Toolboard/nitehawk-sb) · [Nitehawk-36](https://docs.ldomotors.com/en/Toolboard/nitehawk-36) |
-| FYSETC | SB CAN Toolhead and SB Combo V2 configs | [FYSETC_SB_CAN_TOOLHEAD](https://github.com/FYSETC/FYSETC_SB_CAN_TOOLHEAD) · [SB_Combo_V2](https://github.com/FYSETC/SB_Combo_V2) |
+| Mellow FLY documentation | SB2040 V1/V2, PRO, PRO V3, SHT36 V3/PRO/V2/LIS3DH and SHT36/42 V1 pin maps; Super 8 HV clock and pin notes | [Mellow docs](https://mellow.klipper.cn/en/docs) |
+| LDO Motors | Nitehawk-SB, Nitehawk-36 and Nitehawk-SB V2 USB toolboard configs | [Nitehawk-SB](https://docs.ldomotors.com/en/Toolboard/nitehawk-sb) · [Nitehawk-36](https://docs.ldomotors.com/en/Toolboard/nitehawk-36) |
+| FYSETC | SB CAN Toolhead, SB Combo V2, H36 Combo V2 and H42 Combo V1.0 configs | [FYSETC_SB_CAN_TOOLHEAD](https://github.com/FYSETC/FYSETC_SB_CAN_TOOLHEAD) · [SB_Combo_V2](https://github.com/FYSETC/SB_Combo_V2) |
+| Makerbase (MKS) | Monster8 V1.0 pin map and Voron 2.4 reference config | [MKS-Monster8](https://github.com/makerbase-mks/MKS-Monster8) |
 | Klipper sample configs | Hermit Crab CAN and generic EBB mappings | [Klipper config directory](https://github.com/Klipper3d/klipper/tree/master/config) |
 
 ### Mechanical toolheads and components

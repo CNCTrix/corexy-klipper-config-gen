@@ -27,8 +27,8 @@ class WebFormTests(unittest.TestCase):
         app = (self.site / "app.js").read_text(encoding="utf-8")
         for token in (
             "loadPyodide", "generate.main(list(argv))", "--fail-on-errors",
-            "pyStderr", "rc !== 0", "revisionsFor(state.printer)",
-            "select('revision'", "state.z_homing = 'endstop'",
+            "pyStderr", "rc !== 0", "hotend_fans", "--hotend-fan",
+            "state.z_homing = 'endstop'",
             "./generate.py", "./corexycfg/model.py", "./data/printers.json",
             "printer.cfg", "FIRMWARE.md", "VERIFY.md", "manifest.json",
             "Machine and size", "Probe and homing",
@@ -42,10 +42,10 @@ class WebFormTests(unittest.TestCase):
         entries = json.loads((self.site / "chat-knowledge.json").read_text(encoding="utf-8"))
         ids = {entry["id"] for entry in entries}
         expected = {
-            "printer_family", "revision", "bed_size", "build_area", "mainboard",
+            "printer_family", "bed_size", "build_area", "mainboard",
             "board_variant", "firmware", "toolhead_board", "connection",
             "toolhead_variant", "toolhead_design", "extruder", "hotend", "motor",
-            "fans", "rgb", "probe", "probe_pins", "xy_homing", "z_homing",
+            "fans", "hotend_fan", "rgb", "probe", "probe_pins", "xy_homing", "z_homing",
             "starters", "output_name", "generated_files", "pc_steps",
         }
         self.assertTrue(expected.issubset(ids))

@@ -11,10 +11,6 @@ in the form's chat helper. For full installation steps see
 
 `flying_gantry` means the gantry moves up and down while the bed stays fixed. It has four Z motors and uses `QUAD_GANTRY_LEVEL`. `moving_bed` means the gantry stays at one height and the bed rises and falls. It has three Z motors and uses `Z_TILT_ADJUST`. Choose by how your printer is built, not by brand.
 
-### Revision
-
-Revisions describe versions of the frame/electronics mounting. R2 REV A/B/C/D/D+ are flying-gantry revisions; Original/R1/R2 are moving-bed revisions. The generator does not invent electrical differences — check your build's wiring diagrams if unsure.
-
 ### Bed size
 
 Use 250, 300 or 350 mm for the built-in geometry tables. Any other number is a custom bed: the generator scales the nearest preset's QGL/Z-tilt points to the new bed and warns you to review them against your frame.
@@ -27,7 +23,7 @@ These are the software travel limits. By default X and Y follow the bed size and
 
 ### Mainboard
 
-The electronics board that drives the printer's motors and heaters. Nine supported boards are listed in the [README](../README.md#mainboards-and-firmware). Pin data is marked verified or derived; derived means no official template exists.
+The electronics board that drives the printer's motors and heaters. Twelve supported boards from BigTreeTech, FYSETC, Makerbase (MKS), Mellow (FLY) and LDO Motors are listed in the [README](../README.md#mainboards-and-firmware). Both printer families use eight stepper drivers, so only 8-driver boards are supported. Pin data is marked verified or derived; derived means no official template exists.
 
 ### Board variant
 
@@ -41,7 +37,7 @@ Sets the MCU type, bootloader size and clock reference used to build Klipper fir
 
 ### Toolhead board
 
-An optional second microcontroller mounted on the print head. It controls the extruder, fans, probe, LEDs and accelerometer. Twenty boards from BTT, Mellow, LDO and FYSETC are supported.
+An optional second microcontroller mounted on the print head. It controls the extruder, fans, probe, LEDs and accelerometer. Twenty-four boards from BigTreeTech, FYSETC, Mellow (FLY) and LDO Motors are supported.
 
 ### Connection
 
@@ -72,6 +68,10 @@ Most modern toolheads (Stealthburner/Clockwork 2, Galileo, Orbiter, LGX Lite, A4
 ### Fans
 
 Part-cooling configuration. A design with two fans adds a warning to wire the second fan to a free output; the hotend fan pin is never reused for part cooling.
+
+### Hotend fan
+
+The fan that cools the hotend heatsink, which is a different part from the part-cooling blowers. Designs specify a size: Stealthburner and Afterburner use 4010, Dragon Burner 3010 and A4T 2510. The selection is recorded in the bundle and labels the `[heater_fan hotend_fan]` output; choosing a fan the design does not list adds a warning to check the shroud and mounting. Leave it on the design default if your build follows the design's BOM.
 
 ### RGB
 

@@ -54,9 +54,13 @@ class ToolheadTests(unittest.TestCase):
             "ldo_nitehawk_36",
             "fysetc_sb_can_toolhead",
             "fysetc_sb_combo_v2",
+            "mellow_sht36_v1",
+            "fysetc_h36_combo_v2",
+            "fysetc_h42_combo",
+            "ldo_nitehawk_sb_v2",
         ):
             self.assertIn(expected, ids)
-        self.assertEqual(len(ids), 20)
+        self.assertEqual(len(ids), 24)
 
     def test_ebb_v1_2_can(self):
         selection = self.select("btt_ebb36_42_can_v1_2", "can")

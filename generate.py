@@ -51,6 +51,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--hotend", help="hotend id (Dragon HF, E3D V6, ...)")
     parser.add_argument("--motor", help="extruder motor id (NEMA 17 1.8/0.9, ...)")
     parser.add_argument("--fans", help="part cooling fan configuration id")
+    parser.add_argument(
+        "--hotend-fan",
+        help="hotend cooling fan id (hotend_2510, hotend_3007, hotend_3010, "
+        "hotend_4010, hotend_4020)",
+    )
     parser.add_argument("--rgb", help="RGB/neopixel configuration id")
     parser.add_argument("--probe", help="probe/sensor type: inductive, klicky, tap, bltouch, beacon, cartographer, none, sensorless")
     parser.add_argument("--probe-pin", help="override the probe sensor pin")
@@ -107,7 +112,7 @@ def show_catalog(catalog: Catalog) -> None:
     for design_id, design in catalog.designs.items():
         print(f"  {design_id:22} {design['name']:22} by {design['designer']}")
     print("\nComponents:")
-    for kind in ("extruders", "hotends", "motors", "fans", "rgb"):
+    for kind in ("extruders", "hotends", "motors", "fans", "hotend_fans", "rgb"):
         print(f"  {kind:10}: {', '.join(catalog.component_options(kind))}")
     print("\nProbes: " + ", ".join(catalog.probe_options()))
 
@@ -191,6 +196,7 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         args.hotend,
         args.motor,
         args.fans,
+        args.hotend_fan,
         args.rgb,
         args.build_x,
         args.build_y,

@@ -53,12 +53,11 @@ test('advanced mode reveals extra options', async ({ page }) => {
   await expect(page.locator('#build_x')).toBeVisible();
 });
 
-test('moving bed offers its own revisions', async ({ page }) => {
+test('the machine step no longer asks for a revision', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
-  await page.selectOption('#printer', 'moving_bed');
-  await expect(page.locator('#revision option')).toHaveCount(3);
-  await expect(page.locator('#revision')).toHaveValue('original');
+  await expect(page.locator('#printer')).toBeVisible();
+  await expect(page.locator('#revision')).toHaveCount(0);
 });
 
 test('all steps can be navigated', async ({ page }) => {
@@ -111,27 +110,35 @@ test('a bad build size is caught before generating', async ({ page }) => {
   await expect(page.locator('#next')).toBeEnabled();
 });
 
-test('moving bed generation uses the chosen revision', async ({ page }) => {
+test('moving bed generation uses the default revision', async ({ page }) => {
   generationOnly();
   test.setTimeout(180000);
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
   await page.selectOption('#printer', 'moving_bed');
-  await page.selectOption('#revision', 'r2');
   await toReview(page);
-  await expect(page.locator('#step')).toContainText('Revision: r2');
   await page.locator('#generate').click();
   await expect(page.locator('#downloads a')).toHaveCount(4, { timeout: 120000 });
   await expect(page.locator('#result')).toBeVisible();
 
   const manifest = JSON.parse(await downloadText(page, 'manifest.json'));
   expect(manifest.selection.printer).toBe('moving_bed');
-  expect(manifest.selection.revision).toBe('r2');
+  expect(manifest.selection.revision).toBe('original');
+});
 
-  const printerCfg = await downloadText(page, 'printer.cfg');
-  expect(printerCfg).toContain('# Machine: moving-bed CoreXY R2 300mm');
-  expect(printerCfg).not.toContain('moving-bed CoreXY Original');
-  expect(printerCfg).not.toContain('moving-bed CoreXY R1 ');
+test('advanced mode offers a hotend fan for the toolhead design', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('#advanced-mode').check();
+
+  for (let step = 0; step < 6 && !(await page.locator('#hotend_fan').isVisible()); step += 1) {
+    await page.locator('#next').click();
+  }
+  await expect(page.locator('#hotend_fan')).toBeVisible();
+  await page.selectOption('#design', 'stealthburner');
+  await page.selectOption('#hotend_fan', 'hotend_4010');
+  await toReview(page);
+  await expect(page.locator('#step')).toContainText('Hotend fan: hotend_4010');
 });
 
 test('advanced mode sets the bed heat soak in the generated config', async ({ page }) => {

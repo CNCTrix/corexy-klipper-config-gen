@@ -14,12 +14,12 @@ let pyStderr = [];
 let step = 0;
 
 const helpMap = {
-  printer: 'printer_family', revision: 'revision', bed: 'bed_size', custom_bed_size: 'bed_size',
+  printer: 'printer_family', bed: 'bed_size', custom_bed_size: 'bed_size',
   build_x: 'build_area', build_y: 'build_area', build_z: 'build_area',
   board: 'mainboard', variant: 'board_variant', firmware: 'firmware',
   toolhead: 'toolhead_board', toolhead_variant: 'toolhead_variant', connection: 'connection',
   design: 'toolhead_design', extruder: 'extruder', hotend: 'hotend', motor: 'motor',
-  fans: 'fans', rgb: 'rgb', probe: 'probe', probe_pin: 'probe_pins',
+  fans: 'fans', hotend_fan: 'hotend_fan', rgb: 'rgb', probe: 'probe', probe_pin: 'probe_pins',
   probe_control_pin: 'probe_pins', probe_x_offset: 'probe_pins', probe_y_offset: 'probe_pins',
   xy_homing: 'xy_homing', xy_diag_x: 'xy_homing', xy_diag_y: 'xy_homing',
   z_homing: 'z_homing', z_endstop_x: 'z_homing', z_endstop_y: 'z_homing',
@@ -133,12 +133,12 @@ function bindHelpButtons() {
 }
 
 const state = {
-  printer: '', revision: '', bed: '300',
+  printer: '', bed: '300',
   build_x: '', build_y: '', build_z: '',
   board: '', variant: '', firmware: '',
   toolhead: 'none', toolhead_variant: '', connection: 'auto',
   design: 'none', extruder: 'default', hotend: 'default',
-  motor: 'default', fans: 'default', rgb: 'default',
+  motor: 'default', fans: 'default', hotend_fan: 'default', rgb: 'default',
   probe: 'inductive', probe_pin: '', probe_control_pin: '',
   probe_x_offset: '', probe_y_offset: '',
   xy_homing: 'endstop', z_homing: 'probe',
@@ -201,7 +201,6 @@ async function boot() {
     code = Object.fromEntries(sources.map((path, i) => [path.split('/').pop(), loaded[i]]));
 
     state.printer = data.printers[0].id;
-    state.revision = data.printers[0].revisions[0].id;
     state.board = data.boards[0].id;
     state.probe = data.probes[0].id;
 
@@ -243,11 +242,6 @@ function bind(id, key, after) {
   });
 }
 
-function revisionsFor(printerId) {
-  const printer = data.printers.find((p) => p.id === printerId) || data.printers[0];
-  return printer.revisions.map((r) => [r.id, r.label]);
-}
-
 function renderMachine() {
   const isPreset = ['250', '300', '350'].includes(state.bed);
   if (isPreset) delete fieldErrors.custom_bed_size;
@@ -256,10 +250,6 @@ function renderMachine() {
     p.id === 'flying_gantry'
       ? 'Flying gantry — bed stays still'
       : 'Moving bed — bed moves up and down']);
-  const revisionOptions = revisionsFor(state.printer);
-  if (!revisionOptions.some(([id]) => id === state.revision)) {
-    state.revision = revisionOptions[0][0];
-  }
   const advanced = `
     ${text('build_x', 'Build width X (mm)', state.build_x, 'Leave blank to use the bed size.')}
     ${text('build_y', 'Build depth Y (mm)', state.build_y, 'Leave blank to use the bed size.')}
@@ -268,13 +258,11 @@ function renderMachine() {
     <div class="card">
       <h2>1. Your printer</h2>
       ${select('printer', 'Which kind of printer do you have?', familyOptions, state.printer)}
-      ${select('revision', 'Which revision?', revisionOptions, state.revision)}
       ${select('bed', 'How big is the bed?', bedOptions, isPreset ? state.bed : 'custom')}
       ${isPreset ? '' : text('custom_bed_size', 'Bed size in mm', state.bed || '', 'Enter the length of one side.')}
       ${state.advanced ? advanced : '<p class="hint">Need custom travel limits? Turn on Advanced mode above.</p>'}
     </div>`;
   bind('printer', 'printer');
-  bind('revision', 'revision');
   bind('bed', 'bed', () => {
     const value = $('bed').value;
     state.bed = value === 'custom' ? '' : value;
@@ -315,7 +303,10 @@ function renderToolheadBoard() {
     <div class="card">
       <h2>3. Print head electronics</h2>
       ${select('toolhead', 'Does the print head have its own electronics board?',
-        [['none', 'No — wired directly to the mainboard']].concat(data.toolheads.map((t) => [t.id, `${t.manufacturer} ${t.name}`])),
+        [['none', 'No — wired directly to the mainboard']].concat(data.toolheads.map((t) => [
+          t.id,
+          t.name.startsWith(t.manufacturer) ? t.name : `${t.manufacturer} ${t.name}`,
+        ])),
         state.toolhead)}
       ${state.advanced ? advanced : '<p class="hint">Most printers use direct wiring. Choose a board only if you have one.</p>'}
     </div>`;
@@ -328,7 +319,7 @@ function renderDesign() {
   if (!state.advanced) {
     $('step').innerHTML = `<div class="card"><h2>4. Toolhead parts</h2>
       <p>Using standard toolhead settings. Turn on Advanced mode to choose the toolhead design,
-      extruder, hotend, motor, fans and LEDs.</p></div>`;
+      extruder, hotend, motor, part-cooling fan, hotend fan and LEDs.</p></div>`;
     return;
   }
   const options = (key) => (data.components[key] || []).map((c) => [c.id, c.name]);
@@ -342,9 +333,10 @@ function renderDesign() {
       ${select('hotend', 'Hotend', [['default', 'Default for design']].concat(options('hotends')), state.hotend)}
       ${select('motor', 'Extruder motor', [['default', 'Default (1.8°)']].concat(options('motors')), state.motor)}
       ${select('fans', 'Part cooling', [['default', 'Default for design']].concat(options('fans')), state.fans)}
+      ${select('hotend_fan', 'Hotend cooling fan', [['default', 'Default for design']].concat(options('hotend_fans')), state.hotend_fan)}
       ${select('rgb', 'LEDs', [['default', 'Default for design']].concat(options('rgb')), state.rgb)}
     </div>`;
-  ['design', 'extruder', 'hotend', 'motor', 'fans', 'rgb'].forEach((key) => bind(key, key));
+  ['design', 'extruder', 'hotend', 'motor', 'fans', 'hotend_fan', 'rgb'].forEach((key) => bind(key, key));
 }
 
 function renderProbe() {
@@ -402,13 +394,13 @@ function renderProbe() {
 function renderReview() {
   const rows = Object.entries({
     'Printer': state.printer,
-    'Revision': state.revision,
     'Bed': state.bed,
     'Build area': [state.build_x, state.build_y, state.build_z].filter(Boolean).join(' x ') || 'presets',
     'Mainboard': [state.board, state.variant, state.firmware].filter(Boolean).join(' / '),
     'Toolhead board': state.toolhead,
     'Connection': state.toolhead === 'none' ? 'n/a' : state.connection,
     'Toolhead design': state.design,
+    'Hotend fan': state.hotend_fan === 'default' ? 'default' : state.hotend_fan,
     'Probe': state.probe,
     'XY homing': state.xy_homing,
     'Z homing': state.z_homing,
@@ -441,7 +433,6 @@ function buildArgs() {
   const safeName = state.output_name.replace(/[^A-Za-z0-9_-]/g, '_') || 'configuration';
   const args = [
     '--printer', state.printer,
-    '--revision', state.revision,
     '--bed', state.bed,
     '--board', state.board,
     '--out', `out/${safeName}`,
@@ -461,6 +452,7 @@ function buildArgs() {
   ['extruder', 'hotend', 'motor', 'fans', 'rgb'].forEach((key) => {
     if (state[key] !== 'default') args.push(`--${key}`, state[key]);
   });
+  if (state.hotend_fan !== 'default') args.push('--hotend-fan', state.hotend_fan);
   args.push('--probe', state.probe);
   add('--probe-pin', state.probe_pin);
   add('--probe-control-pin', state.probe_control_pin);

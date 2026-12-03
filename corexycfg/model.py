@@ -94,6 +94,7 @@ class Selection:
     hotend: dict[str, Any] | None = None
     motor: dict[str, Any] | None = None
     fans: dict[str, Any] | None = None
+    hotend_fan: dict[str, Any] | None = None
     rgb: dict[str, Any] | None = None
     build_x: str = ""
     build_y: str = ""
@@ -235,6 +236,7 @@ class Catalog:
         hotend_id: str | None = None,
         motor_id: str | None = None,
         fans_id: str | None = None,
+        hotend_fan_id: str | None = None,
         rgb_id: str | None = None,
         build_x: str | int | None = None,
         build_y: str | int | None = None,
@@ -426,7 +428,7 @@ class Catalog:
         component_values: dict[str, Any] = {}
         if design or any(
             value is not None
-            for value in (extruder_id, hotend_id, motor_id, fans_id, rgb_id)
+            for value in (extruder_id, hotend_id, motor_id, fans_id, hotend_fan_id, rgb_id)
         ):
             typical = (design or {}).get("typical_fans", "")
             fan_default = next(
@@ -449,6 +451,9 @@ class Catalog:
                 "fans": fans_id or fan_default,
                 "rgb": rgb_id or ("sb_3" if ((design or {}).get("typical_rgb_count") or 3) else "none"),
             }
+            design_hotend_fan = (design or {}).get("hotend_fan")
+            if hotend_fan_id or design_hotend_fan:
+                defaults["hotend_fans"] = hotend_fan_id or design_hotend_fan
             for kind, key in defaults.items():
                 index = index_by_id(self.components[kind], kind)
                 if key not in index:
@@ -471,6 +476,18 @@ class Catalog:
                     compat_warnings.append(
                         f"Fan setup {selected_fans['name']} differs from the design's typical "
                         f"{fan_default.replace('_', ' ')} configuration; verify ducts and wiring."
+                    )
+                selected_hotend_fan = component_values.get("hotend_fans")
+                design_hotend_fan = (design or {}).get("hotend_fan")
+                if (
+                    selected_hotend_fan
+                    and design_hotend_fan
+                    and selected_hotend_fan["id"] != design_hotend_fan
+                ):
+                    compat_warnings.append(
+                        f"Hotend fan {selected_hotend_fan['name']} differs from the "
+                        f"{design['name']} design's typical hotend fan; verify the "
+                        "shroud and mounting."
                     )
                 if toolhead:
                     compat_warnings.append(
@@ -583,6 +600,7 @@ class Catalog:
             hotend=component_values.get("hotends"),
             motor=component_values.get("motors"),
             fans=component_values.get("fans"),
+            hotend_fan=component_values.get("hotend_fans"),
             rgb=component_values.get("rgb"),
             build_x=str(build_x),
             build_y=str(build_y),

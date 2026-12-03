@@ -202,6 +202,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     hotend_cfg = sel.hotend or {}
     motor_cfg = sel.motor or {}
     fans_cfg = sel.fans or {}
+    hotend_fan_cfg = sel.hotend_fan or {}
     rgb_cfg = sel.rgb or {}
     probe_cfg = sel.probe or {}
     probe_id = probe_cfg.get("id", "inductive")
@@ -342,7 +343,8 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
                 f"{label}={value['name']}"
                 for label, value in (
                     ("extruder", extruder_cfg), ("hotend", hotend_cfg),
-                    ("motor", motor_cfg), ("fans", fans_cfg), ("rgb", rgb_cfg),
+                    ("motor", motor_cfg), ("fans", fans_cfg),
+                    ("hotend fan", hotend_fan_cfg), ("rgb", rgb_cfg),
                 )
                 if value
             ),
@@ -581,6 +583,11 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
                 "",
             ])
     if hotend_fan_pin:
+        out.append(
+            f"# Hotend fan: {hotend_fan_cfg['name']}"
+            if hotend_fan_cfg
+            else "# Hotend fan: size not specified; check the design's shroud"
+        )
         out.extend([
             "[heater_fan hotend_fan]",
             f"pin: {hotend_fan_pin}",
@@ -949,6 +956,7 @@ def render_firmware_md(selection: Selection) -> str:
             ("Hotend", sel.hotend),
             ("Motor", sel.motor),
             ("Fans", sel.fans),
+            ("Hotend fan", sel.hotend_fan),
             ("RGB", sel.rgb),
         ):
             if item:
@@ -1026,6 +1034,7 @@ def render_verify_md(selection: Selection) -> str:
             "- [ ] Extruder `rotation_distance` and `gear_ratio` calibrated for the fitted extruder",
             "- [ ] Hotend thermistor type and max temperature match the fitted hotend",
             "- [ ] Part-cooling fan count matches the design; second fan configured if needed",
+            "- [ ] Hotend cooling fan matches the design's shroud and is on the heater fan output",
             "- [ ] RGB chain count and colour order match the installed LEDs",
         ]
     lines += [
