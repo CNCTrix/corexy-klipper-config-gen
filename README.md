@@ -465,7 +465,8 @@ docs/
   RESEARCH.md            sources, firmware matrix, risks
   DATA_MODEL.md          schema and extension guide
   HOST_SETUP.md          installation and commissioning guide
-  HARDWARE.md            generated board x toolhead compatibility matrix
+  HARDWARE.md            generated hardware page: printers, boards, firmware,
+                         toolheads, adapters, probes, designs, components
 tests/                   unit, pairwise-compatibility, probe, homing and web-form tests
 .github/workflows/
   generate.yml           browser/iOS form that runs the generator and uploads a bundle
@@ -489,7 +490,7 @@ README.md, LICENSE, .gitignore
 | [`docs/RESEARCH.md`](docs/RESEARCH.md) | Where every value came from: upstream URLs, firmware matrix, compatibility risks. |
 | [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) | Field-by-field schema and instructions for adding hardware. |
 | [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md) | End-to-end host, firmware, CAN, calibration and first-print guide. |
-| [`docs/HARDWARE.md`](docs/HARDWARE.md) | Generated compatibility matrix: which toolhead works on which mainboard, and where a USB-to-CAN adapter is needed. Regenerate with `python tools/build_compat.py`. |
+| [`docs/HARDWARE.md`](docs/HARDWARE.md) | Generated hardware reference: printers and bed sizes, mainboards with every firmware option, toolhead boards and their firmware, the board x toolhead matrix, USB-to-CAN adapters, probes and homing, all toolhead designs with their extruder/hotend options, and the mechanical components. Regenerate with `python tools/build_compat.py`. |
 | [`reference/`](reference/) | Downloaded upstream configs (Klipper, Voron Design, BTT, Mellow, LDO, FYSETC). Reference only — do not hand-edit. |
 | [`tests/`](tests/) | Unit, compatibility, probe and homing tests; run with `python -m unittest discover -s tests -v`. |
 | [`.github/workflows/generate.yml`](.github/workflows/generate.yml) | GitHub Actions form that runs the generator from a browser/iOS and uploads the bundle as an artifact. |
