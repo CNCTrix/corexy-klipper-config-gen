@@ -128,6 +128,14 @@ class Selection:
         return int(self.printer["z_motors"])
 
     @property
+    def wiring(self) -> str:
+        """How the toolhead is connected: `direct`, `can` or `usb`."""
+
+        if not self.toolhead:
+            return "direct"
+        return self.connection or "usb"
+
+    @property
     def z_switch_xy(self) -> tuple[str, str] | None:
         """Measured X,Y of the physical Z endstop, when both were supplied."""
         if self.z_endstop_x and self.z_endstop_y:

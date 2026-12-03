@@ -444,18 +444,18 @@ function renderToolheadBoard() {
   );
   const advanced = `
     ${variants.length ? select('toolhead_variant', 'Driver version', [['', 'Default']].concat(variants), state.toolhead_variant) : ''}
-    ${connections.length ? select('connection', 'Connection', [['auto', 'Auto']].concat(connections.map((c) => [c, c.toUpperCase()])), state.connection) : ''}
+    ${connections.length ? select('connection', 'Data link', [['auto', 'Auto']].concat(connections.map((c) => [c, c === 'can' ? 'CAN — native CAN or USB-to-CAN adapter' : 'USB + power harness'])), state.connection) + (state.connection === 'usb' ? '<p class="hint">USB carries data and logic power only; the power harness supplies the heater and fans.</p>' : '') : ''}
     ${needsAdapter ? select('can_adapter', 'USB-to-CAN adapter', adapterOptions, state.can_adapter, canState === 'unknown' ? `CAN support on the ${mainboard.name} is undocumented; an adapter is the safe choice.` : `The ${mainboard.name} has no native CAN bus, so the host needs one of these.`) : ''}`;
   $('step').innerHTML = `
     <div class="card">
-      <h2>3. Print head electronics</h2>
-      ${select('toolhead', 'Does the print head have its own electronics board?',
-        [['none', 'No — wired directly to the mainboard']].concat(data.toolheads.map((t) => [
+      <h2>3. Toolhead wiring</h2>
+      ${select('toolhead', 'How is the toolhead wired?',
+        [['none', 'Traditional wiring — cable bundle to the mainboard']].concat(data.toolheads.map((t) => [
           t.id,
           t.name.startsWith(t.manufacturer) ? t.name : `${t.manufacturer} ${t.name}`,
         ])),
         state.toolhead)}
-      ${state.advanced ? advanced : '<p class="hint">Most printers use direct wiring. Choose a board only if you have one.</p>'}
+      ${state.advanced ? advanced : `<p class="hint">Traditional wiring runs the extruder, hotend heater, thermistor, fans and probe to the mainboard. Choose a board to use CAN (native, or through a USB-to-CAN adapter) or USB plus its power harness.</p>`}
     </div>`;
   bind('toolhead', 'toolhead', () => {
     state.toolhead_variant = ''; state.connection = 'auto'; state.can_adapter = '';
@@ -547,7 +547,7 @@ function renderReview() {
     'Bed': state.bed,
     'Build area': [state.build_x, state.build_y, state.build_z].filter(Boolean).join(' x ') || 'presets',
     'Mainboard': [state.board, state.variant, state.firmware].filter(Boolean).join(' / '),
-    'Toolhead board': state.toolhead,
+    'Toolhead wiring': state.toolhead === 'none' ? 'Traditional cable bundle' : state.toolhead,
     'Connection': state.toolhead === 'none' ? 'n/a' : state.connection,
     ...(state.can_adapter ? { 'CAN adapter': state.can_adapter } : {}),
     'Toolhead design': state.design,

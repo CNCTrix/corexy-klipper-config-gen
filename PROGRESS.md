@@ -15,7 +15,7 @@ Updated: 2026-12-03
 - **GitHub Actions:** `generate.yml` (manual form), `generate-advanced.yml`
   (free-form CLI), `test.yml` (4 OS × 3 Python), `browser-tests.yml`,
   `live-smoke.yml`, `source-links.yml` (weekly provenance check).
-- **Tests:** `unittest` (167 tests, 6 skipped without `KLIPPER_DIR`) and
+- **Tests:** `unittest` (171 tests, 6 skipped without `KLIPPER_DIR`) and
   Playwright (60 tests on desktop Chromium, iPhone WebKit, Android Chromium).
 
 ## What works
@@ -47,6 +47,7 @@ Updated: 2026-12-03
 - A mainboard's E pins are optional when the toolhead board drives the extruder, so
   five-driver boards can run these printers; too few Z drivers is rejected with the
   available and needed counts (`tests/test_board_drivers.py`).
+- Toolhead wiring: traditional cable, CAN (native or U2C + power feed) or USB + power harness; `wiring` in `manifest.json`.
 - `manifest.json` starts with `schema_version` (currently 1), documented in
   `docs/DATA_MODEL.md` with a consumer example; `MANIFEST_SCHEMA_VERSION` in
   `generate.py` is the single place to bump, and only for breaking changes.

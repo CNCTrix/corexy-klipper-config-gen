@@ -142,7 +142,8 @@ schema_version       layout version of this file (currently 1)
 generator_version    generator release that wrote the bundle
 generated_on         ISO date the bundle was written
 selection            printer, revision, bed/build area, board, variant, firmware,
-                     toolhead, connection, can_adapter, homing, probe, components
+                     toolhead, wiring (direct, can or usb), connection, can_adapter,
+                     homing, probe, components
                      (extruder, hotend, motor, fans, hotend_fan, rgb)
                      probe_pins/probe_offsets, diag_pins, z_endstop, bed_soak
 pin_data_confidence  how well the board pin data is sourced (verified/partial)

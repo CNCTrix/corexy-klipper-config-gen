@@ -873,6 +873,32 @@ def render_firmware_md(selection: Selection) -> str:
     lines += ["", "## Board-specific notes", ""]
     lines += [f"- {note}" for note in sel.board.get("notes", [])]
 
+    lines += ["", "## Toolhead wiring", ""]
+    if not sel.toolhead:
+        lines += [
+            "Traditional wiring: no toolhead board. The extruder motor, hotend heater and "
+            "thermistor, part-cooling and hotend fans, probe and LEDs are wired to the "
+            "mainboard through the cable bundle, so the mainboard supplies the extruder "
+            "driver and the `[extruder]` section uses its pins.",
+        ]
+    elif sel.connection == "can":
+        lines += [
+            f"{sel.toolhead['manufacturer']} {sel.toolhead['name']} works as an extra MCU "
+            "on the CAN bus and drives the extruder, hotend, fans and probe itself.",
+            "",
+            "CAN carries data only: the toolhead still needs its own power feed, normally a "
+            "24V pair in the harness. On a mainboard without native CAN the bus comes from a "
+            "USB-to-CAN adapter (U2C or equivalent) on the host.",
+        ]
+    else:
+        lines += [
+            f"{sel.toolhead['manufacturer']} {sel.toolhead['name']} works as an extra MCU "
+            "over USB and drives the extruder, hotend, fans and probe itself.",
+            "",
+            "USB carries data and logic power only: the heater, fans and motors need the "
+            "toolhead's separate power harness, so plan for two cables to the toolhead.",
+        ]
+
     if sel.toolhead:
         th = sel.toolhead
         tfw = th["firmware"]
@@ -1040,6 +1066,12 @@ def render_verify_md(selection: Selection) -> str:
         "- [ ] `FIRMWARE_RESTART` reports Klipper Ready and `STATUS` shows no errors",
         f"- [ ] Software endstops / position_max match the {sel.build_x} x {sel.build_y} x {sel.build_z} mm build area",
     ]
+    if not sel.toolhead:
+        lines.append(
+            "- [ ] Toolhead cable bundle is seated at both ends and carries the extruder, "
+            "hotend heater and thermistor, fans and probe; no toolhead MCU should appear in "
+            "`ls /dev/serial/by-id/`"
+        )
     if sel.toolhead:
         lines += [
             f"- [ ] Toolhead MCU [{sel.toolhead_mcu}] is detected ("
@@ -1048,6 +1080,11 @@ def render_verify_md(selection: Selection) -> str:
             f"- [ ] Toolhead firmware was built for {sel.toolhead['firmware']['mcu']} in {sel.connection.upper()} mode",
             "- [ ] Extruder motor direction verified with the toolhead connected (low current)",
             "- [ ] Toolhead thermistor and heater outputs verified; hotend heats and cools correctly",
+            (
+                "- [ ] USB data cable and the separate power harness are both connected; USB alone does not power the heater"
+                if sel.connection == "usb"
+                else "- [ ] Toolhead has its own power feed; CAN carries data only"
+            ),
             "- [ ] Toolhead fans and LEDs are on the expected outputs",
         ]
         if sel.connection == "can":
