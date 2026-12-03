@@ -19,6 +19,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
+# Every text type the repository tracks; the tests below keep them on LF.
+LF_PATTERNS = (
+    "*.sh", "*.js", "*.py", "*.md", "*.json", "*.yml", "*.yaml", "*.cfg",
+    "*.txt", "*.html", "*.css", ".gitignore", "LICENSE", ".gitattributes",
+    "docs/.nojekyll",
+)
+
 
 class LineEndingTests(unittest.TestCase):
     def test_tracked_text_files_carry_no_stray_carriage_returns(self):
@@ -40,17 +47,17 @@ class LineEndingTests(unittest.TestCase):
             [],
             "these tracked files contain a carriage return that is not a line"
             " ending, so every edit produces a whole-file diff; save them with LF"
-            " (`.gitattributes` keeps *.sh, *.js, *.py and *.md on LF)",
+            " (`.gitattributes` pins every text type to LF)",
         )
 
 
-    def test_gitattributes_pins_source_files_to_lf(self):
+    def test_gitattributes_pins_text_files_to_lf(self):
         rules = {}
         for line in (ROOT / ".gitattributes").read_text(encoding="utf-8").splitlines():
             parts = line.split()
             if len(parts) >= 2 and not line.lstrip().startswith("#"):
                 rules[parts[0]] = set(parts[1:])
-        for pattern in ("*.sh", "*.js", "*.py", "*.md"):
+        for pattern in LF_PATTERNS:
             attributes = rules.get(pattern, set())
             self.assertIn(
                 "text",
@@ -62,6 +69,36 @@ class LineEndingTests(unittest.TestCase):
                 attributes,
                 f"{pattern} needs eol=lf so every checkout is on LF",
             )
+
+    def test_every_tracked_text_file_is_covered_by_an_lf_rule(self):
+        rules = {}
+        for line in (ROOT / ".gitattributes").read_text(encoding="utf-8").splitlines():
+            parts = line.split()
+            if len(parts) >= 2 and not line.lstrip().startswith("#"):
+                rules[parts[0]] = set(parts[1:])
+        tracked = subprocess.run(
+            ["git", "ls-files"], cwd=str(ROOT), capture_output=True, text=True
+        ).stdout.split()
+        if not tracked:
+            self.skipTest("not a git checkout")
+        uncovered = []
+        for name in tracked:
+            covered = any(
+                (pattern == name) or (pattern.startswith("*.") and name.endswith(pattern[1:]))
+                for pattern, attributes in rules.items()
+                if "eol=lf" in attributes
+            )
+            suffix = Path(name).suffix
+            if suffix in {".png", ".jpg", ".jpeg", ".gif", ".ico", ".pdf", ".zip"}:
+                continue
+            if not covered:
+                uncovered.append(name)
+        self.assertEqual(
+            uncovered,
+            [],
+            "these tracked files are not pinned to LF, so Windows can check them"
+            " out as CRLF; add a rule to .gitattributes",
+        )
 
 
 if __name__ == "__main__":
