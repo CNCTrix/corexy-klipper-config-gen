@@ -395,9 +395,11 @@
     {
       "id": "leviathan_v1_2",
       "name": "LDO Leviathan V1.2",
-      "confidence": "derived",
+      "confidence": "verified",
       "sources": [
-        "reference/klipper-leviathan-v1.2.cfg"
+        "reference/ldo-leviathan-voron2.cfg",
+        "reference/klipper-leviathan-v1.2.cfg",
+        "https://github.com/MotorDynamicsLab/Leviathan/blob/master/Klipper_config/voron2_leviathan.cfg"
       ],
       "firmware_options": [
         {
@@ -458,7 +460,7 @@
         },
         "z0": {
           "step_pin": "PD4",
-          "dir_pin": "PD3",
+          "dir_pin": "!PD3",
           "enable_pin": "!PD7",
           "endstop_pin": "PC3",
           "driver_pin": "PD5"
@@ -467,11 +469,11 @@
           "step_pin": "PC12",
           "dir_pin": "PC11",
           "enable_pin": "!PD2",
-          "driver_pin": "PD5"
+          "driver_pin": "PD0"
         },
         "z2": {
           "step_pin": "PC9",
-          "dir_pin": "PC8",
+          "dir_pin": "!PC8",
           "enable_pin": "!PC10",
           "driver_pin": "PA8"
         },
@@ -487,31 +489,31 @@
           "enable_pin": "!PD13",
           "driver_pin": "PD11",
           "heater_pin": "PG10",
-          "sensor_pin": "PA2"
+          "sensor_pin": "PA1"
         },
         "bed": {
           "heater_pin": "PG11",
-          "sensor_pin": "PA1"
+          "sensor_pin": "PA2"
         },
         "probe_pin": "PF1",
         "fan_pin": "PB7",
         "hotend_fan_pin": "PB3",
-        "controller_fan_pin": "PF9",
+        "controller_fan_pin": "PF7",
         "caselight_pin": null
       },
       "variants": [
         {
           "id": "default",
-          "label": "Derived from Klipper generic Leviathan v1.2 mapping",
+          "label": "Voron 2.4 / Trident wiring",
           "firmware": "f446_12mhz",
           "override": {}
         }
       ],
       "notes": [
-        "NO official Voron Design template exists for this board. Pin data is derived from the Klipper generic cartesian config and is UNVERIFIED on a Voron-style CoreXY.",
-        "The generic config leaves Z1-Z3 commented out; those entries here are taken from its commented examples and need hardware verification.",
-        "The generic config declares [tmc2209 stepper_z] twice (the second is actually the extruder); this generator emits [tmc2209 extruder] instead.",
-        "Verify every motor direction and endstop before powering axes."
+        "Pin data is verified against LDO's official Voron 2.4 template.",
+        "Z1 has its own UART on PD0; the older Klipper generic file repeats the Z UART on PD5.",
+        "The extruder thermistor is PA1 (TH0) and the bed thermistor is PA2 (TB), matching LDO.",
+        "X and Y use TMC5160 drivers with SPI chip selects PE15 and PE11; Z and E are TMC2209 UART."
       ],
       "can": {
         "native": true,
@@ -1278,9 +1280,11 @@
     {
       "id": "octopus_max_ez",
       "name": "BigTreeTech Octopus Max EZ",
-      "confidence": "derived",
+      "confidence": "verified",
       "sources": [
-        "reference/klipper-octopus-max-ez.cfg"
+        "reference/btt-octopus-max-ez.cfg",
+        "reference/klipper-octopus-max-ez.cfg",
+        "https://github.com/bigtreetech/Octopus-Max-EZ/blob/master/Firmware/Klipper/generic-bigtreetech-octopus-max-ez.cfg"
       ],
       "firmware_options": [
         {
@@ -1389,7 +1393,7 @@
         "Z2 and Z3 use the Motor-6 and Motor-7 sockets (documented as extruder1/extruder2 in Klipper's generic file); the extruder stays on Motor-5 with HE0/T0.",
         "Probe input is PF11 (IND-Probe); the BLTouch header is PB15 sensor / PB14 control.",
         "Motor-8 to Motor-10 stay free; AWD puts the second X and Y motors on Motor-8 and Motor-9, leaving Motor-10 free.",
-        "No Voron 2.4 template exists for this board; verify the motor-socket assignment against your wiring."
+        "BTT's official Klipper config matches this pin map; no Voron 2.4 template exists, so the motor-socket assignment follows BTT rather than Voron."
       ],
       "can": {
         "native": true,
@@ -1500,7 +1504,7 @@
         "X and Y share the !PC15 enable pin on this board; that is how MKS wires the two drivers.",
         "Endstops are normally-open, so the pins carry Klipper's ! modifier; X and Y direction pins follow the MKS Voron 2.4 config and may need inverting for your frame.",
         "Z1, Z2 and Z3 use the driver sockets documented as extruder1-3 in Klipper's generic file.",
-        "The V2.0 board is a different layout and is not covered by this entry."
+        "The V2.0 board has its own entry; its pin map matches but the layout differs."
       ],
       "can": {
         "native": true,
@@ -1512,7 +1516,8 @@
       "name": "Mellow Super 8 HV",
       "confidence": "derived",
       "sources": [
-        "reference/klipper-mellow-super8-hv.cfg"
+        "reference/klipper-mellow-super8-hv.cfg",
+        "https://mellow.klipper.cn/en/docs/ProductDoc/MainBoard/fly-super/fly-super8/pin"
       ],
       "firmware_options": [
         {
@@ -1609,7 +1614,7 @@
         "The board has eight stepStick sockets rather than labelled Z outputs; Z1-Z3 take Drive4-Drive6 and the extruder stays on Drive3.",
         "Klipper's generic file documents TMC2208 and TMC5160 modules; a TMC2209 in UART mode uses the same pins and settings.",
         "The probe input is the BLTouch port (sensor PC3, control PC6); an inductive probe can use the same 5V/GND header.",
-        "No Voron template exists for this board; verify every pin and the driver-slot assignment against your build."
+        "Klipper's official Super 8 HV file maps Z to Drive2 (PE4) and E to Drive3 (PE14); Mellow's Fly-Super8 sample maps them the other way. This entry follows the HV file; confirm the silkscreen sockets before wiring."
       ],
       "can": {
         "native": "unknown",
@@ -1736,6 +1741,461 @@
       "can": {
         "native": false,
         "note": "No native CAN bus; a toolhead board needs a USB-to-CAN adapter."
+      }
+    },
+    {
+      "id": "mellow_super8",
+      "name": "Mellow Fly-Super8",
+      "confidence": "verified",
+      "sources": [
+        "reference/mellow-super8-printer.cfg",
+        "https://mellow-3d.github.io/fly_super8_klipper_mcu_config.html"
+      ],
+      "firmware_options": [
+        {
+          "id": "f407_8mhz",
+          "label": "STM32F407, 32KiB bootloader, 8MHz crystal",
+          "mcu": "STM32F407",
+          "bootloader": "32KiB",
+          "clock": "8MHz",
+          "note": "Klipper's generic file states the 32KiB bootloader; the 8MHz crystal follows Mellow's Fly-Super8 Klipper guide."
+        }
+      ],
+      "driver": {
+        "type": "tmc2208",
+        "mode": "uart",
+        "sense_resistor": {
+          "default": "0.110"
+        },
+        "run_current": {
+          "xy": "0.8",
+          "z": "0.65",
+          "e": "0.8"
+        },
+        "extra": {
+          "interpolate": "false",
+          "stealthchop_threshold": "0"
+        }
+      },
+      "pins": {
+        "x": {
+          "step_pin": "PE2",
+          "dir_pin": "PC5",
+          "enable_pin": "!PF11",
+          "endstop_pin": "PG12",
+          "driver_pin": "PC4"
+        },
+        "y": {
+          "step_pin": "PE3",
+          "dir_pin": "PF13",
+          "enable_pin": "!PF14",
+          "endstop_pin": "PG11",
+          "driver_pin": "PF12"
+        },
+        "z0": {
+          "step_pin": "PE14",
+          "dir_pin": "PE8",
+          "enable_pin": "!PE9",
+          "endstop_pin": "PG9",
+          "driver_pin": "PE7"
+        },
+        "z1": {
+          "step_pin": "PE15",
+          "dir_pin": "PE11",
+          "enable_pin": "!PF2",
+          "driver_pin": "PE10"
+        },
+        "z2": {
+          "step_pin": "PE1",
+          "dir_pin": "PF0",
+          "enable_pin": "!PC15",
+          "driver_pin": "PF1"
+        },
+        "z3": {
+          "step_pin": "PE0",
+          "dir_pin": "PG3",
+          "enable_pin": "!PG4",
+          "driver_pin": "PG2"
+        },
+        "e": {
+          "step_pin": "PE4",
+          "dir_pin": "PG0",
+          "enable_pin": "!PG1",
+          "driver_pin": "PF15",
+          "heater_pin": "PB0",
+          "sensor_pin": "PF4"
+        },
+        "bed": {
+          "heater_pin": "PE5",
+          "sensor_pin": "PC1"
+        },
+        "probe_pin": "^PC3",
+        "fan_pin": "PA0",
+        "hotend_fan_pin": "PA1",
+        "controller_fan_pin": "PA2"
+      },
+      "variants": [
+        {
+          "id": "default",
+          "label": "Standard wiring (Z on Drive3, E on Drive2)",
+          "firmware": "f407_8mhz",
+          "override": {}
+        }
+      ],
+      "notes": [
+        "Mellow's vendor sample maps Z to Drive3 (PE14) and E to Drive2 (PE4), with Z1-Z3 on Drive4-Drive6 and Drive7 spare.",
+        "Klipper's generic Super 8 HV file uses the opposite Z/E socket assignment; this entry follows the vendor sample for the standard Fly-Super8.",
+        "The probe input is PC3 on the BLTouch header and the servo output is PC6.",
+        "The board has eight drivers, so AWD needs a toolhead board to drive the extruder."
+      ],
+      "can": {
+        "native": "unknown",
+        "note": "Mellow documents CAN on PB8/PB9 for the Fly-Super8 family; the vendor Klipper sample does not enable it, so verify before using a CAN toolhead."
+      }
+    },
+    {
+      "id": "mellow_super8_pro",
+      "name": "Mellow Fly-Super8 Pro (H723)",
+      "confidence": "verified",
+      "sources": [
+        "reference/mellow-super8-printer.cfg",
+        "https://mellow-3d.github.io/fly_super8_pro_h723_klipper_mcu_config.html",
+        "https://mellow.klipper.cn/en/docs/ProductDoc/MainBoard/fly-super/fly-super8-pro/pin"
+      ],
+      "firmware_options": [
+        {
+          "id": "h723_25mhz",
+          "label": "STM32H723, 128KiB bootloader, 25MHz crystal",
+          "mcu": "STM32H723",
+          "bootloader": "128KiB",
+          "clock": "25MHz",
+          "note": "USB on PA11/PA12 or CAN on PB8/PB9. The H743 version shares this pin map but needs its own firmware."
+        }
+      ],
+      "driver": {
+        "type": "tmc2208",
+        "mode": "uart",
+        "sense_resistor": {
+          "default": "0.110"
+        },
+        "run_current": {
+          "xy": "0.8",
+          "z": "0.65",
+          "e": "0.8"
+        },
+        "extra": {
+          "interpolate": "false",
+          "stealthchop_threshold": "0"
+        }
+      },
+      "pins": {
+        "x": {
+          "step_pin": "PE2",
+          "dir_pin": "PC5",
+          "enable_pin": "!PF11",
+          "endstop_pin": "PG12",
+          "driver_pin": "PC4"
+        },
+        "y": {
+          "step_pin": "PE3",
+          "dir_pin": "PF13",
+          "enable_pin": "!PF14",
+          "endstop_pin": "PG11",
+          "driver_pin": "PF12"
+        },
+        "z0": {
+          "step_pin": "PE14",
+          "dir_pin": "PE8",
+          "enable_pin": "!PE9",
+          "endstop_pin": "PG9",
+          "driver_pin": "PE7"
+        },
+        "z1": {
+          "step_pin": "PE15",
+          "dir_pin": "PE11",
+          "enable_pin": "!PF2",
+          "driver_pin": "PE10"
+        },
+        "z2": {
+          "step_pin": "PE1",
+          "dir_pin": "PF0",
+          "enable_pin": "!PC15",
+          "driver_pin": "PF1"
+        },
+        "z3": {
+          "step_pin": "PE0",
+          "dir_pin": "PG3",
+          "enable_pin": "!PG4",
+          "driver_pin": "PG2"
+        },
+        "e": {
+          "step_pin": "PE4",
+          "dir_pin": "PG0",
+          "enable_pin": "!PG1",
+          "driver_pin": "PF15",
+          "heater_pin": "PB0",
+          "sensor_pin": "PF4"
+        },
+        "bed": {
+          "heater_pin": "PE5",
+          "sensor_pin": "PC1"
+        },
+        "probe_pin": "^PC3",
+        "fan_pin": "PA0",
+        "hotend_fan_pin": "PA1",
+        "controller_fan_pin": "PA2"
+      },
+      "variants": [
+        {
+          "id": "default",
+          "label": "Standard wiring (Z on Drive3, E on Drive2)",
+          "firmware": "h723_25mhz",
+          "override": {}
+        }
+      ],
+      "notes": [
+        "H723 version of the Super8 Pro; the H743 version has the same pin map but is not covered by this firmware option.",
+        "Z uses Driver3 (PE14) and the extruder uses Driver2 (PE4), matching the vendor aliases.",
+        "Eight drivers: X, Y, Z, Z1-Z3, E and a spare Drive7, so AWD needs a toolhead board.",
+        "Probe PC3, BLTouch servo PC6, bed PE5/PC1, heat0 PB0/PF4."
+      ],
+      "can": {
+        "native": true,
+        "note": "USB-to-CAN bridge on PB8/PB9 (Mellow Klipper guide)."
+      }
+    },
+    {
+      "id": "spider_v3_0",
+      "name": "Fysetc Spider v3.0",
+      "confidence": "verified",
+      "sources": [
+        "reference/klipper-spider.cfg",
+        "https://docs.fysetc.com/en/article/spider-gjnpem"
+      ],
+      "firmware_options": [
+        {
+          "id": "f446_12mhz",
+          "label": "STM32F446, 32KiB bootloader, 12MHz crystal",
+          "mcu": "STM32F446",
+          "bootloader": "32KiB",
+          "clock": "12MHz",
+          "note": ""
+        }
+      ],
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": {
+          "default": "0.110"
+        },
+        "run_current": {
+          "xy": "0.8",
+          "z": "0.8",
+          "e": "0.5"
+        },
+        "extra": {
+          "interpolate": "false",
+          "stealthchop_threshold": "0"
+        }
+      },
+      "pins": {
+        "x": {
+          "step_pin": "PE11",
+          "dir_pin": "PE10",
+          "enable_pin": "!PE9",
+          "endstop_pin": "^PA1",
+          "driver_pin": "PE7"
+        },
+        "y": {
+          "step_pin": "PD8",
+          "dir_pin": "PB12",
+          "enable_pin": "!PD9",
+          "endstop_pin": "^PA2",
+          "driver_pin": "PE15"
+        },
+        "z0": {
+          "step_pin": "PD14",
+          "dir_pin": "PD13",
+          "enable_pin": "!PD15",
+          "endstop_pin": "^PA0",
+          "driver_pin": "PD10"
+        },
+        "z1": {
+          "step_pin": "PE6",
+          "dir_pin": "!PC13",
+          "enable_pin": "!PE5",
+          "driver_pin": "PC14"
+        },
+        "z2": {
+          "step_pin": "PE2",
+          "dir_pin": "PE4",
+          "enable_pin": "!PE3",
+          "driver_pin": "PC15"
+        },
+        "z3": {
+          "step_pin": "PD12",
+          "dir_pin": "!PC4",
+          "enable_pin": "!PE8",
+          "driver_pin": "PA15"
+        },
+        "e": {
+          "step_pin": "PD5",
+          "dir_pin": "PD6",
+          "enable_pin": "!PD4",
+          "driver_pin": "PD7",
+          "heater_pin": "PB15",
+          "sensor_pin": "PC0"
+        },
+        "x1": {
+          "step_pin": "PD5",
+          "dir_pin": "PD6",
+          "enable_pin": "!PD4",
+          "driver_pin": "PD7"
+        },
+        "y1": {
+          "step_pin": "PE1",
+          "dir_pin": "!PE0",
+          "enable_pin": "!PC5",
+          "driver_pin": "PD11"
+        },
+        "bed": {
+          "heater_pin": "PB4",
+          "sensor_pin": "PB0"
+        },
+        "probe_pin": "^PA3",
+        "fan_pin": "PA14",
+        "hotend_fan_pin": "PA13",
+        "controller_fan_pin": "PB2",
+        "caselight_pin": null
+      },
+      "variants": [
+        {
+          "id": "default",
+          "label": "Spider v3.0 wiring",
+          "firmware": "f446_12mhz",
+          "override": {}
+        }
+      ],
+      "notes": [
+        "Spider v3.0 keeps the v2.x motor and endstop pins, adds 5V buffered driver signals and an onboard CAN transceiver.",
+        "CAN is on PD0/PD1 with a fixed 120 ohm termination resistor, so no USB-to-CAN adapter is needed.",
+        "The bed thermistor is PB0 and the fans are PA13/PA14, as on v2.2.",
+        "AWD reuses the E0 socket and the spare extruder4 socket, so it needs a toolhead board that drives the extruder."
+      ],
+      "can": {
+        "native": true,
+        "note": "Onboard CAN transceiver on PD0/PD1 with fixed 120 ohm termination (FYSETC)."
+      }
+    },
+    {
+      "id": "monster8_v2_0",
+      "name": "Makerbase MKS Monster8 V2.0",
+      "confidence": "verified",
+      "sources": [
+        "reference/mks-monster8-v2.cfg",
+        "https://github.com/makerbase-mks/MKS-Monster8/blob/main/klipper%20firmware/Voron%202.4%20config/printer_v2.cfg"
+      ],
+      "firmware_options": [
+        {
+          "id": "f407_8mhz",
+          "label": "STM32F407, 48KiB bootloader, 8MHz crystal",
+          "mcu": "STM32F407",
+          "bootloader": "48KiB",
+          "clock": "8MHz",
+          "note": "Flash by copying klipper.bin as mks_monster8.bin to an SD card or USB drive; make flash does not work."
+        }
+      ],
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": {
+          "default": "0.110"
+        },
+        "run_current": {
+          "xy": "0.8",
+          "z": "0.8",
+          "e": "0.6"
+        },
+        "extra": {
+          "interpolate": "false",
+          "stealthchop_threshold": "0"
+        }
+      },
+      "pins": {
+        "x": {
+          "step_pin": "PC14",
+          "dir_pin": "!PC13",
+          "enable_pin": "!PC15",
+          "endstop_pin": "PA14",
+          "driver_pin": "PE6"
+        },
+        "y": {
+          "step_pin": "PE5",
+          "dir_pin": "!PE4",
+          "enable_pin": "!PC15",
+          "endstop_pin": "PA15",
+          "driver_pin": "PE3"
+        },
+        "z0": {
+          "step_pin": "PE1",
+          "dir_pin": "!PE0",
+          "enable_pin": "!PE2",
+          "endstop_pin": "!PB13",
+          "driver_pin": "PB7"
+        },
+        "z1": {
+          "step_pin": "PD6",
+          "dir_pin": "PD5",
+          "enable_pin": "!PD7",
+          "driver_pin": "PD4"
+        },
+        "z2": {
+          "step_pin": "PD2",
+          "dir_pin": "PD1",
+          "enable_pin": "!PD3",
+          "driver_pin": "PD0"
+        },
+        "z3": {
+          "step_pin": "PC7",
+          "dir_pin": "PC6",
+          "enable_pin": "!PC8",
+          "driver_pin": "PD15"
+        },
+        "e": {
+          "step_pin": "PB5",
+          "dir_pin": "!PB4",
+          "enable_pin": "!PB6",
+          "driver_pin": "PB3",
+          "heater_pin": "PB1",
+          "sensor_pin": "PC1"
+        },
+        "bed": {
+          "heater_pin": "PB10",
+          "sensor_pin": "PC0"
+        },
+        "probe_pin": "!PB12",
+        "fan_pin": "PA2",
+        "hotend_fan_pin": "PA1",
+        "controller_fan_pin": "PA0",
+        "caselight_pin": "PA9"
+      },
+      "variants": [
+        {
+          "id": "default",
+          "label": "Voron 2.4 wiring (V2.0 board)",
+          "firmware": "f407_8mhz",
+          "override": {}
+        }
+      ],
+      "notes": [
+        "The V2.0 pin map matches the V1.0 board; V2.0 changes the layout and connectors, so use its wiring diagrams.",
+        "X and Y share the !PC15 enable pin on this board; that is how MKS wires the two drivers.",
+        "Z1-Z3 use the driver sockets documented as extruder1-3; the extruder stays on its own socket.",
+        "Built-in CAN transceiver, as on V1.0."
+      ],
+      "can": {
+        "native": true,
+        "note": "Built-in CAN transceiver and header (MKS documentation)."
       }
     }
   ]

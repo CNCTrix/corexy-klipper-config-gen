@@ -15,7 +15,7 @@ It asks a few simple questions and gives you four files to copy onto your printe
 
 - Two printer layouts: flying gantry with fixed bed, or fixed gantry with rising bed
 - 250/300/350 mm bed presets or any custom size
-- Fourteen mainboards, twenty-four toolhead electronics boards, 46 mechanical toolhead designs
+- Eighteen mainboards, twenty-four toolhead electronics boards, 46 mechanical toolhead designs
 - Eight probe types, including BLTouch, Beacon, Cartographer, no-probe and stall homing
 - Full details are in the sections below and in [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md)
 
@@ -128,7 +128,7 @@ not supported.
 Before anything is called ready, GitHub runs:
 
 - **Spec audit** — asserts documented hardware facts (NEMA 14 pancake = 200 steps, printer Z-motor counts, bed/Z geometry, probe list, CAN capability)
-- **Python tests** — 190+ tests covering generation, compatibility pairs, probes, homing, references and web-form assets
+- **Python tests** — 200+ tests covering generation, compatibility pairs, probes, homing, references and web-form assets
 - **Compatibility page drift check** — `tools/build_compat.py --check` fails when `docs/HARDWARE.md` falls behind `data/*.json`
 - **Source link check** — `tools/check_sources.py` fetches every `sources[]` URL in `data/*.json` and fails on 404/410 or a network error, and requires every reference file to exist; hosts that block automated requests need a reason in `tools/source_link_allowlist.json`. Runs weekly (Mondays) and on demand via [`.github/workflows/source-links.yml`](.github/workflows/source-links.yml)
 - **Klipper config parser** — parses every `--matrix` bundle plus every toolhead, connection, design, component, probe, homing and AWD choice (723 configs) with Klipper's own `ConfigFileReader` on Linux, and fails on repeated sections or options
@@ -314,15 +314,19 @@ Requires Python 3.10+. No third-party packages.
 | BigTreeTech Octopus V1.1 | STM32F446 / 32KiB / 12MHz, STM32F429 / 32KiB / 8MHz | verified |
 | BigTreeTech Octopus Pro V1.0 | STM32F446 / 32KiB / 12MHz, STM32F429 / 32KiB / 8MHz, STM32H723 / 128KiB / 25MHz | verified |
 | BigTreeTech Octopus Pro V1.1 | STM32H723 / 128KiB / 25MHz | verified |
-| LDO Leviathan V1.2 | STM32F446 / 32KiB / 12MHz | derived |
+| LDO Leviathan V1.2 | STM32F446 / 32KiB / 12MHz | verified |
 | BigTreeTech Manta M8P V1.0 | STM32G0B1 / 8KiB / 8MHz | verified |
 | BigTreeTech Manta M8P V1.1 | STM32G0B1 / 8KiB / 8MHz | verified |
 | BigTreeTech Manta M8P V2.0 | STM32H723 / 8KiB / see board documentation | verified |
 | BigTreeTech Kraken | STM32H723Z6 / 128KiB / 25MHz | verified |
 | Fysetc Spider | STM32F446 / 32KiB / 12MHz | verified |
-| BigTreeTech Octopus Max EZ | STM32H723 / 128KiB / 25MHz | derived |
+| BigTreeTech Octopus Max EZ | STM32H723 / 128KiB / 25MHz | verified |
 | Makerbase (MKS) Monster8 V1.0 | STM32F407 / 48KiB / 8MHz | verified |
+| Makerbase (MKS) Monster8 V2.0 | STM32F407 / 48KiB / 8MHz | verified |
 | Mellow Super 8 HV | STM32F407 / 32KiB / 8MHz | derived |
+| Mellow Fly-Super8 | STM32F407 / 32KiB / 8MHz | verified |
+| Mellow Fly-Super8 Pro (H723) | STM32H723 / 128KiB / 25MHz | verified |
+| Fysetc Spider v3.0 | STM32F446 / 32KiB / 12MHz | verified |
 
 ## Toolhead wiring
 

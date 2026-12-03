@@ -15,15 +15,15 @@ Updated: 2026-12-03
 - **GitHub Actions:** `generate.yml` (manual form), `generate-advanced.yml`
   (free-form CLI), `test.yml` (4 OS × 3 Python), `browser-tests.yml`,
   `live-smoke.yml`, `source-links.yml` (weekly provenance check).
-- **Tests:** `unittest` (202 tests, 9 skipped without Klipper env vars) and
+- **Tests:** `unittest` (206 tests, 9 skipped without Klipper env vars) and
   Playwright (90 tests; 83 run, 7 Android generation tests skip).
 
 ## What works
 
-- 618-bundle `--matrix` generates with 0 errors, 210 of them AWD; 14 boards,
-  24 toolhead boards, 46 designs, 8 probes, 6 USB-to-CAN adapters.
+- 729-bundle `--matrix` generates with 0 errors, 225 of them AWD; 18 boards,
+  21 firmware options, 24 toolhead boards, 46 designs, 8 probes, 6 adapters.
 - CAN adapters are offered only for CAN toolheads on boards without native CAN
-  (8 boards are native CAN, 6 need an adapter), recorded in `printer.cfg`,
+  (11 boards are native CAN, 7 need an adapter), recorded in `printer.cfg`,
   `FIRMWARE.md`, `VERIFY.md` and `manifest.json`, and rejected for non-CAN
   toolheads.
 - Hotend fan choice per design; mainboard/toolhead/design coverage from BTT,
@@ -34,7 +34,7 @@ Updated: 2026-12-03
   it, with the same direct/toolhead labels as `docs/HARDWARE.md`.
 - Actions form: 25 inputs (GitHub's limit) with one `XxYxZ` `build_area` field,
   CAN adapter, hotend fan and RGB.
-- Klipper's `ConfigFileReader` parses 723 generated configs in CI plus a
+- Klipper's `ConfigFileReader` parses every generated config in CI plus a
   repeated-section check, and `klippy` loads every AWD bundle in batch mode with
   STM32 and RP2040 dictionaries, so a missing carriage `axis:` fails CI.
 - `generate.py --from-manifest <bundle>/manifest.json` rebuilds a bundle from its
@@ -48,7 +48,7 @@ Updated: 2026-12-03
   later data changes still reach rebuilt bundles; manifests written before those
   blocks existed still load, with the blocks treated as absent.
 - Step 1 covers AB/AWD and fixed-gantry 4/3/2 Z; AWD emits `generic_cartesian`
-  carriages with `axis:` on eleven boards. Eight-driver boards reuse the E0 plus spare
+  carriages with `axis:` on twelve boards. Eight-driver boards reuse the E0 plus spare
   socket, so they need a toolhead and `--matrix` adds a USB EBB.
 - Toolhead wiring: traditional cable, CAN (native or U2C + power feed) or USB + power harness; `wiring` in `manifest.json`.
 - `manifest.json` starts with `schema_version` (currently 1), documented in
@@ -60,7 +60,7 @@ Updated: 2026-12-03
   homing, 46 designs and 42 components; `--check` and `tests/test_compat_page.py`
   fail when it falls behind.
 - `tools/check_sources.py` checks provenance: every `sources[]` entry in
-  `data/*.json` is fetched (24 URLs) or must exist as a reference file (45
+  `data/*.json` is fetched (32 URLs) or must exist as a reference file (49
   files), failing on 404/410 and network errors; hosts that block automated
   requests need a reason in `tools/source_link_allowlist.json`, and
   `source-links.yml` runs it weekly.
@@ -75,5 +75,5 @@ Updated: 2026-12-03
 
 ## Next step
 
-Next: add the replaceable Spider King F446 and H7 cores as firmware choices once
-their clock and bootloader settings are sourced.
+Next: settle the Super 8 HV Z/E socket assignment against Mellow's schematic,
+then source the H743 Super 8 Pro and Spider King F446/H7 firmware settings.

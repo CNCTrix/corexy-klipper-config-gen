@@ -97,14 +97,17 @@ class GeneratorTests(unittest.TestCase):
         report = validate_config(render_printer_cfg(selection, self.today), selection)
         self.assertTrue(any("chip marking" in warning for warning in report.warnings))
 
-    def test_leviathan_is_marked_derived(self):
+    def test_leviathan_is_verified_against_ldo(self):
         selection = self.select(board="leviathan_v1_2")
         config = render_printer_cfg(selection, self.today)
-        self.assertIn("confidence: derived", config)
+        self.assertIn("confidence: verified", config)
         self.assertIn("[tmc5160 stepper_x]", config)
         self.assertIn("spi_bus: spi4", config)
+        self.assertIn("uart_pin: PD0", config)
+        self.assertIn("sensor_pin: PA1", config)
+        self.assertIn("sensor_pin: PA2", config)
         report = validate_config(config, selection)
-        self.assertTrue(any("not verified" in warning for warning in report.warnings))
+        self.assertFalse(any("not verified" in warning for warning in report.warnings))
 
     def test_bad_selection_raises(self):
         custom = self.catalog.resolve("flying_gantry", "r2_d", "500", "octopus_v1_1", None, None)

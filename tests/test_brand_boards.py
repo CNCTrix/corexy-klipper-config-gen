@@ -33,6 +33,26 @@ NEW_BOARDS = {
         {"x": "PG7", "z0": "PE5", "z1": "PE3", "z2": "PF15", "z3": "PE1", "e": "PF4"},
         "tmc2209",
     ),
+    "monster8_v2_0": (
+        "f407_8mhz",
+        {"x": "PC14", "z0": "PE1", "z1": "PD6", "z2": "PD2", "z3": "PC7", "e": "PB5"},
+        "tmc2209",
+    ),
+    "mellow_super8": (
+        "f407_8mhz",
+        {"x": "PE2", "z0": "PE14", "z1": "PE15", "z2": "PE1", "z3": "PE0", "e": "PE4"},
+        "tmc2208",
+    ),
+    "mellow_super8_pro": (
+        "h723_25mhz",
+        {"x": "PE2", "z0": "PE14", "z1": "PE15", "z2": "PE1", "z3": "PE0", "e": "PE4"},
+        "tmc2208",
+    ),
+    "spider_v3_0": (
+        "f446_12mhz",
+        {"x": "PE11", "z0": "PD14", "z1": "PE6", "z2": "PE2", "z3": "PD12", "e": "PD5"},
+        "tmc2209",
+    ),
 }
 
 
@@ -96,6 +116,43 @@ class BrandBoardTests(unittest.TestCase):
         self.assertIn("8MHz", config)
         _, config, _ = self.render("flying_gantry", "mellow_super8_hv")
         self.assertIn("DERIVED", config)
+        selection, config, _ = self.render("flying_gantry", "mellow_super8_pro")
+        self.assertIn("128KiB", config)
+        self.assertIs(selection.board["can"]["native"], True)
+
+    def test_vendor_verified_boards_cite_their_vendor_config(self):
+        for board_id, reference in (
+            ("leviathan_v1_2", "reference/ldo-leviathan-voron2.cfg"),
+            ("octopus_max_ez", "reference/btt-octopus-max-ez.cfg"),
+            ("monster8_v2_0", "reference/mks-monster8-v2.cfg"),
+            ("mellow_super8", "reference/mellow-super8-printer.cfg"),
+            ("mellow_super8_pro", "reference/mellow-super8-printer.cfg"),
+            ("spider_v3_0", "reference/klipper-spider.cfg"),
+        ):
+            board = self.catalog.boards[board_id]
+            self.assertEqual(board["confidence"], "verified", board_id)
+            self.assertIn(reference, board["sources"], board_id)
+
+    def test_leviathan_follows_the_ldo_template(self):
+        board = self.catalog.boards["leviathan_v1_2"]
+        self.assertEqual(board["pins"]["z1"]["driver_pin"], "PD0")
+        self.assertEqual(board["pins"]["e"]["sensor_pin"], "PA1")
+        self.assertEqual(board["pins"]["bed"]["sensor_pin"], "PA2")
+        self.assertEqual(board["pins"]["controller_fan_pin"], "PF7")
+
+    def test_new_boards_keep_their_can_capability(self):
+        expected = {
+            "monster8_v2_0": True,
+            "mellow_super8": "unknown",
+            "mellow_super8_pro": True,
+            "spider_v3_0": True,
+        }
+        for board_id, native in expected.items():
+            self.assertEqual(
+                self.catalog.boards[board_id]["can"]["native"],
+                native,
+                board_id,
+            )
 
 
 if __name__ == "__main__":
