@@ -32,6 +32,12 @@ jobs:
       - name: Clone Klipper for config parser
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
         run: git clone --depth 1 https://github.com/Klipper3d/klipper.git "$RUNNER_TEMP/klipper"
+      - name: Install Klipper host requirements
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
+        run: |
+          sudo apt-get install -y libffi-dev
+          python -m pip install --upgrade pip wheel setuptools
+          python -m pip install -r "$RUNNER_TEMP/klipper/scripts/klippy-requirements.txt"
       - name: Build a Klipper MCU dictionary
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
         run: |
