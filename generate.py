@@ -226,6 +226,25 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
     )
 
 
+def matrix_selections(catalog: Catalog):
+    """Yield the selections used by ``--matrix``: every printer, revision,
+    bed size, board and firmware option."""
+    for printer_id, printer in catalog.printers.items():
+        for revision in printer["revisions"]:
+            for bed in printer["sizes"]:
+                for board_id in catalog.boards:
+                    board = catalog.boards[board_id]
+                    for firmware in board["firmware_options"]:
+                        yield catalog.resolve(
+                            printer_id,
+                            revision["id"],
+                            bed,
+                            board_id,
+                            board["variants"][0]["id"],
+                            firmware["id"],
+                        )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -241,31 +260,18 @@ def main(argv: list[str] | None = None) -> int:
             root = Path(args.out)
             count = 0
             had_errors = False
-            for printer_id, printer in catalog.printers.items():
-                for revision in printer["revisions"]:
-                    for bed in printer["sizes"]:
-                        for board_id in catalog.boards:
-                            board = catalog.boards[board_id]
-                            for firmware in board["firmware_options"]:
-                                selection = catalog.resolve(
-                                    printer_id,
-                                    revision["id"],
-                                    bed,
-                                    board_id,
-                                    board["variants"][0]["id"],
-                                    firmware["id"],
-                                )
-                                manifest = write_bundle(
-                                    selection, root / selection.slug, generated_on
-                                )
-                                errors = manifest["validation"]["errors"]
-                                if errors:
-                                    had_errors = True
-                                    print(
-                                        f"ERROR {selection.slug}: {'; '.join(errors)}",
-                                        file=sys.stderr,
-                                    )
-                                count += 1
+            for selection in matrix_selections(catalog):
+                manifest = write_bundle(
+                    selection, root / selection.slug, generated_on
+                )
+                errors = manifest["validation"]["errors"]
+                if errors:
+                    had_errors = True
+                    print(
+                        f"ERROR {selection.slug}: {'; '.join(errors)}",
+                        file=sys.stderr,
+                    )
+                count += 1
             print(f"Generated {count} bundles in {root}")
             return 1 if had_errors and args.fail_on_errors else 0
 

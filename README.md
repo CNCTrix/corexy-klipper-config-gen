@@ -129,7 +129,7 @@ Before anything is called ready, GitHub runs:
 
 - **Spec audit** — asserts documented hardware facts (NEMA 14 pancake = 200 steps, printer Z-motor counts, bed/Z geometry, probe list, CAN capability)
 - **Python tests** — 90+ tests covering generation, compatibility pairs, probes, homing, references and web-form assets
-- **Klipper config parser** — parses representative generated configs with Klipper's own `ConfigFileReader` on Linux
+- **Klipper config parser** — parses every `--matrix` bundle plus every toolhead, connection, design, component, probe and homing choice (527 configs) with Klipper's own `ConfigFileReader` on Linux, and fails on repeated sections or options
 - **Browser tests** — the form served exactly like GitHub Pages, in desktop Chromium, iPhone/WebKit and Android/Pixel emulation
 - **Cross-platform tests** — Ubuntu, Ubuntu ARM, macOS and Windows
 - **Live smoke test** — checks every deployed file on the real Pages URL returns HTTP 200 after each deployment
