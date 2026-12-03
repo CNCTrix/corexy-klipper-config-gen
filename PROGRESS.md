@@ -1,6 +1,6 @@
 # PROGRESS
 
-Updated: 2026-12-03 · `main` @ `135a14e`
+Updated: 2026-12-03
 
 ## Tech stack
 
@@ -31,6 +31,9 @@ Updated: 2026-12-03 · `main` @ `135a14e`
   CAN adapter, hotend fan and RGB.
 - Klipper's own `ConfigFileReader` parses 527 generated configs in CI, plus a
   check that rejects repeated sections/options that Klipper would merge.
+- `docs/HARDWARE.md` is generated from the data by `tools/build_compat.py`:
+  mainboards, toolhead boards, a full compatibility matrix and the adapters;
+  `--check` and `tests/test_compat_page.py` fail when it falls behind.
 
 ## Bugs / known gaps
 
@@ -40,13 +43,11 @@ Updated: 2026-12-03 · `main` @ `135a14e`
   layout.
 - Klipper parsing proves syntax, not that pins exist or values are sane; that
   still rests on the validator and vendor pin data.
-- Compatibility is only visible in `--list`, README tables and JSON; there is no
-  generated matrix page, so those tables can drift.
+- The compatibility page only covers boards, toolheads and adapters; probes,
+  designs and firmware options are still only in `--list` and the JSON data.
 
 ## Next step
 
-Create `tools/build_compat.py` that renders a board × toolhead × connection
-compatibility page into `docs/` from the JSON data (CAN caveats and adapter
-requirements included), then add a drift check like `tools/sync_docs.py` so the
-page fails CI when it falls behind the data. After that, add `schema_version` to
-`manifest.json`.
+Add `schema_version` to `manifest.json` (write it in `write_bundle`, document it
+in `docs/DATA_MODEL.md`, and cover it in the manifest tests) so scripts that read
+a bundle can detect a layout change instead of guessing.
