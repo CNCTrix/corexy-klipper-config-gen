@@ -75,8 +75,8 @@ class ZMotorCountTests(unittest.TestCase):
             self.resolve(printer="flying_gantry", board="spider", z_motors=2)
         self.assertIn("4 Z motors", str(caught.exception))
 
-    def test_only_two_or_three_z_motors_are_valid_on_the_moving_bed(self):
-        for count in (1, 4):
+    def test_only_two_three_or_four_z_motors_are_valid_on_the_moving_bed(self):
+        for count in (1, 5):
             with self.assertRaises(ConfigError):
                 self.resolve(board="spider", z_motors=count)
 

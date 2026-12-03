@@ -25,6 +25,9 @@ placeholder leveling points with a warning.
 
 `leveling` selects both the emitted Klipper section and the command used in the
 `G32` macro. `z_motors` determines how many `stepper_*` sections are rendered;
+`xy_drives` and `z_motor_options` list the combinations the form offers, and
+`xy_drive` (`ab` or `awd`) picks regular CoreXY or `generic_cartesian`. AWD boards
+add `x1` and `y1` driver roles next to `x` and `y`;
 the board must have a matching `z0` … `zN-1` set of pin entries.
 
 ## `data/boards.json`

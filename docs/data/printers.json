@@ -125,7 +125,20 @@
           "x_max": "350",
           "y_max": "350"
         }
-      }
+      },
+      "xy_drives": [
+        {
+          "id": "ab",
+          "label": "AB motors - two XY drivers"
+        },
+        {
+          "id": "awd",
+          "label": "AWD - four XY motors"
+        }
+      ],
+      "z_motor_options": [
+        4
+      ]
     },
     {
       "id": "moving_bed",
@@ -240,7 +253,18 @@
           "x_max": "350",
           "y_max": "350"
         }
-      }
+      },
+      "xy_drives": [
+        {
+          "id": "ab",
+          "label": "AB motors - two XY drivers"
+        }
+      ],
+      "z_motor_options": [
+        2,
+        3,
+        4
+      ]
     }
   ]
 }

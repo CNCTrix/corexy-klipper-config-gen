@@ -119,6 +119,7 @@ class Selection:
     z_endstop_x: str = ""
     z_endstop_y: str = ""
     z_motor_count: int | None = None
+    xy_drive: str = "ab"
 
     @property
     def defaults(self) -> dict[str, Any]:
@@ -273,6 +274,7 @@ class Catalog:
         z_endstop_y: str | None = None,
         bed_soak: str | None = None,
         z_motors: int | None = None,
+        xy_drive: str | None = None,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -280,6 +282,15 @@ class Catalog:
                 f"unknown printer {printer_id!r}; choose from {', '.join(self.printer_options())}"
             )
         printer = self.printers[printer_id]
+
+        drive_options = [entry["id"] for entry in printer.get("xy_drives", [{"id": "ab"}])]
+        resolved_drive = (xy_drive or drive_options[0]).strip().lower()
+        if resolved_drive not in drive_options:
+            offered = ", ".join(option.upper() for option in drive_options)
+            raise ConfigError(
+                f"{printer['name']} offers {offered} XY drive, not "
+                f"{resolved_drive.upper()}"
+            )
 
         revisions = index_by_id(printer["revisions"], "revision")
         revision_id = revision_id or printer["revisions"][0]["id"]
@@ -292,15 +303,12 @@ class Catalog:
 
         build_warnings: list[str] = []
         requested_z = int(printer["z_motors"]) if z_motors is None else int(z_motors)
-        if requested_z != int(printer["z_motors"]):
-            if printer["id"] == "flying_gantry":
-                raise ConfigError(
-                    "flying-gantry CoreXY uses quad gantry leveling and needs all 4 Z motors"
-                )
-            if requested_z not in (2, 3):
-                raise ConfigError(
-                    f"{printer['name']} supports 2 or 3 Z motors, not {requested_z}"
-                )
+        z_options = printer.get("z_motor_options", [int(printer["z_motors"])])
+        if requested_z not in z_options:
+            listed = str(z_options)[1:-1]
+            raise ConfigError(
+                f"{printer['name']} supports {listed} Z motors, not {requested_z}"
+            )
         custom_bed = bed not in printer["sizes"]
         if custom_bed:
             bed_value = _number(bed, "bed size", positive=True)
@@ -374,12 +382,36 @@ class Catalog:
                 left_point = points[0].split(",")[0].strip()
                 right_point = points[-1].split(",")[0].strip()
                 geometry["points"] = [f"{left_point},{mid_y:g}", f"{right_point},{mid_y:g}"]
-            build_warnings.append(
-                f"{requested_z} Z motors sit centre-left and centre-right: the config drives "
-                f"{requested_z} Z steppers, probes at mid-depth, then meshes the bed. "
-                "Z_TILT_ADJUST corrects left/right tilt only, so tram front/back by hand "
-                "and verify the screw and probe positions for your bed."
-            )
+            if requested_z == 4 and len(positions) >= 2 and len(points) >= 2:
+                # Four corner screws: outer X of the 3-screw table, front and back Y.
+                left_x = positions[0].split(",")[0].strip()
+                right_x = positions[-1].split(",")[0].strip()
+                ys = [float(entry.split(",")[1]) for entry in positions[:2]]
+                xs = [float(entry.split(",")[0]) for entry in points]
+                probe_ys = [float(entry.split(",")[1]) for entry in points]
+                front_y, back_y = min(ys), max(ys)
+                front_probe, back_probe = min(probe_ys), max(probe_ys)
+                left_probe, right_probe = min(xs), max(xs)
+                geometry["z_positions"] = [
+                    f"{left_x},{front_y:g}", f"{right_x},{front_y:g}",
+                    f"{left_x},{back_y:g}", f"{right_x},{back_y:g}",
+                ]
+                geometry["points"] = [
+                    f"{left_probe:g},{front_probe:g}", f"{right_probe:g},{front_probe:g}",
+                    f"{left_probe:g},{back_probe:g}", f"{right_probe:g},{back_probe:g}",
+                ]
+                build_warnings.append(
+                    "4 Z motors are placed at the four corners, derived from the 3-screw "
+                    "table: the Z positions and the four probe points need checking "
+                    "against your bed before printing."
+                )
+            elif requested_z == 2:
+                build_warnings.append(
+                    "2 Z motors sit centre-left and centre-right: the config drives 2 Z "
+                    "steppers, probes at mid-depth, then meshes the bed. "
+                    "Z_TILT_ADJUST corrects left/right tilt only, so tram front/back by "
+                    "hand and verify the screw and probe positions for your bed."
+                )
 
         compat_warnings: list[str] = []
         bed_number = float(bed)
@@ -636,7 +668,20 @@ class Catalog:
         # mainboard only needs X, Y and the printer's Z drivers. E is required
         # on the mainboard only when the extruder motor is wired there.
         toolhead_drives_extruder = bool(toolhead_pins and toolhead_pins.get("extruder"))
-        needed = ["x", "y", "z0", "bed"]
+        if resolved_drive == "awd":
+            if xy_homing == "sensorless":
+                raise ConfigError(
+                    "AWD needs wired X and Y endstops; sensorless homing has one DIAG "
+                    "pin per motor and this generator only knows X and Y"
+                )
+            for extra in ("x1", "y1"):
+                if extra not in pins:
+                    raise ConfigError(
+                        f"board {board_id} has no {extra.upper()} driver slot; AWD needs "
+                        "four XY drivers (a nine-driver board such as the Mellow "
+                        "Flyboard FLY407ZG has them)"
+                    )
+        needed = ["x", "y"] + (["x1", "y1"] if resolved_drive == "awd" else []) + ["z0", "bed"]
         if not toolhead_drives_extruder:
             needed.append("e")
         for key in needed:
@@ -672,6 +717,7 @@ class Catalog:
             bed=bed,
             geometry=geometry,
             z_motor_count=requested_z,
+            xy_drive=resolved_drive,
             board=board,
             variant=variant,
             firmware=firmware,
