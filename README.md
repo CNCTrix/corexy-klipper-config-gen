@@ -182,7 +182,10 @@ The form walks through: printer → bed size → mainboard → probe →
 review → download. In Advanced mode it also asks about print-head electronics,
 toolhead parts and custom settings. Every field has a **?** button that shows a short explanation on
 the same page, with a link to the full [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md)
-if you want more detail. The form never navigates away or loses your progress.
+if you want more detail. The form never navigates away or loses your progress:
+the address bar always holds a link to your current choices, so a refresh, a
+closed tab or a link sent to someone else reopens the same configuration.
+Unknown or retired options in an old link fall back to the defaults.
 
 **Hosting:** GitHub Pages is configured from the `/docs` folder. Open
 `https://cnctrix.github.io/corexy-klipper-config-gen/`.

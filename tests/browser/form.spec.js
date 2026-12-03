@@ -170,6 +170,65 @@ test('a mainboard with native CAN is not asked for an adapter', async ({ page })
   await expect(page.locator('#can_adapter')).toHaveCount(0);
 });
 
+async function pickAdvancedConfiguration(page) {
+  await page.locator('#advanced-mode').check();
+  await page.locator('#next').click();
+  await page.selectOption('#board', 'spider');
+  await page.locator('#next').click();
+  await page.selectOption('#toolhead', 'btt_ebb36_42_can_v1_2');
+  await page.selectOption('#connection', 'can');
+  await page.selectOption('#can_adapter', 'fysetc_ucan');
+}
+
+test('a reload restores the selection from the URL', async ({ page }) => {
+  await page.goto('/index.html');
+  await pickAdvancedConfiguration(page);
+  await expect(page).toHaveURL(/#s=/);
+
+  await page.reload();
+  await expect(page.locator('#advanced-mode')).toBeChecked();
+  await page.locator('#next').click();
+  await expect(page.locator('#board')).toHaveValue('spider');
+});
+
+test('the last selection is restored without the URL fragment', async ({ page }) => {
+  await page.goto('/index.html');
+  await pickAdvancedConfiguration(page);
+
+  await page.goto('/index.html');
+  await expect(page).toHaveURL(/#s=/);
+  await expect(page.locator('#advanced-mode')).toBeChecked();
+  await page.locator('#next').click();
+  await expect(page.locator('#board')).toHaveValue('spider');
+});
+
+test('a shared link restores the selection in a fresh browser', async ({ page, browser }) => {
+  await page.goto('/index.html');
+  await pickAdvancedConfiguration(page);
+  const shared = page.url();
+
+  const context = await browser.newContext();
+  const fresh = await context.newPage();
+  await fresh.goto(shared);
+  await expect(fresh.locator('#advanced-mode')).toBeChecked();
+  await fresh.locator('#next').click();
+  await expect(fresh.locator('#board')).toHaveValue('spider');
+  await fresh.locator('#next').click();
+  await expect(fresh.locator('#can_adapter')).toHaveValue('fysetc_ucan');
+  await context.close();
+});
+
+test('an unknown id in a link falls back to the default', async ({ page }) => {
+  const payload = encodeURIComponent(JSON.stringify({
+    v: 1,
+    s: { advanced: true, printer: 'moving_bed', board: 'retired_board', bed: 'custom' },
+  }));
+  await page.goto(`/index.html#s=${payload}`);
+  await expect(page.locator('#advanced-mode')).toBeChecked();
+  await page.locator('#next').click();
+  await expect(page.locator('#board')).toHaveValue('octopus_v1_1');
+});
+
 test('a CAN adapter is written to the generated printer.cfg', async ({ page }) => {
   generationOnly();
   test.setTimeout(180000);
