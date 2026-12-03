@@ -13,8 +13,8 @@ Updated: 2026-12-03
   generator in the browser through Pyodide 0.27.7; hosted on GitHub Pages.
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`.
-- **Tests:** `unittest` (215 tests, 9 skipped without Klipper env vars) and
-  Playwright (96 tests; 88 run, 8 Android generation tests skip).
+- **Tests:** `unittest` (216 tests, 9 skipped without Klipper env vars) and
+  Playwright (99 tests; 91 run, 8 Android generation tests skip).
 
 ## What works
 
@@ -30,7 +30,7 @@ Updated: 2026-12-03
   step appears when required. Advanced mode exposes Z rotation/gear, motion
   limits and measured leveling geometry; the CLI has the same flags.
 - Actions form: 25 inputs (GitHub's limit) with one `XxYxZ` `build_area` field,
-  CAN adapter, hotend fan and RGB.
+  CAN adapter, hotend fan, RGB and the generic profiles under revision `custom`.
 - Klipper's `ConfigFileReader` parses every generated config in CI plus a
   repeated-section check, and `klippy` loads every AWD bundle in batch mode with
   STM32 and RP2040 dictionaries, so a missing carriage `axis:` fails CI.

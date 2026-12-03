@@ -88,6 +88,26 @@ test('advanced mode validates measured geometry and Z drive overrides', async ({
   await expect(page.locator('#error-z_gear_ratio')).toBeHidden();
 });
 
+test('switching leveling styles drops stale geometry from the review', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('#advanced-mode').check();
+  await page.fill('#gantry_corners', '0,0');
+  await expect(page.locator('#error-gantry_corners')).toContainText('needs 2');
+  await page.selectOption('#printer', 'custom_moving:ab:3');
+  await expect(page.locator('#gantry_corners')).toHaveCount(0);
+  await expect(page.locator('#error-gantry_corners')).toHaveCount(0);
+  await page.fill('#level_points', '0,0;1,1;2,2');
+  await expect(page.locator('#error-level_points')).toBeHidden();
+  await page.selectOption('#printer', 'custom_flying:ab:4');
+  await expect(page.locator('#error-level_points')).toContainText('needs 4');
+  await page.selectOption('#printer', 'custom_moving:ab:3');
+  await page.fill('#level_points', '');
+  await toReview(page);
+  await expect(page.locator('#generate')).toBeEnabled();
+  await expect(page.locator('.review')).not.toContainText('Leveling geometry');
+});
+
 test('custom machine and geometry overrides reach the generated config', async ({ page }) => {
   generationOnly();
   test.setTimeout(180000);
