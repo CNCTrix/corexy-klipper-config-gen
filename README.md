@@ -129,6 +129,7 @@ Before anything is called ready, GitHub runs:
 
 - **Spec audit** — asserts documented hardware facts (NEMA 14 pancake = 200 steps, printer Z-motor counts, bed/Z geometry, probe list, CAN capability)
 - **Python tests** — 90+ tests covering generation, compatibility pairs, probes, homing, references and web-form assets
+- **Compatibility page drift check** — `tools/build_compat.py --check` fails when `docs/HARDWARE.md` falls behind `data/*.json`
 - **Klipper config parser** — parses every `--matrix` bundle plus every toolhead, connection, design, component, probe and homing choice (527 configs) with Klipper's own `ConfigFileReader` on Linux, and fails on repeated sections or options
 - **Browser tests** — the form served exactly like GitHub Pages, in desktop Chromium, iPhone/WebKit and Android/Pixel emulation
 - **Cross-platform tests** — Ubuntu, Ubuntu ARM, macOS and Windows
@@ -461,6 +462,7 @@ docs/
   RESEARCH.md            sources, firmware matrix, risks
   DATA_MODEL.md          schema and extension guide
   HOST_SETUP.md          installation and commissioning guide
+  HARDWARE.md            generated board x toolhead compatibility matrix
 tests/                   unit, pairwise-compatibility, probe, homing and web-form tests
 .github/workflows/
   generate.yml           browser/iOS form that runs the generator and uploads a bundle
@@ -484,6 +486,7 @@ README.md, LICENSE, .gitignore
 | [`docs/RESEARCH.md`](docs/RESEARCH.md) | Where every value came from: upstream URLs, firmware matrix, compatibility risks. |
 | [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) | Field-by-field schema and instructions for adding hardware. |
 | [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md) | End-to-end host, firmware, CAN, calibration and first-print guide. |
+| [`docs/HARDWARE.md`](docs/HARDWARE.md) | Generated compatibility matrix: which toolhead works on which mainboard, and where a USB-to-CAN adapter is needed. Regenerate with `python tools/build_compat.py`. |
 | [`reference/`](reference/) | Downloaded upstream configs (Klipper, Voron Design, BTT, Mellow, LDO, FYSETC). Reference only — do not hand-edit. |
 | [`tests/`](tests/) | Unit, compatibility, probe and homing tests; run with `python -m unittest discover -s tests -v`. |
 | [`.github/workflows/generate.yml`](.github/workflows/generate.yml) | GitHub Actions form that runs the generator from a browser/iOS and uploads the bundle as an artifact. |
