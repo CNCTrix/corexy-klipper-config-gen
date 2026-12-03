@@ -46,6 +46,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--toolhead", help="toolhead board id (default: direct-wired toolhead)")
     parser.add_argument("--toolhead-variant", help="toolhead variant id, e.g. tmc2209 / tmc2240")
     parser.add_argument("--connection", choices=["can", "usb"], help="toolhead connection (default: first supported)")
+    parser.add_argument(
+        "--can-adapter",
+        help="USB-to-CAN adapter id for mainboards without native CAN (see --list)",
+    )
     parser.add_argument("--toolhead-design", help="mechanical toolhead design id (Stealthburner, A4T, Dragon Burner, ...)")
     parser.add_argument("--extruder", help="extruder id (Clockwork 2, Sherpa Mini, ...)")
     parser.add_argument("--hotend", help="hotend id (Dragon HF, E3D V6, ...)")
@@ -114,6 +118,9 @@ def show_catalog(catalog: Catalog) -> None:
     print("\nComponents:")
     for kind in ("extruders", "hotends", "motors", "fans", "hotend_fans", "rgb"):
         print(f"  {kind:10}: {', '.join(catalog.component_options(kind))}")
+    print("\nCAN adapters (USB-to-CAN, for mainboards without native CAN):")
+    for adapter_id, adapter in catalog.can_adapters.items():
+        print(f"  {adapter_id:22} {adapter['manufacturer']} {adapter['name']} ({adapter['mcu']})")
     print("\nProbes: " + ", ".join(catalog.probe_options()))
 
 
@@ -191,6 +198,7 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         args.toolhead,
         args.toolhead_variant,
         args.connection,
+        args.can_adapter,
         args.toolhead_design,
         args.extruder,
         args.hotend,

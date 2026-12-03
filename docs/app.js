@@ -18,6 +18,7 @@ const helpMap = {
   build_x: 'build_area', build_y: 'build_area', build_z: 'build_area',
   board: 'mainboard', variant: 'board_variant', firmware: 'firmware',
   toolhead: 'toolhead_board', toolhead_variant: 'toolhead_variant', connection: 'connection',
+  can_adapter: 'can_adapter',
   design: 'toolhead_design', extruder: 'extruder', hotend: 'hotend', motor: 'motor',
   fans: 'fans', hotend_fan: 'hotend_fan', rgb: 'rgb', probe: 'probe', probe_pin: 'probe_pins',
   probe_control_pin: 'probe_pins', probe_x_offset: 'probe_pins', probe_y_offset: 'probe_pins',
@@ -136,7 +137,7 @@ const state = {
   printer: '', bed: '300',
   build_x: '', build_y: '', build_z: '',
   board: '', variant: '', firmware: '',
-  toolhead: 'none', toolhead_variant: '', connection: 'auto',
+  toolhead: 'none', toolhead_variant: '', connection: 'auto', can_adapter: '',
   design: 'none', extruder: 'default', hotend: 'default',
   motor: 'default', fans: 'default', hotend_fan: 'default', rgb: 'default',
   probe: 'inductive', probe_pin: '', probe_control_pin: '',
@@ -172,6 +173,7 @@ async function boot() {
       printers: './data/printers.json',
       boards: './data/boards.json',
       toolheads: './data/toolheads.json',
+      canAdapters: './data/can_adapters.json',
       designs: './data/toolhead_designs.json',
       components: './data/toolhead_components.json',
       probes: './data/probes.json',
@@ -184,6 +186,7 @@ async function boot() {
       printers: rawData.printers.printers,
       boards: rawData.boards.boards,
       toolheads: rawData.toolheads.toolheads,
+      canAdapters: rawData.canAdapters.adapters,
       designs: rawData.designs.designs,
       components: rawData.components,
       probes: rawData.probes.probes,
@@ -287,18 +290,29 @@ function renderBoard() {
       ${select('board', 'Which mainboard is in your printer?', data.boards.map((b) => [b.id, b.name]), state.board)}
       ${state.advanced ? advanced : '<p class="hint">Using the standard firmware for this board. Turn on Advanced mode for board versions and firmware choices.</p>'}
     </div>`;
-  bind('board', 'board', () => { state.variant = ''; state.firmware = ''; });
+  bind('board', 'board', () => {
+    state.variant = ''; state.firmware = ''; state.can_adapter = '';
+  });
   bind('variant', 'variant');
   bind('firmware', 'firmware');
 }
 
 function renderToolheadBoard() {
   const board = data.toolheads.find((t) => t.id === state.toolhead);
+  const mainboard = data.boards.find((b) => b.id === state.board) || data.boards[0];
   const variants = board ? (board.variants || []).map((v) => [v.id, v.label]) : [];
   const connections = board ? board.connections : [];
+  const canSelected = connections.includes('can')
+    && (state.connection === 'auto' || state.connection === 'can');
+  const canState = (mainboard.can || {}).native;
+  const needsAdapter = canSelected && canState !== true;
+  const adapterOptions = [['', 'None selected']].concat(
+    data.canAdapters.map((a) => [a.id, `${a.manufacturer} ${a.name}`])
+  );
   const advanced = `
     ${variants.length ? select('toolhead_variant', 'Driver version', [['', 'Default']].concat(variants), state.toolhead_variant) : ''}
-    ${connections.length ? select('connection', 'Connection', [['auto', 'Auto']].concat(connections.map((c) => [c, c.toUpperCase()])), state.connection) : ''}`;
+    ${connections.length ? select('connection', 'Connection', [['auto', 'Auto']].concat(connections.map((c) => [c, c.toUpperCase()])), state.connection) : ''}
+    ${needsAdapter ? select('can_adapter', 'USB-to-CAN adapter', adapterOptions, state.can_adapter, canState === 'unknown' ? `CAN support on the ${mainboard.name} is undocumented; an adapter is the safe choice.` : `The ${mainboard.name} has no native CAN bus, so the host needs one of these.`) : ''}`;
   $('step').innerHTML = `
     <div class="card">
       <h2>3. Print head electronics</h2>
@@ -310,9 +324,12 @@ function renderToolheadBoard() {
         state.toolhead)}
       ${state.advanced ? advanced : '<p class="hint">Most printers use direct wiring. Choose a board only if you have one.</p>'}
     </div>`;
-  bind('toolhead', 'toolhead', () => { state.toolhead_variant = ''; state.connection = 'auto'; });
+  bind('toolhead', 'toolhead', () => {
+    state.toolhead_variant = ''; state.connection = 'auto'; state.can_adapter = '';
+  });
   bind('toolhead_variant', 'toolhead_variant');
-  bind('connection', 'connection');
+  bind('connection', 'connection', () => { state.can_adapter = ''; });
+  bind('can_adapter', 'can_adapter');
 }
 
 function renderDesign() {
@@ -399,6 +416,7 @@ function renderReview() {
     'Mainboard': [state.board, state.variant, state.firmware].filter(Boolean).join(' / '),
     'Toolhead board': state.toolhead,
     'Connection': state.toolhead === 'none' ? 'n/a' : state.connection,
+    ...(state.can_adapter ? { 'CAN adapter': state.can_adapter } : {}),
     'Toolhead design': state.design,
     'Hotend fan': state.hotend_fan === 'default' ? 'default' : state.hotend_fan,
     'Probe': state.probe,
@@ -447,6 +465,7 @@ function buildArgs() {
     args.push('--toolhead', state.toolhead);
     add('--toolhead-variant', state.toolhead_variant);
     if (state.connection !== 'auto') args.push('--connection', state.connection);
+    add('--can-adapter', state.can_adapter);
   }
   if (state.design !== 'none') args.push('--toolhead-design', state.design);
   ['extruder', 'hotend', 'motor', 'fans', 'rgb'].forEach((key) => {
@@ -495,6 +514,7 @@ async function generate() {
       }
       const dataFiles = {
         printers: 'printers', boards: 'boards', toolheads: 'toolheads',
+        canAdapters: 'can_adapters',
         designs: 'toolhead_designs', components: 'toolhead_components', probes: 'probes',
       };
       for (const [name, value] of Object.entries(rawData)) {

@@ -122,6 +122,21 @@
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#connection"
   },
   {
+    "id": "can_adapter",
+    "title": "USB-to-CAN adapter",
+    "keywords": [
+      "can adapter",
+      "usb to can",
+      "u2c",
+      "utoc",
+      "ucan",
+      "pican",
+      "bridge"
+    ],
+    "answer": "Only needed when the mainboard has no native CAN bus. Pick an adapter from BigTreeTech, Mellow (FLY), FYSETC or Isik's Tech in the print-head step; the generator records it and labels the host-side CAN setup. Onboards with native CAN (Octopus, Manta M8P V1.1, Monster8, Max EZ) do not need one.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#can-adapter"
+  },
+  {
     "id": "toolhead_variant",
     "title": "Toolhead board variant",
     "keywords": [

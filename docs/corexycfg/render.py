@@ -197,6 +197,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     generated_on = generated_on or date.today().isoformat()
     mcu = sel.toolhead_mcu
     th = sel.toolhead
+    adapter = sel.can_adapter
     tp = sel.toolhead_pins
     extruder_cfg = sel.extruder or {}
     hotend_cfg = sel.hotend or {}
@@ -257,7 +258,13 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             can_state = sel.board["can"]["native"]
             if can_state is False:
                 warnings.append(
-                    f"{sel.board['name']} has no native CAN bus; a USB-to-CAN adapter is required."
+                    f"{sel.board['name']} has no native CAN bus; "
+                    + (
+                        f"CAN runs through the {adapter['manufacturer']} "
+                        f"{adapter['name']} adapter."
+                        if adapter
+                        else "a USB-to-CAN adapter is required (--can-adapter)."
+                    )
                 )
             elif can_state == "unknown":
                 warnings.append(
@@ -332,6 +339,14 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             f"# Toolhead: {th['manufacturer']} {th['name']} "
             f"({sel.toolhead_variant['label'] if sel.toolhead_variant else 'default'})",
             f"# Toolhead connection: {sel.connection.upper()} (MCU name: [{mcu}])",
+            *(
+                [
+                    f"# CAN adapter: {adapter['manufacturer']} {adapter['name']} "
+                    f"({adapter['mcu']}) - USB to host, CAN to the toolhead"
+                ]
+                if adapter
+                else []
+            ),
             "# Toolhead sources: " + ", ".join(th["sources"]),
         ])
     if sel.design:
@@ -832,6 +847,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
 def render_firmware_md(selection: Selection) -> str:
     sel = selection
     fw = sel.firmware
+    adapter = sel.can_adapter
     lines = [
         f"# Firmware notes: {sel.board['name']} ({sel.variant['label']})",
         "",
@@ -882,6 +898,13 @@ def render_firmware_md(selection: Selection) -> str:
         if sel.connection == "can":
             can_state = sel.board["can"]["native"]
             lines.append(f"Mainboard CAN capability: {can_state}. {sel.board['can']['note']}")
+            if adapter:
+                lines += [
+                    "",
+                    f"USB-to-CAN adapter: **{adapter['manufacturer']} {adapter['name']}** ({adapter['mcu']}). "
+                    f"Firmware: {adapter['firmware']}.",
+                ]
+                lines += [f"- {note}" for note in adapter.get("notes", [])]
             lines += [
                 "",
                 "Klipper has no `[canbus]` printer.cfg section. Configure the host `can0` interface "
@@ -978,6 +1001,7 @@ def render_firmware_md(selection: Selection) -> str:
 
 def render_verify_md(selection: Selection) -> str:
     sel = selection
+    adapter = sel.can_adapter
     lines = [
         f"# Commissioning checklist: {sel.name}",
         f"Bed: {sel.bed} mm | Build area: {sel.build_x} x {sel.build_y} x {sel.build_z} mm",
@@ -1028,6 +1052,10 @@ def render_verify_md(selection: Selection) -> str:
         ]
         if sel.connection == "can":
             lines.append("- [ ] `can0` is up, two 120-ohm terminators are present, and toolhead UUID is stable")
+            if adapter:
+                lines.append(
+                    f"- [ ] USB-to-CAN adapter {adapter['manufacturer']} {adapter['name']} is flashed and seen by the host"
+                )
     if sel.design:
         lines += [
             f"- [ ] Toolhead design matches the selected printer: {sel.design['name']} ({sel.design['printers']})",

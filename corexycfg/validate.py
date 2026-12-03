@@ -199,7 +199,7 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
                     f"{selection.toolhead['confidence']}"
                 )
             if selection.connection == "can":
-                if selection.board["can"]["native"] is False:
+                if selection.board["can"]["native"] is False and not selection.can_adapter:
                     report.warnings.append(
                         f"{selection.board['name']} has no native CAN bus; "
                         "a USB-to-CAN adapter is required"

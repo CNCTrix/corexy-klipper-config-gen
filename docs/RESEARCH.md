@@ -197,6 +197,27 @@ Stealthburner and Afterburner use a 4010 heatsink fan, Dragon Burner 3010, A4T
 unset rather than guessing, and the generated `[heater_fan hotend_fan]` section
 says so.
 
+## 11. USB-to-CAN adapters
+
+CAN toolhead boards need a CAN interface on the host. Mainboards with a native
+transceiver provide it; the rest need a USB-to-CAN adapter between the host's USB
+port and the bus. `data/boards.json` records that capability in `can.native`, and
+`data/can_adapters.json` lists the adapters:
+
+| Adapter | MCU | Source |
+| --- | --- | --- |
+| BigTreeTech U2C V2.1 | STM32F072 | [BTT U2C](https://github.com/bigtreetech/U2C) |
+| Mellow FLY-UTOC 1 / UTOC 3 | STM32F072 / APM32F072 | [Mellow FLY-UTOC](https://mellow.klipper.cn/en/docs/ProductDoc/ExtensionBoard/fly-utoc) |
+| FYSETC UCAN | STM32F072CBT6 | [FYSETC UCAN](https://github.com/FYSETC/UCAN) |
+| Isik's Tech PiCAN | STM32F072 | [PiCAN manual](https://docs.isiks.tech/pican/manual/) |
+| Isik's Tech ToqueCAN | STM32F072 | [ToqueCAN manual](https://docs.isiks.tech/toquecan/manual/) |
+
+Adapters run Candlelight (gs_usb) firmware to appear as a Linux `can0`
+interface, or Klipper's USB-to-CAN bridge firmware to act as a CAN node. They
+never appear in `printer.cfg` as an MCU, so the generator only documents them.
+The selection is rejected without a CAN toolhead, and a board with native CAN
+gets a warning if an adapter is chosen anyway.
+
 ## 9. Risks / constraints carried into the design
 
 - Wrong pin mapping or inverted homing direction can destroy a printer. Board

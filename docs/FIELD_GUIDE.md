@@ -43,6 +43,15 @@ An optional second microcontroller mounted on the print head. It controls the ex
 
 CAN uses a two-wire bus and a UUID (`canbus_uuid`); USB uses a serial device path. Choose the mode your board is flashed for. A board that supports both still needs the matching firmware.
 
+### CAN adapter
+
+Only needed when the chosen mainboard has no native CAN bus, for example the
+Fysetc Spider. Pick a USB-to-CAN adapter (BigTreeTech U2C, Mellow FLY-UTOC 1/3,
+FYSETC UCAN, Isik's Tech PiCAN or ToqueCAN) and the bundle records it in
+`printer.cfg`, `FIRMWARE.md` and `VERIFY.md`. The adapter lives between the
+Klipper host's USB port and the CAN bus, so it never appears as a Klipper MCU
+section. Boards with native CAN are not offered an adapter.
+
 ### Toolhead variant
 
 Some boards have TMC2209 or TMC2240 driver versions. The variant selects the correct driver section and pins.

@@ -141,6 +141,61 @@ test('advanced mode offers a hotend fan for the toolhead design', async ({ page 
   await expect(page.locator('#step')).toContainText('Hotend fan: hotend_4010');
 });
 
+test('a CAN toolhead on a board without CAN asks for an adapter', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('#advanced-mode').check();
+  await page.locator('#next').click();
+  await page.selectOption('#board', 'spider');
+  await page.locator('#next').click();
+  await expect(page.locator('#toolhead')).toBeVisible();
+  await page.selectOption('#toolhead', 'btt_ebb36_42_can_v1_2');
+  await expect(page.locator('#can_adapter')).toBeVisible();
+  await page.selectOption('#connection', 'can');
+  await expect(page.locator('#can_adapter option[value="fysetc_ucan"]')).toHaveCount(1);
+  await page.selectOption('#can_adapter', 'fysetc_ucan');
+  await toReview(page);
+  await expect(page.locator('#step')).toContainText('CAN adapter: fysetc_ucan');
+});
+
+test('a mainboard with native CAN is not asked for an adapter', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('#advanced-mode').check();
+  await page.locator('#next').click();
+  await page.selectOption('#board', 'octopus_v1_1');
+  await page.locator('#next').click();
+  await page.selectOption('#toolhead', 'btt_ebb36_42_can_v1_2');
+  await page.selectOption('#connection', 'can');
+  await expect(page.locator('#can_adapter')).toHaveCount(0);
+});
+
+test('a CAN adapter is written to the generated printer.cfg', async ({ page }) => {
+  generationOnly();
+  test.setTimeout(180000);
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('#advanced-mode').check();
+  await page.locator('#next').click();
+  await page.selectOption('#board', 'spider');
+  await page.locator('#next').click();
+  await expect(page.locator('#toolhead')).toBeVisible();
+  await page.selectOption('#toolhead', 'btt_ebb36_42_can_v1_2');
+  await page.selectOption('#connection', 'can');
+  await page.selectOption('#can_adapter', 'fysetc_ucan');
+  await toReview(page);
+  await expect(page.locator('#step')).toContainText('CAN adapter: fysetc_ucan');
+  await page.locator('#generate').click();
+  await expect(page.locator('#downloads a')).toHaveCount(4, { timeout: 120000 });
+  await expect(page.locator('#result')).toBeVisible();
+
+  const printerCfg = await downloadText(page, 'printer.cfg');
+  expect(printerCfg).toContain('# CAN adapter: FYSETC UCAN (STM32F072CBT6)');
+  expect(printerCfg).toContain(
+    '# WARNING: Fysetc Spider has no native CAN bus; CAN runs through the FYSETC UCAN adapter.'
+  );
+});
+
 test('advanced mode sets the bed heat soak in the generated config', async ({ page }) => {
   generationOnly();
   test.setTimeout(180000);

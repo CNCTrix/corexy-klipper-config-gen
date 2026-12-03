@@ -88,6 +88,7 @@ class Selection:
     toolhead_driver: dict[str, Any] | None = None
     toolhead_pins: dict[str, Any] | None = None
     connection: str | None = None
+    can_adapter: dict[str, Any] | None = None
     toolhead_mcu: str = "toolhead"
     design: dict[str, Any] | None = None
     extruder: dict[str, Any] | None = None
@@ -182,6 +183,9 @@ class Catalog:
         )
         self.components = _load("toolhead_components.json")
         self.probes = index_by_id(_load("probes.json")["probes"], "probe")
+        self.can_adapters = index_by_id(
+            _load("can_adapters.json")["adapters"], "CAN adapter"
+        )
 
     def printer_options(self) -> list[str]:
         return list(self.printers)
@@ -220,6 +224,9 @@ class Catalog:
     def probe_options(self) -> list[str]:
         return list(self.probes)
 
+    def can_adapter_options(self) -> list[str]:
+        return list(self.can_adapters)
+
     def resolve(
         self,
         printer_id: str,
@@ -231,6 +238,7 @@ class Catalog:
         toolhead_id: str | None = None,
         toolhead_variant_id: str | None = None,
         connection: str | None = None,
+        can_adapter_id: str | None = None,
         toolhead_design_id: str | None = None,
         extruder_id: str | None = None,
         hotend_id: str | None = None,
@@ -412,6 +420,29 @@ class Catalog:
             toolhead_driver = deep_merge(toolhead["driver"], override.get("driver", {}))
         elif connection:
             raise ConfigError("--connection requires --toolhead")
+
+        can_adapter = None
+        if can_adapter_id:
+            if can_adapter_id not in self.can_adapters:
+                raise ConfigError(
+                    f"unknown CAN adapter {can_adapter_id!r}; "
+                    f"choose from {', '.join(self.can_adapter_options())}"
+                )
+            can_adapter = self.can_adapters[can_adapter_id]
+            if connection != "can":
+                raise ConfigError(
+                    "--can-adapter requires a CAN toolhead (--toolhead with --connection can)"
+                )
+            if board["can"]["native"] is True:
+                compat_warnings.append(
+                    f"{board['name']} has a native CAN bus; the "
+                    f"{can_adapter['name']} adapter is not required."
+                )
+        elif connection == "can" and board["can"]["native"] is False:
+            compat_warnings.append(
+                f"{board['name']} has no native CAN bus; add a USB-to-CAN adapter "
+                "(--can-adapter) between the host and the toolhead."
+            )
 
         pins = deep_merge(board["pins"], variant.get("override", {}).get("pins", {}))
         driver = deep_merge(board["driver"], variant.get("override", {}).get("driver", {}))
@@ -595,6 +626,7 @@ class Catalog:
             toolhead_driver=toolhead_driver,
             toolhead_pins=toolhead_pins,
             connection=connection,
+            can_adapter=can_adapter,
             design=design,
             extruder=component_values.get("extruders"),
             hotend=component_values.get("hotends"),
