@@ -1155,6 +1155,20 @@ def _geometry_origin(sel: Selection) -> str:
     return "from the printer profile"
 
 
+def _regeneration_flags(sel: Selection) -> list[str]:
+    """Flags that make the VERIFY.md command rebuild this bundle's geometry."""
+    flags: list[str] = []
+    if sel.build_overridden:
+        flags += [
+            "--build-x", str(sel.build_x),
+            "--build-y", str(sel.build_y),
+            "--build-z", str(sel.build_z),
+        ]
+    if sel.z_motors != int(sel.printer["z_motors"]):
+        flags += ["--z-motors", str(sel.z_motors)]
+    return flags
+
+
 def _leveling_geometry_lines(sel: Selection) -> list[str]:
     """List the leveling coordinates and the checks that prove they work."""
     qgl = sel.printer["leveling"] == "quad_gantry_level"
@@ -1230,24 +1244,39 @@ def _leveling_geometry_lines(sel: Selection) -> list[str]:
         "### Check the values against the frame",
         "",
         "Measure the frame anchors at these coordinates from the same X0,Y0 origin,",
-        "then regenerate with the measured pairs:",
+        "then replace the coordinates below with the measured pairs. Run as printed,",
+        "the command rebuilds this bundle's geometry unchanged:",
         "",
         "```sh",
         f"python generate.py --printer {sel.printer['id']} \\",
         f"  --revision {sel.revision['id']} --bed {sel.bed} --board {sel.board['id']} \\",
     ]
-    points = ";".join(["x,y"] * len(geometry["points"]))
-    if qgl:
-        lines.append(f'  --gantry-corners "x,y;x,y" --level-points "{points}"')
-    else:
-        positions = ";".join(["x,y"] * len(geometry["z_positions"]))
-        lines.append(f'  --z-positions "{positions}" --level-points "{points}"')
+    build_flags = _regeneration_flags(sel)
+    if build_flags:
+        lines.append("  " + " ".join(build_flags) + " \\")
+    coordinates = [
+        (
+            f'--gantry-corners "{";".join(geometry["gantry_corners"])}"'
+            if qgl
+            else f'--z-positions "{";".join(geometry["z_positions"])}"'
+        ),
+        f'--level-points "{";".join(geometry["points"])}"',
+    ]
+    lines.append("  " + " ".join(coordinates))
     lines += [
         "```",
         "",
-        "The advanced mode of the guided form and `--from-manifest` accept the same",
-        "values. Leveling cannot correct a twisted frame or an unflat bed, so fix",
-        "those mechanically first.",
+        "The build dimensions and Z motor count in the command keep the derived",
+        "geometry the same as this bundle's. To rebuild the whole bundle, pins and",
+        "warnings included, run this from the bundle directory (the one holding this",
+        "file); it writes to `out/<config-name>`:",
+        "",
+        "```sh",
+        "python generate.py --from-manifest manifest.json",
+        "```",
+        "",
+        "The advanced mode of the guided form accepts the same values. Leveling cannot",
+        "correct a twisted frame or an unflat bed, so fix those mechanically first.",
         "",
         "### Convergence and acceptance",
         "",
