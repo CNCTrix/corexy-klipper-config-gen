@@ -561,7 +561,7 @@ class GeneratorTests(unittest.TestCase):
                         for firmware in board["firmware_options"]:
                             max_z = int(board.get("z_motors_max", 4))
                             if max_z < int(printer["z_motors"]) or board.get("shared_sockets"):
-                                # A 5-socket board such as the M5P cannot serve a
+                                # A 5-socket board cannot serve a
                                 # 4-Z printer; only test the printers it fits.
                                 if max_z not in [int(z) for z in printer.get("z_motor_options", [])]:
                                     continue

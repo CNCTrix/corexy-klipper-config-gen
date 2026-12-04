@@ -819,7 +819,7 @@ class Catalog:
             )
 
         # A socket cannot drive a Z motor and the extruder at once. This catches
-        # boards that reuse a spare E socket for the last Z (Manta M5P with 3 Z).
+        # boards that reuse a spare E socket for the last Z.
         if not toolhead_drives_extruder and pins.get("e"):
             extruder_step = (pins.get("e") or {}).get("step_pin")
             for index in range(z_needed):
