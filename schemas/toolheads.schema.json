@@ -1,0 +1,386 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer"
+    },
+    "description": {
+      "type": "string"
+    },
+    "toolheads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "manufacturer": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "connections": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "firmware": {
+            "type": "object",
+            "properties": {
+              "mcu": {
+                "type": "string"
+              },
+              "bootloader": {
+                "type": "string"
+              },
+              "clock": {
+                "type": "string"
+              },
+              "can_pins": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "usb_pins": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "can_speed": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "bootloader_offset_kib": {
+                "type": "integer"
+              },
+              "clock_mhz": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "bootloader",
+              "can_pins",
+              "can_speed",
+              "clock",
+              "clock_mhz",
+              "mcu",
+              "usb_pins"
+            ],
+            "additionalProperties": false
+          },
+          "driver": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "mode": {
+                "type": "string"
+              },
+              "sense_resistor": {
+                "type": "string"
+              },
+              "run_current": {
+                "type": "string"
+              },
+              "driver_pin": {
+                "type": "string"
+              },
+              "spi": {
+                "type": "object",
+                "properties": {
+                  "sclk": {
+                    "type": "string"
+                  },
+                  "mosi": {
+                    "type": "string"
+                  },
+                  "miso": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "miso",
+                  "mosi",
+                  "sclk"
+                ],
+                "additionalProperties": false
+              },
+              "extra": {
+                "type": "object",
+                "properties": {
+                  "rref": {
+                    "type": "string"
+                  },
+                  "driver_TPFD": {
+                    "type": "string"
+                  },
+                  "tx_pin": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "mode",
+              "run_current",
+              "sense_resistor",
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          "pins": {
+            "type": "object",
+            "properties": {
+              "extruder": {
+                "type": "object",
+                "properties": {
+                  "step_pin": {
+                    "type": "string"
+                  },
+                  "dir_pin": {
+                    "type": "string"
+                  },
+                  "enable_pin": {
+                    "type": "string"
+                  },
+                  "driver_pin": {
+                    "type": "string"
+                  },
+                  "heater_pin": {
+                    "type": "string"
+                  },
+                  "sensor_pin": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "dir_pin",
+                  "driver_pin",
+                  "enable_pin",
+                  "heater_pin",
+                  "sensor_pin",
+                  "step_pin"
+                ],
+                "additionalProperties": false
+              },
+              "fan_pin": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "hotend_fan_pin": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "neopixel_pin": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "probe_pin": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "endstop_x": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "endstop_y": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "adxl": {
+                "type": "object",
+                "properties": {
+                  "chip": {
+                    "type": "string"
+                  },
+                  "cs_pin": {
+                    "type": "string"
+                  },
+                  "spi_bus": {
+                    "type": "string"
+                  },
+                  "axes_map_confirmed": {
+                    "type": "null"
+                  },
+                  "spi": {
+                    "type": "object",
+                    "properties": {
+                      "sclk": {
+                        "type": "string"
+                      },
+                      "mosi": {
+                        "type": "string"
+                      },
+                      "miso": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "miso",
+                      "mosi",
+                      "sclk"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "axes_map": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "axes_map_confirmed",
+                  "chip",
+                  "cs_pin"
+                ],
+                "additionalProperties": false
+              },
+              "bltouch": {
+                "type": "object",
+                "properties": {
+                  "sensor_pin": {
+                    "type": "string"
+                  },
+                  "control_pin": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "control_pin",
+                  "sensor_pin"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "adxl",
+              "endstop_x",
+              "endstop_y",
+              "extruder",
+              "fan_pin",
+              "hotend_fan_pin",
+              "neopixel_pin",
+              "probe_pin"
+            ],
+            "additionalProperties": false
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "driver": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "sense_resistor": {
+                      "type": "string"
+                    },
+                    "run_current": {
+                      "type": "string"
+                    },
+                    "driver_pin": {
+                      "type": "string"
+                    },
+                    "spi_bus": {
+                      "type": "string"
+                    },
+                    "extra": {
+                      "type": "object",
+                      "properties": {
+                        "driver_TPFD": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "driver_TPFD"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "mode",
+                    "run_current",
+                    "sense_resistor",
+                    "type"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "driver",
+                "id",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "confidence",
+          "connections",
+          "driver",
+          "firmware",
+          "id",
+          "manufacturer",
+          "name",
+          "notes",
+          "pins",
+          "sources"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "description",
+    "schema_version",
+    "toolheads"
+  ],
+  "additionalProperties": false
+}

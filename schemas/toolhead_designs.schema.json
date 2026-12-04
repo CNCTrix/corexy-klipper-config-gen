@@ -1,0 +1,85 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer"
+    },
+    "description": {
+      "type": "string"
+    },
+    "designs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "designer": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string"
+          },
+          "printers": {
+            "type": "string"
+          },
+          "typical_fans": {
+            "type": "string"
+          },
+          "hotend_fan": {
+            "type": "string"
+          },
+          "typical_rgb_count": {
+            "type": "integer"
+          },
+          "extruder_options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hotend_options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "string"
+          },
+          "source_list": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "designer",
+          "extruder_options",
+          "hotend_options",
+          "id",
+          "license",
+          "name",
+          "notes",
+          "printers",
+          "source_list",
+          "typical_fans",
+          "typical_rgb_count",
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "description",
+    "designs",
+    "schema_version"
+  ],
+  "additionalProperties": false
+}
