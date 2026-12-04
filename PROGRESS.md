@@ -13,7 +13,7 @@ Updated: 2026-12-04
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`.
 - **Tests:** `unittest` (289 tests, 8 skipped without Klipper env vars) and
   Playwright (102 tests; 94 run, 8 Android generation tests skip).
-- **Agents:** `.agents/` holds the context7 MCP config (SDK-verified over stdio) and the skill.
+- **Agents:** `.agents/` holds the context7 MCP config (pinned 4.9.4, SDK-verified) and the skill.
 
 ## What works
 
