@@ -168,64 +168,75 @@
   "motors": [
     {
       "id": "nema14_pancake_20",
-      "name": "NEMA 14 pancake \u2014 36 mm face, 20 mm body, 1.8\u00b0 (most common)",
+      "name": "NEMA 14 pancake — 36 mm face, 20 mm body, 1.8° (most common)",
       "full_steps_per_rotation": "200",
       "run_current": "0.8",
       "source": "https://raw.githubusercontent.com/andrewmcgr/klipper_tmc_autotune/main/motor_database.cfg",
-      "notes": "36 mm NEMA 14 faceplate, 20 mm body. Rated 1.0 A; 0.8 A is a safe starting point."
+      "notes": "36 mm NEMA 14 faceplate, 20 mm body. Rated 1.0 A; 0.8 A is a safe starting point.",
+      "rated_current": "1.0"
     },
     {
       "id": "ldo_36sth20",
-      "name": "LDO 36STH20-1004AHG \u2014 NEMA 14 pancake, 1.8\u00b0, 20 mm",
+      "name": "LDO 36STH20-1004AHG — NEMA 14 pancake, 1.8°, 20 mm",
       "full_steps_per_rotation": "200",
-      "run_current": "0.8",
+      "run_current": "0.6",
       "source": "https://raw.githubusercontent.com/andrewmcgr/klipper_tmc_autotune/main/motor_database.cfg",
-      "notes": "36 mm face, 20 mm body, 1.8\u00b0, 200 steps/rev, 1.0 A rated. Standard Clockwork 2 / Galileo / Orbiter motor."
+      "notes": "36 mm face, 20 mm body, 1.8°, 200 steps/rev. Bondtech rates the 36STH20 at 1.0 A peak and 750 mA continuous; 0.6 A is within its 0.45–0.60 A recommendation.",
+      "rated_current": "0.75"
     },
     {
       "id": "nema14_pancake_17",
-      "name": "NEMA 14 pancake \u2014 36 mm face, 17 mm body, 1.8\u00b0",
+      "name": "NEMA 14 pancake — 36 mm face, 17 mm body, 1.8°",
       "full_steps_per_rotation": "200",
       "run_current": "0.8",
       "source": "https://raw.githubusercontent.com/andrewmcgr/klipper_tmc_autotune/main/motor_database.cfg",
-      "notes": "Shorter 17 mm body for space-constrained toolheads. Rated 1.0 A."
+      "notes": "Shorter 17 mm body for space-constrained toolheads. Rated 1.0 A.",
+      "rated_current": "1.0"
     },
     {
       "id": "ldo_36sth17",
-      "name": "LDO 36STH17-1004AHG \u2014 NEMA 14 pancake, 1.8\u00b0, 17 mm",
+      "name": "LDO 36STH17-1004AHG — NEMA 14 pancake, 1.8°, 17 mm",
       "full_steps_per_rotation": "200",
-      "run_current": "0.8",
+      "run_current": "0.5",
       "source": "https://raw.githubusercontent.com/andrewmcgr/klipper_tmc_autotune/main/motor_database.cfg",
-      "notes": "36 mm face, 17 mm body, 1.8\u00b0, 200 steps/rev, 1.0 A rated."
+      "notes": "36 mm face, 17 mm body, 1.8°, 200 steps/rev. Bondtech rates the 36STH17 at 1.0 A peak and 550 mA continuous; 0.5 A keeps it under that limit.",
+      "rated_current": "0.55"
     },
     {
       "id": "nema14_pancake_0_9",
-      "name": "NEMA 14 pancake \u2014 36 mm, 0.9\u00b0 (less common)",
+      "name": "NEMA 14 pancake — 36 mm, 0.9° (less common)",
       "full_steps_per_rotation": "400",
       "run_current": "0.8",
       "source": "https://www.klipper3d.org/Config_Reference.html#stepper",
-      "notes": "Only if your motor is genuinely 0.9\u00b0. Most NEMA 14 pancake extruder motors are 1.8\u00b0."
+      "notes": "Only if your motor is genuinely 0.9°. Most NEMA 14 pancake extruder motors are 1.8°.",
+      "rated_current": "1.0"
     },
     {
       "id": "nema17_1_8",
-      "name": "NEMA 17 \u2014 1.8\u00b0 (larger, uncommon on modern toolheads)",
+      "name": "NEMA 17 — 1.8° (larger, uncommon on modern toolheads)",
       "full_steps_per_rotation": "200",
       "run_current": "0.8",
-      "source": "https://www.klipper3d.org/Config_Reference.html#stepper"
+      "source": "https://www.klipper3d.org/Config_Reference.html#stepper",
+      "rated_current": "1.5",
+      "notes": "Typical 40 mm NEMA 17 rated 1.5 A per phase; check the label on your motor."
     },
     {
       "id": "nema17_0_9",
-      "name": "NEMA 17 \u2014 0.9\u00b0",
+      "name": "NEMA 17 — 0.9°",
       "full_steps_per_rotation": "400",
       "run_current": "0.8",
-      "source": "https://www.klipper3d.org/Config_Reference.html#stepper"
+      "source": "https://www.klipper3d.org/Config_Reference.html#stepper",
+      "rated_current": "1.5",
+      "notes": "Typical 40 mm NEMA 17 rated 1.5 A per phase; check the label on your motor."
     },
     {
       "id": "lgx_lite_motor",
-      "name": "Bondtech LGX Lite motor \u2014 NEMA 14 pancake, 1.8\u00b0",
+      "name": "Bondtech LGX Lite motor — NEMA 14 pancake, 1.8°",
       "full_steps_per_rotation": "200",
-      "run_current": "0.8",
-      "source": "https://www.bondtech.se/product/lgx-lite/"
+      "run_current": "0.6",
+      "source": "https://www.bondtech.se/product/lgx-lite/",
+      "rated_current": "0.75",
+      "notes": "Bondtech rates the supplied 36STH20 at 1.0 A peak and 750 mA continuous, and recommends 0.45–0.60 A."
     }
   ],
   "fans": [

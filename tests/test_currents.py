@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import unittest
 
-from corexycfg.model import Catalog, TMC_RUN_CURRENT_LIMIT, driver_current_warning
+from corexycfg.model import (
+    Catalog,
+    TMC_RUN_CURRENT_LIMIT,
+    driver_current_warning,
+    motor_current_warning,
+)
 
 
 class DriverCurrentTests(unittest.TestCase):
@@ -43,6 +48,46 @@ class DriverCurrentTests(unittest.TestCase):
         self.assertIsNone(
             driver_current_warning({"type": "tmc2209", "run_current": {"xy": "REPLACE"}}, "xy", "x")
         )
+
+    def test_a_motor_above_its_continuous_rating_warns(self):
+        motor = {"id": "m", "name": "Test motor", "rated_current": "0.75"}
+        self.assertIsNone(motor_current_warning(motor, None, None, "0.6"))
+        warning = motor_current_warning(motor, None, None, "0.8")
+        self.assertIsNotNone(warning)
+        self.assertIn("0.8 A", warning)
+        self.assertIn("0.75 A", warning)
+
+    def test_a_motor_falls_back_to_the_driver_current(self):
+        motor = {"id": "m", "name": "Test motor", "rated_current": "0.75"}
+        driver = {"type": "tmc2209", "run_current": {"e": "0.9"}}
+        self.assertIsNotNone(motor_current_warning(motor, driver, "e"))
+        self.assertIsNone(motor_current_warning(motor, None, None))
+
+    def test_every_catalog_motor_records_a_rating_above_its_default(self):
+        catalog = Catalog()
+        for motor in catalog.components["motors"]:
+            with self.subTest(motor=motor["id"]):
+                self.assertIn("rated_current", motor)
+                self.assertLessEqual(
+                    float(motor["run_current"]), float(motor["rated_current"])
+                )
+
+    def test_a_resolved_build_checks_the_chosen_motor(self):
+        catalog = Catalog()
+        selection = catalog.resolve(
+            "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
+            motor_id="ldo_36sth17",
+        )
+        self.assertFalse([w for w in selection.compat_warnings if "continuous" in w])
+        catalog.components["motors"] = [
+            motor if motor["id"] != "ldo_36sth17" else {**motor, "rated_current": "0.4"}
+            for motor in catalog.components["motors"]
+        ]
+        selection = catalog.resolve(
+            "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
+            motor_id="ldo_36sth17",
+        )
+        self.assertTrue([w for w in selection.compat_warnings if "continuous" in w])
 
     def test_the_catalog_boards_stay_under_their_limits(self):
         catalog = Catalog()

@@ -26,25 +26,36 @@ TMC_RUN_CURRENT_LIMIT = {
 }
 
 
-def driver_current_warning(driver: dict[str, Any], role: str | None, label: str) -> str | None:
-    """Return a warning when ``driver`` asks for too much current on ``role``.
-
-    ``role`` is ``xy``, ``z`` or ``e`` for a mainboard driver and ``None`` for a
-    toolhead driver, whose ``run_current`` is a single value.
-    """
-    limit = TMC_RUN_CURRENT_LIMIT.get(str(driver.get("type")))
-    if limit is None:
-        return None
+def _current_amps(driver: dict[str, Any], role: str | None) -> float | None:
+    """Read one driver's ``run_current``, or its only value for a toolhead."""
     currents = driver.get("run_current")
     if isinstance(currents, dict):
         value = currents.get("e" if role is None else role)
     else:
         value = currents if role is None else None
-    if value is None:
-        return None
     try:
-        amps = float(value)
+        return float(value) if value is not None else None
     except (TypeError, ValueError):
+        return None
+
+
+def driver_current_warning(
+    driver: dict[str, Any],
+    role: str | None,
+    label: str,
+    current: str | float | None = None,
+) -> str | None:
+    """Return a warning when ``driver`` asks for too much current on ``role``.
+
+    ``role`` is ``xy``, ``z`` or ``e`` for a mainboard driver and ``None`` for a
+    toolhead driver, whose ``run_current`` is a single value. ``current`` is the
+    effective value when the extruder motor overrides the driver default.
+    """
+    limit = TMC_RUN_CURRENT_LIMIT.get(str(driver.get("type")))
+    if limit is None:
+        return None
+    amps = float(current) if current is not None else _current_amps(driver, role)
+    if amps is None:
         return None
     ceiling = limit * 0.8
     if amps <= ceiling:
@@ -53,6 +64,36 @@ def driver_current_warning(driver: dict[str, Any], role: str | None, label: str)
         f"{label}: run_current {amps:g} A is above 80% of the "
         f"{driver.get('type')} rating ({limit:g} A); the driver may overheat. "
         "Lower run_current or fit a driver with more headroom."
+    )
+
+
+def motor_current_warning(
+    motor: dict[str, Any],
+    driver: dict[str, Any] | None,
+    role: str | None,
+    current: str | float | None = None,
+) -> str | None:
+    """Warn when the effective extruder current exceeds the motor's rating.
+
+    ``rated_current`` is the vendor's continuous rating, not its peak. A motor's
+    own ``run_current`` overrides the driver default, and ``driver``/``role``
+    supply the fallback when it has none.
+    """
+    try:
+        rated = float(motor.get("rated_current"))
+    except (TypeError, ValueError):
+        return None
+    amps = float(current) if current is not None else None
+    if amps is None and motor.get("run_current") is not None:
+        amps = _current_amps({"run_current": motor["run_current"]}, None)
+    if amps is None and driver is not None:
+        amps = _current_amps(driver, role)
+    if amps is None or amps <= rated:
+        return None
+    return (
+        f"{motor.get('name', motor.get('id'))}: run_current {amps:g} A is above the "
+        f"motor's {rated:g} A continuous rating; lower run_current or fit the "
+        "motor the design expects."
     )
 
 
@@ -906,6 +947,8 @@ class Catalog:
         # mainboard only needs X, Y and the printer's Z drivers. E is required
         # on the mainboard only when the extruder motor is wired there.
         toolhead_drives_extruder = bool(toolhead_pins and toolhead_pins.get("extruder"))
+        motor_cfg = component_values.get("motors") or {}
+        motor_run = motor_cfg.get("run_current")
         for role, label in (
             ("xy", f"{board['name']} XY drivers"),
             ("z", f"{board['name']} Z drivers"),
@@ -915,13 +958,22 @@ class Catalog:
                 compat_warnings.append(warning)
         if toolhead_driver is not None:
             warning = driver_current_warning(
-                toolhead_driver, None, f"{toolhead['name']} extruder driver"
+                toolhead_driver, None, f"{toolhead['name']} extruder driver", motor_run
             )
             if warning:
                 compat_warnings.append(warning)
         elif not toolhead_drives_extruder:
             warning = driver_current_warning(
-                driver, "e", f"{board['name']} extruder driver"
+                driver, "e", f"{board['name']} extruder driver", motor_run
+            )
+            if warning:
+                compat_warnings.append(warning)
+        if motor_cfg:
+            warning = motor_current_warning(
+                motor_cfg,
+                toolhead_driver or driver,
+                None if toolhead_driver is not None else "e",
+                motor_run,
             )
             if warning:
                 compat_warnings.append(warning)
