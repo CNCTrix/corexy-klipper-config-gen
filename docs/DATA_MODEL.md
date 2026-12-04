@@ -76,18 +76,25 @@ boards[]
     board_input               e.g. "12/24 V"
     driver_hv                 e.g. "48 V (HV input)", or null when there is none
     hv_drivers                optional count, when only some driver sockets are HV
+    bed_output_amps           optional; the vendor's BED output rating
     note, source              what HV feeds and where the rating comes from
 ```
 
 `z0` renders as `[stepper_z]`; `e` renders as `[extruder]`.
 
-`supply.driver_hv` is what allows `--psu-voltage 48`: the 48 V rail feeds the
-driver sockets only, so the board input, bed, hotend and fans stay on 24 V and
-`WIRING_AND_BOM.md` shows both supplies. `hv_drivers` records boards where only some
-sockets are high voltage (Leviathan's two TMC5160s, Spider v2.2's two 60 V
-sockets, Spider King's four), so the remaining motors stay on the 24 V budget.
-A board without the block, or with `driver_hv: null`, rejects 48 V. Only add a
-`supply` block from a vendor specification; do not guess one.
+`supply.driver_hv` records that the board has an HV driver input, but 48 V also
+needs an HV-rated driver in the catalogue's `driver` block: either the base
+`type` (`tmc5160`/`tmc2160`) or a `per_motor` override for those sockets. The
+generator rejects 48 V otherwise, so a bundle never puts a 29 V TMC2209 section
+on a 48 V rail; a board with an HV input but 24 V drivers stays on 24 V until
+its HV driver pins are recorded. The 48 V rail feeds the driver sockets only, so
+the board input, bed, hotend and fans stay on 24 V and `WIRING_AND_BOM.md` shows
+both supplies. `hv_drivers` records boards where only some sockets are high
+voltage (Leviathan's two TMC5160s) and must match the number of `per_motor` roles
+using an HV driver. A board without the block, or with `driver_hv: null`,
+rejects 48 V. `bed_output_amps` is the vendor's BED output rating; without it
+the plan uses 10 A as a stated planning threshold. Only add `supply` values from
+a vendor specification; do not guess them.
 
 ## `data/toolheads.json`
 

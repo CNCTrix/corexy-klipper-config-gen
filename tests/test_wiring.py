@@ -223,51 +223,60 @@ class WiringPlanTests(unittest.TestCase):
         self.assertIn("External bed MOSFET or SSR", text)
         self.assertIn("Bed thermal fuse", text)
 
-    def test_48v_driver_supply_is_separate_from_the_24v_rail(self):
-        text = self.plan(board="octopus_pro_v1_1", psu_voltage="48", bed_power="ac")
+    def test_48v_uses_the_board_hv_drivers_and_keeps_the_rest_on_24v(self):
+        text = self.plan(board="leviathan_v1_2", psu_voltage="48", bed_power="ac")
         self.assertIn("## 3. Power supplies", text)
         self.assertIn("### 24 V rail", text)
         self.assertIn("### 48 V driver rail", text)
-        self.assertIn("| 1 stepper motor | 7 | the toolhead's extruder driver stays", text)
+        self.assertIn("The X and Y steppers run from a 48 V driver supply", text)
+        self.assertIn("| 5 stepper motors | 35 |", text)
+        self.assertIn("| 2 stepper motors | 14 |", text)
         self.assertIn("**200 W at 48 V (4.2 A)**", text)
-        self.assertIn("TMC2209 is a 29 V part", text)
-        self.assertIn("Fit 48 V-rated drivers", text)
+        self.assertIn("`printer.cfg` configures TMC5160 for the X, Y sockets", text)
+        self.assertIn("must not go in an HV socket", text)
         self.assertIn("Bond the 48 V supply's 0 V output", text)
         self.assertNotIn("Use steppers rated for 48 V", text)
         self.assertIn("Never feed 48 V into VIN", text)
         self.assertIn("| 48 V PSU: 200 W | 1 | needed |", text)
         self.assertNotIn("24 V supply ── mainboard ── X/Y/Z motors", text)
 
-    def test_partial_hv_board_keeps_the_other_motors_on_24v(self):
+    def test_partial_hv_board_names_the_hv_sockets(self):
         text = self.plan(board="leviathan_v1_2", psu_voltage="48")
-        self.assertIn("2 of 7 steppers run from a 48 V driver supply", text)
         self.assertIn(
             "| 5 stepper motors | 35 | the non-HV drivers and the toolhead's "
             "extruder driver stay on 24 V |",
             text,
         )
         self.assertIn("| 2 stepper motors | 14 |", text)
-        self.assertIn("Only the board's high-voltage driver sockets take 48 V", text)
+        self.assertIn("The bundle puts 48 V on the X, Y sockets only", text)
         self.assertIn("Board note: Only the two TMC5160 sockets take 48 V", text)
 
-    def test_48v_warns_when_the_default_driver_is_not_hv_rated(self):
-        selection = self.catalog.resolve(
-            "flying_gantry", "r2_d", "350", "octopus_pro_v1_1", None, None,
-            "btt_ebb36_gen2", None, "can", None, psu_voltage="48",
-        )
-        warnings = " ".join(selection.compat_warnings or [])
-        self.assertIn("TMC2209 is a 29 V part", warnings)
-        self.assertIn("Fit 48 V-rated drivers", warnings)
-        kraken = self.catalog.resolve(
-            "flying_gantry", "r2_d", "350", "kraken", None, None,
-            "btt_ebb36_gen2", None, "can", None, psu_voltage="48",
-        )
-        self.assertNotIn("29 V part", " ".join(kraken.compat_warnings or []))
+    def test_48v_is_rejected_when_the_configured_drivers_are_not_hv_rated(self):
+        for board in ("octopus_pro_v1_1", "mellow_super8", "mellow_super8_pro", "spider_king"):
+            with self.assertRaises(ConfigError) as caught:
+                self.plan(board=board, psu_voltage="48")
+            self.assertIn("HV-rated drivers", str(caught.exception))
+        # The HV input alone is not enough: the config must already use HV parts.
+        with self.assertRaises(ConfigError):
+            self.plan(board="octopus_pro_v1_1", psu_voltage="48")
+        text = self.plan(board="kraken", psu_voltage="48")
+        self.assertIn("The X, Y, Z1, Z2, Z3 and Z4 steppers run from a 48 V", text)
+        self.assertIn("onboard 48 V drivers run from the HV rail", text)
 
     def test_a_bed_within_the_board_rating_needs_no_mosfet(self):
         text = self.plan(board="octopus_pro_v1_1", bed_power="dc", bed_watts="200")
         self.assertIn("Not needed: the bed is within the 10 A BED output", text)
         self.assertNotIn("External bed MOSFET or SSR", text)
+
+    def test_undocumented_bed_output_uses_a_stated_threshold(self):
+        text = self.plan(board="spider", bed_power="dc")
+        self.assertIn("not recorded; 10 A is used as the planning threshold", text)
+        known = self.plan(board="mellow_super8", bed_power="dc")
+        self.assertIn("BED output (15 A)", known)
+
+    def test_bom_lists_per_motor_driver_types(self):
+        text = self.plan(board="leviathan_v1_2")
+        self.assertIn("TMC2209 drivers, UART; X=TMC5160, Y=TMC5160", text)
 
     def test_48v_is_rejected_without_a_driver_hv_input(self):
         with self.assertRaises(ConfigError):

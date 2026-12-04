@@ -8,7 +8,7 @@
  * cache-first because the pinned version never changes.
  */
 
-const CACHE = 'corexy-form-v3';
+const CACHE = 'corexy-form-v4';
 
 const SHELL = [
   './index.html',

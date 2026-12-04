@@ -550,7 +550,7 @@ test('a 48 V build writes both supplies into WIRING_AND_BOM.md', async ({ page }
   await expect(page.locator('#wizard')).toBeVisible();
   await page.locator('#advanced-mode').check();
   await page.locator('#next').click();
-  await page.selectOption('#board', 'octopus_pro_v1_1');
+  await page.selectOption('#board', 'leviathan_v1_2');
   await expect(page.locator('#psu_voltage')).toBeVisible();
   await page.selectOption('#psu_voltage', '48');
   await toReview(page);
@@ -562,11 +562,26 @@ test('a 48 V build writes both supplies into WIRING_AND_BOM.md', async ({ page }
   expect(wiring).toContain('## 3. Power supplies');
   expect(wiring).toContain('### 24 V rail');
   expect(wiring).toContain('### 48 V driver rail');
-  expect(wiring).toContain('| Stepper motors | 0 | on the 48 V rail |');
+  expect(wiring).toContain('The X and Y steppers run from a 48 V driver supply');
+  expect(wiring).toContain('| 5 stepper motors |');
+  expect(wiring).toContain('| 2 stepper motors | 14 |');
+  expect(wiring).toContain('`printer.cfg` configures TMC5160 for the X, Y sockets');
   expect(wiring).toContain('200 W at 48 V');
   expect(wiring).toContain('Never feed 48 V into VIN');
   expect(wiring).toMatch(/\| 24 V PSU: \d+ W \| 1 \| needed \|/);
   expect(wiring).toMatch(/\| 48 V PSU: 200 W \| 1 \| needed \|/);
+});
+
+test('48 V is offered only when the board records HV drivers', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('#advanced-mode').check();
+  await page.locator('#next').click();
+  await page.selectOption('#board', 'octopus_pro_v1_1');
+  await expect(page.locator('#psu_voltage')).toHaveCount(0);
+  await expect(page.locator('#step')).toContainText('recorded drivers are 24 V parts');
+  await page.selectOption('#board', 'leviathan_v1_2');
+  await expect(page.locator('#psu_voltage')).toBeVisible();
 });
 
 test('generation produces four downloads', async ({ page }) => {
