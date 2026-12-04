@@ -628,6 +628,9 @@
               "source": {
                 "type": "string"
               },
+              "bed_output_amps": {
+                "type": "integer"
+              },
               "hv_drivers": {
                 "type": "integer"
               }

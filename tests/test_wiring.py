@@ -87,7 +87,7 @@ class WiringPlanTests(unittest.TestCase):
         self.assertIn("zero-cross type", text)
         self.assertIn("protective earth", text)
         self.assertIn("| At least 25 A", text)
-        self.assertIn("| At least 10 A", text)
+        self.assertIn("| 10 A on the live conductor", text)
         self.assertIn("does not load the 24 V supply", text)
         self.assertIn("SSR `DC+`", text)
         self.assertNotIn("### DC bed", text)
@@ -96,10 +96,13 @@ class WiringPlanTests(unittest.TestCase):
         text = self.plan(bed_power="dc")
         self.assertIn("### DC bed: 24 V heater through the BED output", text)
         self.assertIn("490 W 24 V heater and draws 20.4 A", text)
-        self.assertIn("| At least 30 A", text)
-        self.assertIn("12 AWG minimum for 20.4 A", text)
+        self.assertIn("| 30 A on the positive lead", text)
+        self.assertIn("10 AWG minimum for the 30 A fuse", text)
+        self.assertIn("Required: 20.4 A exceeds", text)
+        self.assertIn("external MOSFET or SSR rated for at least 30 A", text)
         self.assertIn("own supply of at least 612 W", text)
         self.assertIn("run the rest on 350 W (14.6 A)", text)
+        self.assertIn("bundled-harness ampacities", text)
         self.assertIn("BED-", text)
 
     def test_ac_bed_is_left_out_of_the_psu_budget(self):
@@ -120,12 +123,13 @@ class WiringPlanTests(unittest.TestCase):
         text = self.plan(bed_power="ac")
         self.assertIn("at least 350 W (14.6 A) continuous", text)
         self.assertIn("**24 V and PSU wiring**", text)
-        self.assertIn("fuse or breaker of at least 20 A", text)
-        self.assertIn("16 AWG minimum for 14.6 A", text)
-        self.assertIn("The PSU's own mains input needs a fuse or switch", text)
+        self.assertIn("main fuse or breaker of 20 A", text)
+        self.assertIn("12 AWG minimum for the 20 A fuse", text)
+        self.assertIn("Fused branches from the block", text)
+        self.assertIn("The PSU's mains input needs its own fuse or switch", text)
         dc = self.plan(bed_power="dc")
-        self.assertIn("fuse or breaker of at least 60 A", dc)
-        self.assertIn("8 AWG minimum for 41.7 A", dc)
+        self.assertIn("main fuse or breaker of 50 A", dc)
+        self.assertIn("6 AWG minimum for the 50 A fuse", dc)
 
     def test_hotend_wattage_moves_the_psu_size(self):
         small = self.plan(bed_power="ac", hotend_watts="50")
@@ -215,15 +219,21 @@ class WiringPlanTests(unittest.TestCase):
         text = self.plan(bed_power="dc")
         self.assertIn("Bed heater: 490 W, 24 V DC", text)
         self.assertIn("Bed fuse, wire and connector", text)
-        self.assertIn("at least 30 A, 12 AWG", text)
+        self.assertIn("30 A fuse, 10 AWG", text)
+        self.assertIn("External bed MOSFET or SSR", text)
+        self.assertIn("Bed thermal fuse", text)
 
     def test_48v_driver_supply_is_separate_from_the_24v_rail(self):
         text = self.plan(board="octopus_pro_v1_1", psu_voltage="48", bed_power="ac")
         self.assertIn("## 3. Power supplies", text)
         self.assertIn("### 24 V rail", text)
         self.assertIn("### 48 V driver rail", text)
-        self.assertIn("| Stepper motors | 0 | on the 48 V rail |", text)
+        self.assertIn("| 1 stepper motor | 7 | the toolhead's extruder driver stays", text)
         self.assertIn("**200 W at 48 V (4.2 A)**", text)
+        self.assertIn("TMC2209 is a 29 V part", text)
+        self.assertIn("Fit 48 V-rated drivers", text)
+        self.assertIn("Bond the 48 V supply's 0 V output", text)
+        self.assertNotIn("Use steppers rated for 48 V", text)
         self.assertIn("Never feed 48 V into VIN", text)
         self.assertIn("| 48 V PSU: 200 W | 1 | needed |", text)
         self.assertNotIn("24 V supply ── mainboard ── X/Y/Z motors", text)
@@ -231,10 +241,33 @@ class WiringPlanTests(unittest.TestCase):
     def test_partial_hv_board_keeps_the_other_motors_on_24v(self):
         text = self.plan(board="leviathan_v1_2", psu_voltage="48")
         self.assertIn("2 of 7 steppers run from a 48 V driver supply", text)
-        self.assertIn("| 5 stepper motors | 35 | the non-HV drivers stay on 24 V |", text)
+        self.assertIn(
+            "| 5 stepper motors | 35 | the non-HV drivers and the toolhead's "
+            "extruder driver stay on 24 V |",
+            text,
+        )
         self.assertIn("| 2 stepper motors | 14 |", text)
         self.assertIn("Only the board's high-voltage driver sockets take 48 V", text)
         self.assertIn("Board note: Only the two TMC5160 sockets take 48 V", text)
+
+    def test_48v_warns_when_the_default_driver_is_not_hv_rated(self):
+        selection = self.catalog.resolve(
+            "flying_gantry", "r2_d", "350", "octopus_pro_v1_1", None, None,
+            "btt_ebb36_gen2", None, "can", None, psu_voltage="48",
+        )
+        warnings = " ".join(selection.compat_warnings or [])
+        self.assertIn("TMC2209 is a 29 V part", warnings)
+        self.assertIn("Fit 48 V-rated drivers", warnings)
+        kraken = self.catalog.resolve(
+            "flying_gantry", "r2_d", "350", "kraken", None, None,
+            "btt_ebb36_gen2", None, "can", None, psu_voltage="48",
+        )
+        self.assertNotIn("29 V part", " ".join(kraken.compat_warnings or []))
+
+    def test_a_bed_within_the_board_rating_needs_no_mosfet(self):
+        text = self.plan(board="octopus_pro_v1_1", bed_power="dc", bed_watts="200")
+        self.assertIn("Not needed: the bed is within the 10 A BED output", text)
+        self.assertNotIn("External bed MOSFET or SSR", text)
 
     def test_48v_is_rejected_without_a_driver_hv_input(self):
         with self.assertRaises(ConfigError):

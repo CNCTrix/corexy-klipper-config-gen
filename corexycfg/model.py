@@ -25,6 +25,14 @@ TMC_RUN_CURRENT_LIMIT = {
     "tmc5160": 3.0,
 }
 
+# Highest supply a driver IC tolerates. A 48 V driver rail needs a TMC5160,
+# TMC2160 or another 48 V part in every HV socket; the rest are 24 V parts.
+TMC_SUPPLY_LIMIT = {
+    "tmc2208": 36,
+    "tmc2209": 29,
+    "tmc2240": 36,
+}
+
 # Motion motors are NEMA 17/23 steppers; a much larger rating is almost always a
 # typo in the label, and it would silence the warning instead of raising it.
 MOTION_RATED_CURRENT_MAX = 10.0
@@ -977,6 +985,16 @@ class Catalog:
                 field="board",
                 details={"board": board_id},
             )
+        if resolved_psu_voltage == "48":
+            driver_type = str((board.get("driver") or {}).get("type") or "").lower()
+            driver_limit = TMC_SUPPLY_LIMIT.get(driver_type)
+            if driver_limit:
+                compat_warnings.append(
+                    f"48 V driver rail: the board's default {driver_type.upper()} is a "
+                    f"{driver_limit} V part. Fit 48 V-rated drivers (TMC5160 or "
+                    "TMC2160), change the driver sections to match them and set the "
+                    "HV jumpers before powering the driver rail."
+                )
 
         resolved_bed_power = str(bed_power or "dc").strip().lower()
         if resolved_bed_power not in ("ac", "dc"):
