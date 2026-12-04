@@ -208,6 +208,22 @@
                   "y_max": {
                     "type": "string"
                   },
+                  "bed_heaters": {
+                    "type": "object",
+                    "properties": {
+                      "ac_watts": {
+                        "type": "string"
+                      },
+                      "dc_watts": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "ac_watts",
+                      "dc_watts"
+                    ],
+                    "additionalProperties": false
+                  },
                   "z_positions": {
                     "type": "array",
                     "items": {
@@ -216,6 +232,7 @@
                   }
                 },
                 "required": [
+                  "bed_heaters",
                   "park",
                   "points",
                   "x_max",
@@ -258,6 +275,22 @@
                   "y_max": {
                     "type": "string"
                   },
+                  "bed_heaters": {
+                    "type": "object",
+                    "properties": {
+                      "ac_watts": {
+                        "type": "string"
+                      },
+                      "dc_watts": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "ac_watts",
+                      "dc_watts"
+                    ],
+                    "additionalProperties": false
+                  },
                   "z_positions": {
                     "type": "array",
                     "items": {
@@ -266,6 +299,7 @@
                   }
                 },
                 "required": [
+                  "bed_heaters",
                   "park",
                   "points",
                   "x_max",
@@ -308,6 +342,22 @@
                   "y_max": {
                     "type": "string"
                   },
+                  "bed_heaters": {
+                    "type": "object",
+                    "properties": {
+                      "ac_watts": {
+                        "type": "string"
+                      },
+                      "dc_watts": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "ac_watts",
+                      "dc_watts"
+                    ],
+                    "additionalProperties": false
+                  },
                   "z_positions": {
                     "type": "array",
                     "items": {
@@ -316,6 +366,7 @@
                   }
                 },
                 "required": [
+                  "bed_heaters",
                   "park",
                   "points",
                   "x_max",

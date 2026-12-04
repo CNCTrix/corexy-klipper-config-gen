@@ -1,14 +1,17 @@
-"""Toolhead wiring: a cable bundle to the mainboard, CAN, or USB plus a power harness."""
+"""Toolhead wiring (cable bundle, CAN, USB) and the generated WIRING.md plan."""
 
 from __future__ import annotations
 
+import re
 import tempfile
 import unittest
 from pathlib import Path
 
 import generate
-from corexycfg.model import Catalog
-from corexycfg.render import render_firmware_md, render_verify_md
+from corexycfg.model import Catalog, ConfigError
+from corexycfg.render import render_firmware_md, render_verify_md, render_wiring_md
+
+TODAY = "2026-12-04"
 
 
 class ToolheadWiringTests(unittest.TestCase):
@@ -62,6 +65,126 @@ class ToolheadWiringTests(unittest.TestCase):
             )
         self.assertEqual(direct["selection"]["wiring"], "direct")
         self.assertEqual(usb["selection"]["wiring"], "usb")
+
+
+class WiringPlanTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.catalog = Catalog()
+
+    def plan(self, toolhead="btt_ebb36_gen2", connection="can", board="octopus_v1_1", **kwargs):
+        can_adapter_id = kwargs.pop("can_adapter_id", None)
+        selection = self.catalog.resolve(
+            "flying_gantry", "r2_d", "350", board, None, None,
+            toolhead, None, connection, can_adapter_id, **kwargs
+        )
+        return render_wiring_md(selection, TODAY)
+
+    def test_ac_bed_gets_ssr_mains_parts_and_earth(self):
+        text = self.plan(bed_power="ac")
+        self.assertIn("### AC bed: mains silicone heater through an SSR", text)
+        self.assertIn("750 W mains heater", text)
+        self.assertIn("zero-cross type", text)
+        self.assertIn("protective earth", text)
+        self.assertIn("| At least 25 A", text)
+        self.assertIn("| At least 10 A", text)
+        self.assertIn("does not load the 24 V supply", text)
+        self.assertIn("SSR `DC+`", text)
+        self.assertNotIn("### DC bed", text)
+
+    def test_dc_bed_gets_current_fuse_wire_and_psu_note(self):
+        text = self.plan(bed_power="dc")
+        self.assertIn("### DC bed: 24 V heater through the BED output", text)
+        self.assertIn("490 W 24 V heater and draws 20.4 A", text)
+        self.assertIn("| At least 30 A", text)
+        self.assertIn("12 AWG minimum for 20.4 A", text)
+        self.assertIn("own supply of at least 612 W", text)
+        self.assertIn("BED-", text)
+
+    def test_ac_bed_is_left_out_of_the_psu_budget(self):
+        text = self.plan(bed_power="ac")
+        self.assertIn("| Bed heater | 0 | on mains, not on the 24 V supply |", text)
+        total = re.search(r"\| \*\*With 25 % headroom\*\* \| \*\*(\d+)\*\*", text)
+        self.assertIsNotNone(total)
+        self.assertGreaterEqual(int(total.group(1)), 100)
+        self.assertIn(f"at least {_psu_from(text)} W", text)
+
+    def test_dc_bed_counts_in_the_psu_budget(self):
+        text = self.plan(bed_power="dc")
+        self.assertIn("| Bed heater | 490 | 20.4 A at 24 V |", text)
+        self.assertIn("| **Total** | **679** |", text)
+
+    def test_non_native_board_uses_the_usb_can_adapter(self):
+        text = self.plan(board="spider", can_adapter_id="btt_u2c_v2_1")
+        self.assertIn("bridges to CAN", text)
+        self.assertIn("U2C V2.1", text)
+        self.assertIn("USB: Klipper host → adapter", text)
+        self.assertIn("CANH / CANL: adapter → toolhead board", text)
+
+    def test_native_can_board_reports_the_adapter_as_optional(self):
+        text = self.plan(can_adapter_id="btt_u2c_v2_1")
+        self.assertIn("native CAN bus, so no USB adapter is needed", text)
+        self.assertIn("is optional here", text)
+        self.assertIn("mainboard CAN header → toolhead board", text)
+
+    def test_usb_connection_gets_data_and_a_power_harness(self):
+        text = self.plan(connection="usb")
+        self.assertIn("USB data plus a power harness", text)
+        self.assertIn("24 V supply → toolhead `+24 V / GND`", text)
+        self.assertIn("ls /dev/serial/by-id/", text)
+
+    def test_direct_wiring_lists_the_mainboard_pins(self):
+        text = self.plan(toolhead=None, connection=None)
+        self.assertIn("direct to the mainboard", text)
+        self.assertIn("| Extruder motor | step `PE2`", text)
+        self.assertIn("| Hotend heater | `PA2`", text)
+        self.assertIn("cable bundle", text)
+
+    def test_toolhead_components_and_pins_are_listed(self):
+        text = self.plan(probe_id="bltouch")
+        self.assertIn("BigTreeTech EBB36 GEN2", text)
+        self.assertIn("| Extruder motor | step `PB14`", text)
+        self.assertIn("| Extruder thermistor | `PA3`", text)
+        self.assertIn("| Part-cooling fan | `PD3`", text)
+        self.assertIn("lis2dw CS", text)
+        self.assertIn("| Toolhead 24 V | `+24 V / GND`", text)
+
+    def test_bad_power_values_are_rejected(self):
+        with self.assertRaises(ConfigError):
+            self.plan(bed_power="240v")
+        with self.assertRaises(ConfigError):
+            self.plan(bed_watts="4000")
+        with self.assertRaises(ConfigError):
+            self.plan(hotend_watts="600")
+
+    def test_custom_bed_wattage_comes_from_its_area(self):
+        selection = self.catalog.resolve(
+            "flying_gantry", "r2_d", "400", "octopus_v1_1", None, None
+        )
+        self.assertEqual(selection.bed_watts, "640")
+        selection = self.catalog.resolve(
+            "flying_gantry", "r2_d", "400", "octopus_v1_1", None, None,
+            bed_power="ac"
+        )
+        self.assertEqual(selection.bed_watts, "960")
+
+    def test_generated_bundle_contains_the_wiring_plan(self):
+        selection = self.catalog.resolve(
+            "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
+            "btt_ebb36_gen2", None, "can"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            generate.write_bundle(selection, Path(tmp) / "bundle", TODAY)
+            wiring = (Path(tmp) / "bundle" / "WIRING.md").read_text(encoding="utf-8")
+        self.assertIn("# Wiring plan:", wiring)
+        self.assertIn("## 4. Mainboard connections", wiring)
+        self.assertIn("## 6. Before applying power", wiring)
+
+
+def _psu_from(text: str) -> int:
+    match = re.search(r"\*\*(\d+) W at 24 V", text)
+    assert match, text
+    return int(match.group(1))
 
 
 if __name__ == "__main__":

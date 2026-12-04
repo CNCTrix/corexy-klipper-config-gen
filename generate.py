@@ -26,6 +26,7 @@ MANIFEST_SCHEMA_VERSION = 1
 from corexycfg.render import (
     render_firmware_md,
     render_macros_cfg,
+    render_wiring_md,
     render_printer_cfg,
     render_verify_md,
 )
@@ -100,6 +101,22 @@ def build_parser() -> argparse.ArgumentParser:
         "hotend_4010, hotend_4020)",
     )
     parser.add_argument("--rgb", help="RGB/neopixel configuration id")
+    parser.add_argument(
+        "--bed-power",
+        choices=["dc", "ac"],
+        help=(
+            "bed heater supply: dc (24 V through the mainboard) or ac (mains "
+            "through an SSR); default dc"
+        ),
+    )
+    parser.add_argument(
+        "--bed-watts",
+        help="bed heater rating in W (default: the typical heater for the bed size)",
+    )
+    parser.add_argument(
+        "--hotend-watts",
+        help="hotend heater cartridge rating in W (default: 100)",
+    )
     parser.add_argument(
         "--x-motor",
         help="X motor id for the rated-current check (see --list; default nema17_1_5)",
@@ -286,6 +303,7 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
         # Regenerating with --no-starters must not leave a stale include target.
         macros_path.unlink()
     (out_dir / "FIRMWARE.md").write_text(render_firmware_md(selection), encoding="utf-8")
+    (out_dir / "WIRING.md").write_text(render_wiring_md(selection), encoding="utf-8")
     (out_dir / "VERIFY.md").write_text(
         render_verify_md(selection, str(out_dir)), encoding="utf-8"
     )
@@ -332,6 +350,10 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
             "diag_pins": {"x": selection.xy_diag_x, "y": selection.xy_diag_y},
             "z_endstop": {"x": selection.z_endstop_x, "y": selection.z_endstop_y},
             "bed_soak": selection.bed_soak,
+            "power": {
+                "bed": {"type": selection.bed_power, "watts": selection.bed_watts},
+                "hotend_watts": selection.hotend_watts,
+            },
             "geometry": selection.geometry_overrides,
             "machine": selection.defaults_overrides,
             "motion_motors": {
@@ -416,6 +438,9 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         max_z_velocity=args.max_z_velocity,
         max_z_accel=args.max_z_accel,
         square_corner_velocity=args.square_corner_velocity,
+        bed_power=args.bed_power,
+        bed_watts=args.bed_watts,
+        hotend_watts=args.hotend_watts,
         motor_x=args.x_motor,
         motor_y=args.y_motor,
         motor_z=args.z_motor,
@@ -497,6 +522,10 @@ def selection_from_manifest(
     motor_x, rated_x = _motion_choice(motion, "x")
     motor_y, rated_y = _motion_choice(motion, "y")
     motor_z, rated_z = _motion_choice(motion, "z")
+    power = selection.get("power") or {}
+    bed_power = (power.get("bed") or {}).get("type")
+    bed_watts = (power.get("bed") or {}).get("watts")
+    hotend_watts = power.get("hotend_watts")
     probe = catalog.probes.get(selection.get("probe")) or {}
     return catalog.resolve(
         selection.get("printer"),
@@ -552,6 +581,9 @@ def selection_from_manifest(
         rated_x=rated_x,
         rated_y=rated_y,
         rated_z=rated_z,
+        bed_power=bed_power,
+        bed_watts=bed_watts,
+        hotend_watts=hotend_watts,
     )
 
 def matrix_selections(catalog: Catalog):
@@ -614,6 +646,9 @@ SELECTION_FLAGS = (
     ("x_rated_current", "--x-rated-current"),
     ("y_rated_current", "--y-rated-current"),
     ("z_rated_current", "--z-rated-current"),
+    ("bed_power", "--bed-power"),
+    ("bed_watts", "--bed-watts"),
+    ("hotend_watts", "--hotend-watts"),
     ("fans", "--fans"),
     ("hotend_fan", "--hotend-fan"),
     ("rgb", "--rgb"),

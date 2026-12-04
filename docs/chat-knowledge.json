@@ -363,11 +363,75 @@
       "printer.cfg",
       "firmware.md",
       "verify.md",
+      "wiring.md",
       "manifest",
       "download"
     ],
-    "answer": "printer.cfg is the machine configuration to copy into ~/printer_data/config/. essential_macros.cfg (when enabled) holds the start/end macros, bed mesh and input shaper and must sit next to printer.cfg. FIRMWARE.md, VERIFY.md and manifest.json are references for setup, commissioning and rebuilds.",
+    "answer": "printer.cfg is the machine configuration to copy into ~/printer_data/config/. essential_macros.cfg (when enabled) holds the start/end macros, bed mesh and input shaper and must sit next to printer.cfg. FIRMWARE.md, VERIFY.md, WIRING.md and manifest.json are references for setup, commissioning, wiring and rebuilds.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#generated-files"
+  },
+  {
+    "id": "bed_power",
+    "title": "AC or DC bed heater",
+    "keywords": [
+      "bed power",
+      "ac bed",
+      "dc bed",
+      "ssr",
+      "mains",
+      "bed heater",
+      "240v",
+      "110v",
+      "mosfet"
+    ],
+    "answer": "DC is a 24 V bed pad switched by the mainboard bed output; AC is a mains silicone heater switched by an SSR that the same bed output drives. printer.cfg is identical either way, because Klipper still switches the bed pin. WIRING.md lists what changes: for AC, a fuse or breaker, a 25 A class zero-cross SSR on a heatsink, mains-rated wire, a thermal fuse and protective earth bonding, plus the live/neutral/earth order. For DC it sizes the fuse, wire gauge and connector, and warns above roughly 10 A to use an external MOSFET.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#bed-heater-power"
+  },
+  {
+    "id": "bed_watts",
+    "title": "Bed heater wattage",
+    "keywords": [
+      "bed watts",
+      "bed wattage",
+      "heater watts",
+      "750w",
+      "600w",
+      "300w",
+      "psu sizing"
+    ],
+    "answer": "The bed rating drives the 24 V PSU budget and the fuse and wire sizes in WIRING.md. Left blank, it uses the typical heater for the size: 250 mm 250 W DC / 300 W AC, 300 mm 360 W DC / 500 W AC, 350 mm 490 W DC / 750 W AC; a custom bed is estimated from its area. Set --bed-watts from the heater label when you know it. A DC bed above roughly 350 W is better on its own supply or switched through an external MOSFET than shared with the motors and hotend.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#bed-and-hotend-heater-wattage"
+  },
+  {
+    "id": "hotend_watts",
+    "title": "Hotend heater wattage",
+    "keywords": [
+      "hotend watts",
+      "heater cartridge",
+      "50w",
+      "70w",
+      "100w",
+      "hotend power"
+    ],
+    "answer": "--hotend-watts records the heater cartridge rating for the PSU budget in WIRING.md; blank assumes a conservative 100 W. It does not change printer.cfg: the hotend heater output is the same and Klipper's heater limits come from the thermistor, not the cartridge.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#bed-and-hotend-heater-wattage"
+  },
+  {
+    "id": "wiring",
+    "title": "Wiring plan",
+    "keywords": [
+      "wiring",
+      "wiring.md",
+      "schematic",
+      "diagram",
+      "psu",
+      "power supply",
+      "wire gauge",
+      "fuse",
+      "toolhead wiring"
+    ],
+    "answer": "WIRING.md is generated from the same selections as printer.cfg. It covers the bed heater and its supporting parts (AC SSR or DC fuse, wire and connector), the 24 V PSU budget (7 W per stepper, 5 W per fan, 20 W electronics, 25% headroom, sized to 350/500/600/750/1000 W) and every mainboard connection: motors, endstops, probe, heaters, thermistors, fans, lights, bed and host link. It then covers the toolhead: each component's pins on the toolhead board, and the link as native CAN, a USB-to-CAN adapter, USB data plus a 24 V power harness, or direct wiring back to the mainboard. It ends with a before-power checklist.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#wiring-plan"
   },
   {
     "id": "pc_steps",

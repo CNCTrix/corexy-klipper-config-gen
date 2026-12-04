@@ -69,6 +69,9 @@ RESOLVE_FLAGS = {
     "z_endstop_x": "--z-endstop-x",
     "z_endstop_y": "--z-endstop-y",
     "bed_soak": "--bed-soak",
+    "bed_power": "--bed-power",
+    "bed_watts": "--bed-watts",
+    "hotend_watts": "--hotend-watts",
     "z_motors": "--z-motors",
     "xy_drive": "--xy-drive",
     "gantry_corners": "--gantry-corners",
@@ -490,6 +493,9 @@ class ManifestVariableTests(unittest.TestCase):
                 z_endstop_x="5",
                 z_endstop_y="345",
                 bed_soak="0",
+                bed_power="ac",
+                bed_watts="600",
+                hotend_watts="120",
                 z_motors=2,
                 z_positions="0,100;360,100",
                 level_points="40,100;320,100",
@@ -692,7 +698,9 @@ class SelectionSweepTests(unittest.TestCase):
                 "--probe-y-offset", "20", "--xy-homing", "sensorless",
                 "--z-homing", "endstop", "--xy-diag-x", "PG6",
                 "--xy-diag-y", "PG9", "--z-endstop-x", "5",
-                "--z-endstop-y", "345", "--bed-soak", "0", "--z-motors", "2",
+                "--z-endstop-y", "345", "--bed-soak", "0",
+                "--bed-power", "ac", "--bed-watts", "600",
+                "--hotend-watts", "120", "--z-motors", "2",
                 "--z-positions", "0,100;360,100",
                 "--level-points", "40,100;320,100",
                 "--z-rotation-distance", "4", "--z-gear-ratio", "none",
@@ -704,6 +712,9 @@ class SelectionSweepTests(unittest.TestCase):
         selection = resolve_args(self.catalog, args)
         self.assertEqual(selection.starters, False)
         self.assertEqual(selection.bed_soak, 0)
+        self.assertEqual(selection.bed_power, "ac")
+        self.assertEqual(selection.bed_watts, "600")
+        self.assertEqual(selection.hotend_watts, "120")
         self.assertEqual(selection.z_motors, 2)
         self.assertEqual(selection.xy_homing, "sensorless")
         self.assertEqual(selection.z_homing, "endstop")

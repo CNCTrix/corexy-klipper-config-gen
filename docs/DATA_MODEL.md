@@ -16,7 +16,13 @@ printers[]
                      gantry_corners + points   (flying-gantry CoreXY)
                      z_positions + points      (moving-bed CoreXY)
                      park                      (derived rear-park coordinates)
+                     bed_heaters: {dc_watts, ac_watts}
+                                                typical bed heater for the size
 ```
+
+`bed_heaters` supplies the planning wattage `WIRING.md` uses when
+`--bed-watts` is left blank. They are typical, not a kit specification: a
+custom bed is estimated from its area instead (0.4 W/cm2 DC, 0.6 W/cm2 AC).
 
 `xy_max` is the preset square-bed limit; `x_max` and `y_max` are the per-axis
 travel limits used by `[stepper_x]` and `[stepper_y]`, and `z_max` is the Z
@@ -107,7 +113,7 @@ adapters[]
 
 USB-to-CAN adapters used when a mainboard has no native CAN bus
 (`can.native` is `false` or `unknown`). They are host-side hardware: the
-renderer only documents them in `printer.cfg`, `FIRMWARE.md` and `VERIFY.md`,
+renderer only documents them in `printer.cfg`, `FIRMWARE.md`, `VERIFY.md` and `WIRING.md`,
 and never emits a Klipper section for them. Select with `--can-adapter`; it is
 rejected unless the toolhead uses `--connection can`.
 
@@ -198,6 +204,7 @@ selection            printer, revision, bed/build area, board, variant, firmware
                      (extruder, hotend, motor, fans, hotend_fan, rgb)
                      motion_motors (per axis: a catalog id or custom rating)
                      probe_pins/probe_offsets, diag_pins, z_endstop, bed_soak
+                     power (bed type and watts, hotend_watts)
                      geometry (gantry_corners, z_positions or points overrides)
                      machine (z_rotation_distance, z_gear_ratio and motion limits)
 assumptions          toolhead_accelerometer: chip and axes_map the bundle was

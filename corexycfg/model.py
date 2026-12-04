@@ -72,6 +72,23 @@ def driver_current_warning(
     )
 
 
+def typical_bed_watts(printer: dict[str, Any], bed: str, power: str) -> str:
+    """A planning wattage for the bed heater.
+
+    The printer profile carries the typical heater for each preset bed size;
+    a custom bed is estimated from its area (0.4 W/cm2 for a 24 V DC pad,
+    0.6 W/cm2 for a mains silicone heater). Both are starting points for the
+    power budget - the heater label is the authority.
+    """
+    values = (printer.get("sizes", {}).get(str(bed)) or {}).get("bed_heaters") or {}
+    value = values.get(f"{power}_watts")
+    if value:
+        return str(value)
+    area_cm2 = (float(bed) / 10.0) ** 2
+    rate = 0.6 if power == "ac" else 0.4
+    return f"{int(round(area_cm2 * rate / 10.0) * 10)}"
+
+
 def motor_current_warning(
     motor: dict[str, Any],
     driver: dict[str, Any] | None,
@@ -219,6 +236,9 @@ class Selection:
     compat_warnings: list[str] | None = None
     starters: bool = True
     bed_soak: int = 120
+    bed_power: str = "dc"
+    bed_watts: str = ""
+    hotend_watts: str = ""
     probe: dict[str, Any] | None = None
     probe_pin: str | None = None
     probe_control_pin: str | None = None
@@ -432,6 +452,9 @@ class Catalog:
         rated_x: str | None = None,
         rated_y: str | None = None,
         rated_z: str | None = None,
+        bed_power: str | None = None,
+        bed_watts: str | None = None,
+        hotend_watts: str | None = None,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -936,6 +959,36 @@ class Catalog:
                 raise ConfigError("--bed-soak must be zero or more seconds")
             resolved_soak = soak
 
+        resolved_bed_power = str(bed_power or "dc").strip().lower()
+        if resolved_bed_power not in ("ac", "dc"):
+            raise ConfigError(
+                "--bed-power must be 'ac' or 'dc'",
+                reason="bed-power",
+                field="printer",
+                details={"bed_power": resolved_bed_power},
+            )
+        if bed_watts is not None and str(bed_watts).strip() != "":
+            watts = _number(bed_watts, "bed heater rating", positive=True)
+        else:
+            watts = _number(
+                typical_bed_watts(printer, bed, resolved_bed_power),
+                "bed heater rating",
+                positive=True,
+            )
+        if watts > 3000:
+            raise ConfigError("--bed-watts is above 3000 W; check the heater label")
+        resolved_bed_watts = f"{watts:g}"
+        if hotend_watts is not None and str(hotend_watts).strip() != "":
+            hotend_amps_watts = _number(
+                hotend_watts, "hotend heater rating", positive=True
+            )
+        else:
+            # A conservative cartridge size for the 24 V hotends in the catalog.
+            hotend_amps_watts = 100.0
+        if hotend_amps_watts > 500:
+            raise ConfigError("--hotend-watts is above 500 W; check the heater label")
+        resolved_hotend_watts = f"{hotend_amps_watts:g}"
+
         default_probe_pin = None
         probe_on_toolhead = False
         if probe["section"] == "bltouch" and toolhead and toolhead_pins.get("bltouch"):
@@ -1184,6 +1237,9 @@ class Catalog:
             z_endstop_x=resolved_z_x,
             z_endstop_y=resolved_z_y,
             bed_soak=resolved_soak,
+            bed_power=resolved_bed_power,
+            bed_watts=resolved_bed_watts,
+            hotend_watts=resolved_hotend_watts,
             geometry_overrides=geometry_overrides or None,
             defaults_overrides=defaults_overrides or None,
         )
