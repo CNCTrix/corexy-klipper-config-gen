@@ -597,8 +597,8 @@ function renderMachine() {
       ['dc', 'DC — 24 V, switched by the mainboard'],
       ['ac', 'AC mains — switched by an SSR'],
     ], state.bed_power, state.bed_power === 'ac'
-      ? 'The SSR control comes from the board bed output. WIRING.md has the mains parts list; mains wiring needs a competent person.'
-      : 'A DC bed runs from the 24 V supply through the board bed output. WIRING.md has the fuse, wire and PSU sizing.')}
+      ? 'The SSR control comes from the board bed output. WIRING_AND_BOM.md has the mains parts list; mains wiring needs a competent person.'
+      : 'A DC bed runs from the 24 V supply through the board bed output. WIRING_AND_BOM.md has the fuse, wire and PSU sizing.')}
     ${text('bed_watts', 'Bed heater rating (W)', state.bed_watts,
       typicalBedWatts
         ? `Blank uses the typical ${typicalBedWatts} W for this bed size; check the heater label.`
@@ -1087,7 +1087,7 @@ rc = generate.main(list(argv))
     }
 
     const folder = `/work/out/${safeName}`;
-    const files = ['printer.cfg', 'essential_macros.cfg', 'FIRMWARE.md', 'VERIFY.md', 'WIRING.md', 'manifest.json']
+    const files = ['printer.cfg', 'essential_macros.cfg', 'FIRMWARE.md', 'VERIFY.md', 'WIRING_AND_BOM.md', 'manifest.json']
       .filter((name) => pyodide.FS.analyzePath(`${folder}/${name}`).exists);
     const manifest = JSON.parse(new TextDecoder().decode(
       pyodide.FS.readFile(`${folder}/manifest.json`)

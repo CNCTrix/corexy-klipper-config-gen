@@ -32,7 +32,7 @@ class WebFormTests(unittest.TestCase):
             "state.z_homing = 'endstop'",
             "./generate.py", "./corexycfg/model.py", "./data/printers.json",
             "printer.cfg", "essential_macros.cfg", "FIRMWARE.md", "VERIFY.md",
-            "WIRING.md", "manifest.json",
+            "WIRING_AND_BOM.md", "manifest.json",
             "Machine and size", "Probe and homing",
             "chat-knowledge.json", "helpButton", "bindHelpButtons", "data-field",
             "help-box", "custom_bed_size", "rawData", "dataFiles",

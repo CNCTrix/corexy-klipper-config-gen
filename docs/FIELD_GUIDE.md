@@ -17,19 +17,19 @@ Use 250, 300 or 350 mm to keep the built-in preset tables. Any other number is a
 
 ### Bed heater power
 
-DC (the default) means a 24 V bed pad switched by the mainboard's bed output. AC means a mains silicone heater switched by an SSR, with the board bed output driving the SSR's DC control input. The choice changes `WIRING.md` only: `printer.cfg` keeps the same `[heater_bed]` section either way, and the bed output is still the pin Klipper switches. An AC bed needs a fuse or breaker, an SSR on a heatsink, mains-rated wire, a thermal fuse and protective earth bonding; `WIRING.md` lists those parts and the wiring order.
+DC (the default) means a 24 V bed pad switched by the mainboard's bed output. AC means a mains silicone heater switched by an SSR, with the board bed output driving the SSR's DC control input. The choice changes `WIRING_AND_BOM.md` only: `printer.cfg` keeps the same `[heater_bed]` section either way, and the bed output is still the pin Klipper switches. An AC bed needs a fuse or breaker, an SSR on a heatsink, mains-rated wire, a thermal fuse and protective earth bonding; `WIRING_AND_BOM.md` lists those parts and the wiring order.
 
 ### Bed and hotend heater wattage
 
-`WIRING.md` sizes the 24 V PSU from the heater ratings and the selected parts, then gives the output fuse, feed wire gauge and the PSU's own mains input. A DC bed above roughly 350 W is shown both ways: one supply for everything, or a separate bed supply plus the smaller supply for the rest. Leave both blank to use the typical bed heater for the selected size (250 mm: 250 W DC / 300 W AC; 300 mm: 360 W DC / 500 W AC; 350 mm: 490 W DC / 750 W AC) and a 100 W hotend. A custom bed is estimated from its area. Always prefer the label on the heater you actually have, especially for a DC bed above roughly 350 W, which needs its own supply or an external MOSFET.
+`WIRING_AND_BOM.md` sizes the 24 V PSU from the heater ratings and the selected parts, then gives the output fuse, feed wire gauge and the PSU's own mains input. A DC bed above roughly 350 W is shown both ways: one supply for everything, or a separate bed supply plus the smaller supply for the rest. Leave both blank to use the typical bed heater for the selected size (250 mm: 250 W DC / 300 W AC; 300 mm: 360 W DC / 500 W AC; 350 mm: 490 W DC / 750 W AC) and a 100 W hotend. A custom bed is estimated from its area. Always prefer the label on the heater you actually have, especially for a DC bed above roughly 350 W, which needs its own supply or an external MOSFET.
 
 ### Motor supply voltage
 
-24 V (the default) runs the motors, board, bed, hotend and fans from one supply. 48 V is offered only on mainboards whose data records a high-voltage driver input; it feeds the driver sockets only, so the board input, bed, hotend, fans and toolhead still need their 24 V supply. A 48 V build needs steppers rated for it and the board's driver voltage jumpers set to HV. Choosing 48 V on a board without that input is rejected, and `WIRING.md` then shows two supplies with their own fuse and wire sizes.
+24 V (the default) runs the motors, board, bed, hotend and fans from one supply. 48 V is offered only on mainboards whose data records a high-voltage driver input; it feeds the driver sockets only, so the board input, bed, hotend, fans and toolhead still need their 24 V supply. A 48 V build needs steppers rated for it and the board's driver voltage jumpers set to HV. Choosing 48 V on a board without that input is rejected, and `WIRING_AND_BOM.md` then shows two supplies with their own fuse and wire sizes.
 
-### Wiring plan
+### Wiring and BOM
 
-`WIRING.md` is generated from the same selections as `printer.cfg` and covers the bed heater and its supporting parts (AC or DC), the 24 V PSU budget, every mainboard connection chosen (steppers, endstops, probe, heaters, thermistors, fans, lights, bed, host link) and the toolhead link: native CAN, a USB-to-CAN adapter, USB data with a separate power harness, or direct wiring back to the mainboard when no toolhead board is selected. It ends with a bill of materials (chosen parts and the supporting hardware still to buy), a before-power checklist and any pin-data warnings. Treat it as a planning document and check the pin against the board silkscreen before connecting anything.
+`WIRING_AND_BOM.md` is generated from the same selections as `printer.cfg` and covers the bed heater and its supporting parts (AC or DC), the 24 V PSU budget, every mainboard connection chosen (steppers, endstops, probe, heaters, thermistors, fans, lights, bed, host link) and the toolhead link: native CAN, a USB-to-CAN adapter, USB data with a separate power harness, or direct wiring back to the mainboard when no toolhead board is selected. It ends with a bill of materials (chosen parts and the supporting hardware still to buy), a before-power checklist and any pin-data warnings. Treat it as a planning document and check the pin against the board silkscreen before connecting anything.
 
 ### Build area X/Y/Z
 
@@ -160,7 +160,7 @@ Names the output folder and downloaded artifact. Only letters, numbers, hyphens 
 
 ### Generated files
 
-`printer.cfg` is the configuration to copy into `~/printer_data/config/`. `essential_macros.cfg` holds the start macros, bed mesh and input shaper and must sit next to it, because `printer.cfg` includes it. `FIRMWARE.md`, `VERIFY.md`, `WIRING.md` and `manifest.json` are references for setup, commissioning, wiring and rebuilds.
+`printer.cfg` is the configuration to copy into `~/printer_data/config/`. `essential_macros.cfg` holds the start macros, bed mesh and input shaper and must sit next to it, because `printer.cfg` includes it. `FIRMWARE.md`, `VERIFY.md`, `WIRING_AND_BOM.md` and `manifest.json` are references for setup, commissioning, wiring and rebuilds.
 
 ### What still needs a computer
 

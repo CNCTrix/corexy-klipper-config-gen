@@ -311,7 +311,7 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
         # Regenerating with --no-starters must not leave a stale include target.
         macros_path.unlink()
     (out_dir / "FIRMWARE.md").write_text(render_firmware_md(selection), encoding="utf-8")
-    (out_dir / "WIRING.md").write_text(render_wiring_md(selection), encoding="utf-8")
+    (out_dir / "WIRING_AND_BOM.md").write_text(render_wiring_md(selection), encoding="utf-8")
     (out_dir / "VERIFY.md").write_text(
         render_verify_md(selection, str(out_dir)), encoding="utf-8"
     )

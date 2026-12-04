@@ -29,7 +29,7 @@ its own board's MCU, on both x86_64 and arm64.
    - `essential_macros.cfg` (the start macros and bed mesh; `printer.cfg` includes it)
    - `FIRMWARE.md` (reference only)
    - `VERIFY.md` (reference only)
-   - `WIRING.md` (reference only; read it before connecting heaters or the toolhead)
+   - `WIRING_AND_BOM.md` (reference only; read it before connecting heaters or the toolhead)
    - `manifest.json` (reference only)
 
 ## 2. Build and flash firmware for each MCU
