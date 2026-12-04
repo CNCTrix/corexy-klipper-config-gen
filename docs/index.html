@@ -46,5 +46,13 @@
   </main>
 
   <script type="module" src="app.js"></script>
+  <script>
+    // Cache the form after the first visit so it still opens without a network.
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>
