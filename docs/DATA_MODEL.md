@@ -157,6 +157,12 @@ Select with `--toolhead-design`, `--extruder`, `--hotend`, `--motor`, `--fans`,
 `--hotend-fan` and `--rgb`. Values are editable starting points; the generator
 warns that they must be calibrated and verified on the printer.
 
+`data/motor_vendors.json` is a sourcing reference: each vendor's NEMA 17 and
+NEMA 14 lineups, their role (manufacturer, OEM, kit supplier) and any known kit
+models. It never feeds the generator; the extruder motor selector only offers
+models in `toolhead_components.json`, because those are the ones with published
+rated currents.
+
 ## `manifest.json`
 
 Every bundle records how it was produced so a configuration can be audited or

@@ -154,6 +154,17 @@ class CompatPageTests(unittest.TestCase):
             self.assertEqual(cells[3], label, row)
             self.assertNotEqual(cells[4], "—", "the board row links its first source")
 
+    def test_motor_vendors_and_their_lineups_are_listed(self):
+        text = build_compat.build()
+        for name in (
+            "LDO Motors", "MOONS'", "Bondtech", "E3D", "BIGTREETECH",
+            "Bambu Lab", "Prusa Research", "Creality", "Artillery",
+            "STEPPERONLINE", "Micro Swiss", "Phaetus", "SIBOOR",
+        ):
+            self.assertIn(name, text)
+        self.assertIn("42STH48-2504", text)
+        self.assertIn("published rated current", text)
+
     def test_the_weekly_source_check_date_is_shown(self):
         text = build_compat.build()
         self.assertIn("Source links last checked", text)

@@ -294,6 +294,28 @@ Starting values for 42 components. Run current, rotation distance and pressure a
 | NEMA 17 — 0.9° (`nema17_0_9`) | 400 | 0.8 | 1.5 | Typical 40 mm NEMA 17 rated 1.5 A per phase; check the label on your motor. |
 | Bondtech LGX Lite motor — NEMA 14 pancake, 1.8° (`lgx_lite_motor`) | 200 | 0.6 | 0.75 | Bondtech rates the supplied 36STH20 at 1.0 A peak and 750 mA continuous, and recommends 0.45–0.60 A. |
 
+### Motor vendors
+
+Sourcing reference for the NEMA 17 and NEMA 14 motors these vendors are known for. Only models with a published rated current appear in the extruder motor selector; a vendor listing does not mean a specific motor is supported.
+
+| Vendor | NEMA 17 | NEMA 14 | Role |
+| --- | --- | --- | --- |
+| LDO Motors | standard, short-body, pancake | standard, pancake | Motor manufacturer / OEM supplier / Voron ecosystem |
+| MOONS' | standard, short-body, pancake configurations | available in compact configurations | Direct motor manufacturer / OEM supplier |
+| Bondtech | extruder motors | compact extruder motor options | Extruder manufacturer / motor sourcing |
+| E3D | extruder and motion-system motors | limited product availability | 3D printer component and extruder manufacturer |
+| BIGTREETECH | standard and compact motor offerings | limited offerings | 3D printer electronics and component supplier |
+| Bambu Lab | printer motion and drive motors | compact motor applications | 3D printer OEM / proprietary motor sourcing |
+| Prusa Research | standard motion and extruder motors | limited use / availability | 3D printer OEM |
+| Creality | standard and compact motors | some compact applications | 3D printer OEM |
+| Artillery | standard motion and extruder motors | limited availability | 3D printer OEM |
+| STEPPERONLINE | standard, short-body, pancake | standard and pancake | Motor supplier / OEM sourcing |
+| Micro Swiss | extruder motor applications | limited offerings | Extruder and aftermarket component manufacturer |
+| Phaetus | extruder motor applications | compact extruder applications | Hotend and extruder manufacturer |
+| SIBOOR | standard, short-body, integrated lead-screw | standard, pancake | 3D printer manufacturer / Voron kit supplier / motor supplier |
+
+SIBOOR kit motors: 14STH20-1004A — NEMA 14 pancake; 35STH52-1204A — NEMA 14, 52 mm; 42STH48-2504 — NEMA 17, 48 mm; 42STH26-0804A-200 — NEMA 17, integrated lead screw.
+
 ### Part-cooling fans
 
 | Fan | Count |
