@@ -384,7 +384,7 @@
       "110v",
       "mosfet"
     ],
-    "answer": "DC is a 24 V bed pad switched by the mainboard bed output; AC is a mains silicone heater switched by an SSR that the same bed output drives. printer.cfg is identical either way, because Klipper still switches the bed pin. WIRING_AND_BOM.md lists what changes: for AC, a fuse or breaker, a 25 A class zero-cross SSR on a heatsink, mains-rated wire, a thermal fuse and protective earth bonding, plus the live/neutral/earth order. For DC it sizes the fuse, wire gauge and connector and states when the bed exceeds the board's BED output (10 A on most boards) and needs an external MOSFET.",
+    "answer": "DC is a 24 V bed pad switched by the mainboard bed output; AC is a mains silicone heater switched by an SSR that the same bed output drives. printer.cfg is identical either way, because Klipper still switches the bed pin. WIRING_AND_BOM.md lists what changes: for AC, a fuse or breaker, a 25 A class zero-cross SSR on a heatsink, mains-rated wire, a thermal fuse and protective earth bonding, plus the live/neutral/earth order. For DC it sizes the fuse, wire gauge and connector from the bed's wattage at 24 V and states the board's BED output as the wattage it can switch (240 W on a 10 A output), adding an external MOSFET above that; an AC bed's requirements come from its mains wattage and voltage, not the board's BED limit.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#bed-heater-power"
   },
   {

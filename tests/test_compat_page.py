@@ -86,7 +86,9 @@ class CompatPageTests(unittest.TestCase):
         self.assertTrue(documented, "no board records a BED output rating")
         for board in documented:
             amps = board["supply"]["bed_output_amps"]
-            self.assertIn(f"{amps:g} A", text, f"{board['id']} BED rating is missing")
+            self.assertIn(
+                f"{amps * 24:g} W", text, f"{board['id']} BED rating is missing"
+            )
 
     def test_every_section_is_present(self):
         text = build_compat.build()

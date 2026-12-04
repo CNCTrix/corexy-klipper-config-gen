@@ -98,7 +98,7 @@ class WiringPlanTests(unittest.TestCase):
         self.assertIn("490 W 24 V heater and draws 20.4 A", text)
         self.assertIn("| 30 A on the positive lead", text)
         self.assertIn("10 AWG minimum for the 30 A fuse", text)
-        self.assertIn("Required: 20.4 A exceeds", text)
+        self.assertIn("Required: the bed draws 490 W at 24 V (20.4 A)", text)
         self.assertIn("external MOSFET or SSR rated for at least 30 A", text)
         self.assertIn("own supply of at least 612 W", text)
         self.assertIn("run the rest on 350 W (14.6 A)", text)
@@ -265,16 +265,30 @@ class WiringPlanTests(unittest.TestCase):
 
     def test_a_bed_within_the_board_rating_needs_no_mosfet(self):
         text = self.plan(board="octopus_pro_v1_1", bed_power="dc", bed_watts="200")
-        self.assertIn("Not needed: the bed is within the 10 A BED output", text)
+        self.assertIn(
+            "Not needed: the bed draws 200 W at 24 V (8.3 A), within the board's "
+            "240 W (10 A at 24 V) BED output",
+            text,
+        )
         self.assertNotIn("External bed MOSFET or SSR", text)
+
+    def test_bed_requirements_use_wattage_and_voltage(self):
+        oversized = self.plan(board="octopus_pro_v1_1", bed_power="dc")
+        self.assertIn(
+            "the bed draws 490 W at 24 V (20.4 A), above the board's 240 W "
+            "(10 A at 24 V) BED output",
+            oversized,
+        )
+        self.assertIn("External bed MOSFET or SSR", oversized)
+        known = self.plan(board="mellow_super8", bed_power="dc")
+        self.assertIn("the board's 360 W (15 A at 24 V) BED output", known)
+        small = self.plan(board="mellow_flyboard_407zg", bed_power="dc")
+        self.assertIn("the board's 144 W (6 A at 24 V) BED output", small)
 
     def test_undocumented_bed_output_uses_a_stated_threshold(self):
         text = self.plan(board="spider", bed_power="dc")
-        self.assertIn("not recorded; 10 A is used as the planning threshold", text)
-        known = self.plan(board="mellow_super8", bed_power="dc")
-        self.assertIn("BED output (15 A)", known)
-        small = self.plan(board="mellow_flyboard_407zg", bed_power="dc")
-        self.assertIn("BED output (6 A)", small)
+        self.assertIn("the board's rating is not recorded", text)
+        self.assertIn("240 W (10 A at 24 V)", text)
 
     def test_bom_lists_per_motor_driver_types(self):
         text = self.plan(board="leviathan_v1_2")

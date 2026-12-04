@@ -593,14 +593,19 @@ function renderMachine() {
   const probeCount = profile.leveling === 'quad_gantry_level' ? 4 : zCount;
   const bedHeaters = ((profile.sizes || {})[state.bed] || {}).bed_heaters || {};
   const typicalBedWatts = bedHeaters[`${state.bed_power}_watts`];
+  const bedOutputAmps = (board.supply || {}).bed_output_amps || 10;
+  const bedOutputWatts = Math.round(bedOutputAmps * 24);
+  const bedOutputNote = (board.supply || {}).bed_output_amps
+    ? `${bedOutputWatts} W (${bedOutputAmps} A at 24 V)`
+    : `${bedOutputWatts} W (${bedOutputAmps} A at 24 V planning threshold)`;
   const power = `
     <h3>Bed and hotend power</h3>
     ${select('bed_power', 'Bed heater power', [
       ['dc', 'DC — 24 V, switched by the mainboard'],
       ['ac', 'AC mains — switched by an SSR'],
     ], state.bed_power, state.bed_power === 'ac'
-      ? 'The SSR control comes from the board bed output. WIRING_AND_BOM.md has the mains parts list; mains wiring needs a competent person.'
-      : 'A DC bed runs from the 24 V supply through the board bed output. WIRING_AND_BOM.md has the fuse, wire and PSU sizing.')}
+      ? 'An AC bed draws mains wattage and the board only switches the SSR control. WIRING_AND_BOM.md sizes the SSR, fuse and mains wire; mains wiring needs a competent person.'
+      : `A DC bed draws its wattage at 24 V; the board's BED output handles up to ${bedOutputNote}. A bed above that needs the external MOSFET listed in WIRING_AND_BOM.md.`)}
     ${text('bed_watts', 'Bed heater rating (W)', state.bed_watts,
       typicalBedWatts
         ? `Blank uses the typical ${typicalBedWatts} W for this bed size; check the heater label.`

@@ -572,6 +572,14 @@ test('a 48 V build writes both supplies into WIRING_AND_BOM.md', async ({ page }
   expect(wiring).toMatch(/\| 48 V PSU: 200 W \| 1 \| needed \|/);
 });
 
+test('the bed step states the BED limit as wattage at 24 V', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await expect(page.locator('#step')).toContainText('handles up to 240 W (10 A at 24 V)');
+  await page.selectOption('#bed_power', 'ac');
+  await expect(page.locator('#step')).toContainText('draws mains wattage');
+});
+
 test('48 V is offered only when the board records HV drivers', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
