@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "description": "Motor manufacturers and vendors, with the NEMA 17 and NEMA 14 lineups they are known for. This is a sourcing reference, not a compatibility claim: the extruder motor selector only offers models whose rated current is published in toolhead_components.json.",
+  "vendors": [
+    {
+      "id": "ldo",
+      "name": "LDO Motors",
+      "nema17": "standard, short-body, pancake",
+      "nema14": "standard, pancake",
+      "position": "Motor manufacturer / OEM supplier / Voron ecosystem"
+    },
+    {
+      "id": "moons",
+      "name": "MOONS'",
+      "nema17": "standard, short-body, pancake configurations",
+      "nema14": "available in compact configurations",
+      "position": "Direct motor manufacturer / OEM supplier"
+    },
+    {
+      "id": "bondtech",
+      "name": "Bondtech",
+      "nema17": "extruder motors",
+      "nema14": "compact extruder motor options",
+      "position": "Extruder manufacturer / motor sourcing"
+    },
+    {
+      "id": "e3d",
+      "name": "E3D",
+      "nema17": "extruder and motion-system motors",
+      "nema14": "limited product availability",
+      "position": "3D printer component and extruder manufacturer"
+    },
+    {
+      "id": "bigtreetech",
+      "name": "BIGTREETECH",
+      "nema17": "standard and compact motor offerings",
+      "nema14": "limited offerings",
+      "position": "3D printer electronics and component supplier"
+    },
+    {
+      "id": "bambu_lab",
+      "name": "Bambu Lab",
+      "nema17": "printer motion and drive motors",
+      "nema14": "compact motor applications",
+      "position": "3D printer OEM / proprietary motor sourcing"
+    },
+    {
+      "id": "prusa_research",
+      "name": "Prusa Research",
+      "nema17": "standard motion and extruder motors",
+      "nema14": "limited use / availability",
+      "position": "3D printer OEM"
+    },
+    {
+      "id": "creality",
+      "name": "Creality",
+      "nema17": "standard and compact motors",
+      "nema14": "some compact applications",
+      "position": "3D printer OEM"
+    },
+    {
+      "id": "artillery",
+      "name": "Artillery",
+      "nema17": "standard motion and extruder motors",
+      "nema14": "limited availability",
+      "position": "3D printer OEM"
+    },
+    {
+      "id": "stepperonline",
+      "name": "STEPPERONLINE",
+      "nema17": "standard, short-body, pancake",
+      "nema14": "standard and pancake",
+      "position": "Motor supplier / OEM sourcing"
+    },
+    {
+      "id": "micro_swiss",
+      "name": "Micro Swiss",
+      "nema17": "extruder motor applications",
+      "nema14": "limited offerings",
+      "position": "Extruder and aftermarket component manufacturer"
+    },
+    {
+      "id": "phaetus",
+      "name": "Phaetus",
+      "nema17": "extruder motor applications",
+      "nema14": "compact extruder applications",
+      "position": "Hotend and extruder manufacturer"
+    },
+    {
+      "id": "siboor",
+      "name": "SIBOOR",
+      "nema17": "standard, short-body, integrated lead-screw",
+      "nema14": "standard, pancake",
+      "position": "3D printer manufacturer / Voron kit supplier / motor supplier",
+      "known_models": [
+        "14STH20-1004A — NEMA 14 pancake",
+        "35STH52-1204A — NEMA 14, 52 mm",
+        "42STH48-2504 — NEMA 17, 48 mm",
+        "42STH26-0804A-200 — NEMA 17, integrated lead screw"
+      ]
+    }
+  ]
+}

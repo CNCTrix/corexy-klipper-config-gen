@@ -498,6 +498,30 @@ def build() -> str:
             f"{optional(motor.get('rated_current'))} | {optional(motor.get('notes'))} |"
         )
 
+    vendor_doc = load("motor_vendors.json")
+    lines += [
+        "",
+        "### Motor vendors",
+        "",
+        "Sourcing reference for the NEMA 17 and NEMA 14 motors these vendors are "
+        "known for. Only models with a published rated current appear in the "
+        "extruder motor selector; a vendor listing does not mean a specific motor "
+        "is supported.",
+        "",
+        "| Vendor | NEMA 17 | NEMA 14 | Role |",
+        "| --- | --- | --- | --- |",
+    ]
+    for vendor in vendor_doc["vendors"]:
+        lines.append(
+            f"| {escape(vendor['name'])} | {escape(vendor['nema17'])} | "
+            f"{escape(vendor['nema14'])} | {escape(vendor['position'])} |"
+        )
+    for vendor in vendor_doc["vendors"]:
+        models = vendor.get("known_models") or []
+        if models:
+            listed = "; ".join(escape(model) for model in models)
+            lines += ["", f"{escape(vendor['name'])} kit motors: {listed}."]
+
     lines += [
         "",
         "### Part-cooling fans",

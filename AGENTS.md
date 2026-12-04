@@ -74,8 +74,9 @@ Codebuff). The repository is the only thing both can see, so:
   `bootloader_offset_kib`/`clock_mhz`, and every motor role the renderer reads
   must have its own pin. `rated_current` is the vendor's continuous rating, not
   its peak, and must stay at or above the motor's `run_current`; a null or
-  guessed rating defeats the warning. Tests read the data; never special-case a
-  board id.
+  guessed rating defeats the warning. `data/motor_vendors.json` is a sourcing
+  reference only and never feeds the generator. Tests read the data; never
+  special-case a board id.
 - `reference/*.cfg` are vendored Klipper or vendor configs; the parity tests
   compare every board and toolhead pin against them. An intentional difference
   belongs in `WIRING_VARIANTS` with its reason, not in a skipped assertion.

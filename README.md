@@ -526,6 +526,7 @@ data/
   toolheads.json         toolhead electronics boards
   toolhead_designs.json  mechanical designs and designer credits
   toolhead_components.json  extruders, hotends, motors, fans, RGB
+  motor_vendors.json     motor manufacturers and their NEMA lineups (reference)
   probes.json            probe/sensor definitions
 reference/               downloaded upstream configs (provenance only)
 docs/
@@ -560,7 +561,7 @@ README.md, LICENSE, .gitignore
 | [`docs/RESEARCH.md`](docs/RESEARCH.md) | Where every value came from: upstream URLs, firmware matrix, compatibility risks. |
 | [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) | Field-by-field schema and instructions for adding hardware. |
 | [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md) | End-to-end host, firmware, CAN, calibration and first-print guide. |
-| [`docs/HARDWARE.md`](docs/HARDWARE.md) | Generated hardware reference: printers and bed sizes, mainboards with every firmware option and AWD support, toolhead boards and their firmware, the board x toolhead matrix, USB-to-CAN adapters, probes and homing, all toolhead designs with their extruder/hotend options, the mechanical components, each mainboard's first source, and the date of the last weekly source check. Regenerate with `python tools/build_compat.py`. |
+| [`docs/HARDWARE.md`](docs/HARDWARE.md) | Generated hardware reference: printers and bed sizes, mainboards with every firmware option and AWD support, toolhead boards and their firmware, the board x toolhead matrix, USB-to-CAN adapters, probes and homing, all toolhead designs with their extruder/hotend options, the mechanical components, the motor vendors and their lineups, each mainboard's first source, and the date of the last weekly source check. Regenerate with `python tools/build_compat.py`. |
 | [`reference/`](reference/) | Downloaded upstream configs (Klipper, Voron Design, BTT, Mellow, LDO, FYSETC). Reference only — do not hand-edit. |
 | [`tests/`](tests/) | Unit, compatibility, probe, homing and variables-audit tests (every flag, data key and manifest field); run with `python -m unittest discover -s tests -v`. |
 | [`.github/workflows/generate.yml`](.github/workflows/generate.yml) | GitHub Actions form that runs the generator from a browser/iOS and uploads the bundle as an artifact. |
