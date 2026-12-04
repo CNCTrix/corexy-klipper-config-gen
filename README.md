@@ -168,7 +168,7 @@ Every generated bundle contains:
 | `essential_macros.cfg` | Essential start macros and calibration starters: `PRINT_START` (bed heat and soak, home, level, mesh), `PRINT_END`, `[bed_mesh]` and commented `[input_shaper]` values. Omitted with `--no-starters` |
 | `FIRMWARE.md` | MCU, bootloader and clock reference for every controller, driver settings, bed/build area, CAN/USB setup, pin-data sources and compatibility warnings |
 | `VERIFY.md` | On-printer commissioning checklist derived from Klipper's Configuration checks, including leveling geometry, a `--from-manifest` rebuild command and acceptance checks |
-| `WIRING.md` | Wiring plan from the same selections: bed heater (AC/SSR or DC) with its supporting parts, 24 V PSU budget, every mainboard connection, and the toolhead board, USB, USB-to-CAN or direct-wiring link |
+| `WIRING.md` | Wiring plan from the same selections: bed heater (AC/SSR or DC) with its supporting parts, 24 V supply budget and a separate 48 V driver rail where the board has an HV input, every mainboard connection, the toolhead board, USB, USB-to-CAN or direct-wiring link, and a bill of materials |
 | `manifest.json` | Every selection, all warnings, and the exact values you still need to supply |
 
 Copy `printer.cfg` and, if present, `essential_macros.cfg` into your Klipper
@@ -339,7 +339,7 @@ Requires Python 3.10+. No third-party packages.
 | Mechanical toolhead | `--toolhead-design`, `--extruder`, `--hotend`, `--motor`, `--fans`, `--hotend-fan`, `--rgb` |
 | Probe/sensing | `--probe`, `--probe-pin`, `--probe-control-pin`, `--probe-x-offset`, `--probe-y-offset` |
 | Homing | `--xy-homing endstop\|sensorless`, `--z-homing endstop\|probe`, `--xy-diag-x`, `--xy-diag-y`, `--z-endstop-x`, `--z-endstop-y` |
-| Power and wiring | `--bed-power ac\|dc`, `--bed-watts`, `--hotend-watts` |
+| Power and wiring | `--bed-power ac\|dc`, `--bed-watts`, `--hotend-watts`, `--psu-voltage 24\|48` |
 | Output/testing | `--list`, `--out`, `--from-manifest`, `--no-starters`, `--bed-soak`, `--matrix`, `--fail-on-errors`, `--strict`, `--explain`, `--version` |
 
 ## Mainboards and firmware

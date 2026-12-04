@@ -239,6 +239,7 @@ class Selection:
     bed_power: str = "dc"
     bed_watts: str = ""
     hotend_watts: str = ""
+    psu_voltage: str = "24"
     probe: dict[str, Any] | None = None
     probe_pin: str | None = None
     probe_control_pin: str | None = None
@@ -455,6 +456,7 @@ class Catalog:
         bed_power: str | None = None,
         bed_watts: str | None = None,
         hotend_watts: str | None = None,
+        psu_voltage: str | None = None,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -959,6 +961,23 @@ class Catalog:
                 raise ConfigError("--bed-soak must be zero or more seconds")
             resolved_soak = soak
 
+        supply = board.get("supply") or {}
+        resolved_psu_voltage = str(psu_voltage or "24").strip().lower().rstrip("v")
+        if resolved_psu_voltage not in ("24", "48"):
+            raise ConfigError(
+                "--psu-voltage must be 24 or 48",
+                reason="psu-voltage",
+                field="board",
+            )
+        if resolved_psu_voltage == "48" and not supply.get("driver_hv"):
+            raise ConfigError(
+                f"{board['name']} has no recorded 48 V driver input; use 24 V or a "
+                "mainboard with an HV driver supply",
+                reason="psu-voltage",
+                field="board",
+                details={"board": board_id},
+            )
+
         resolved_bed_power = str(bed_power or "dc").strip().lower()
         if resolved_bed_power not in ("ac", "dc"):
             raise ConfigError(
@@ -1240,6 +1259,7 @@ class Catalog:
             bed_power=resolved_bed_power,
             bed_watts=resolved_bed_watts,
             hotend_watts=resolved_hotend_watts,
+            psu_voltage=resolved_psu_voltage,
             geometry_overrides=geometry_overrides or None,
             defaults_overrides=defaults_overrides or None,
         )

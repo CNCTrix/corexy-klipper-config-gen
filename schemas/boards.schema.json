@@ -610,6 +610,33 @@
             ],
             "additionalProperties": false
           },
+          "supply": {
+            "type": "object",
+            "properties": {
+              "board_input": {
+                "type": "string"
+              },
+              "driver_hv": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "note": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "board_input",
+              "driver_hv",
+              "note",
+              "source"
+            ],
+            "additionalProperties": false
+          },
           "host": {
             "type": "string"
           }

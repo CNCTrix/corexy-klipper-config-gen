@@ -31,6 +31,7 @@ const helpMap = {
   z_endstop_position: 'z_endstop_position', z_endstop_x: 'z_endstop_position',
   z_endstop_y: 'z_endstop_position',
   bed_power: 'bed_power', bed_watts: 'bed_watts', hotend_watts: 'hotend_watts',
+  psu_voltage: 'psu_voltage',
   z_rotation_distance: 'z_rotation_distance', z_gear_ratio: 'z_gear_ratio',
   max_velocity: 'max_velocity', max_accel: 'max_accel',
   max_z_velocity: 'max_z_velocity', max_z_accel: 'max_z_accel',
@@ -255,7 +256,7 @@ const state = {
   xy_homing: 'endstop', z_homing: 'probe',
   xy_diag_x: '', xy_diag_y: '',
   z_endstop_position: 'center', z_endstop_x: '', z_endstop_y: '',
-  bed_power: 'dc', bed_watts: '', hotend_watts: '',
+  bed_power: 'dc', bed_watts: '', hotend_watts: '', psu_voltage: '24',
   starters: 'yes', output_name: 'configuration', bed_soak: '', advanced: false,
 };
 
@@ -448,6 +449,8 @@ function sanitizeState() {
     state.z_endstop_y = '';
   }
   if (!['ac', 'dc'].includes(state.bed_power)) state.bed_power = 'dc';
+  if (!['24', '48'].includes(state.psu_voltage)) state.psu_voltage = '24';
+  if (state.psu_voltage === '48' && !((board.supply || {}).driver_hv)) state.psu_voltage = '24';
   if (!['yes', 'no'].includes(state.starters)) state.starters = 'yes';
   if (!state.output_name) state.output_name = 'configuration';
   for (const key of ['build_x', 'build_y', 'build_z', 'probe_pin', 'probe_control_pin',
@@ -680,9 +683,17 @@ function renderBoard() {
   const board = data.boards.find((b) => b.id === state.board) || data.boards[0];
   const variants = board.variants.map((v) => [v.id, v.label]);
   const firmware = board.firmware_options.map((f) => [f.id, f.label]);
+  const supply = board.supply || {};
+  const supplyField = supply.driver_hv
+    ? select('psu_voltage', 'Motor supply voltage', [
+      ['24', '24 V — one supply for everything'],
+      ['48', `48 V drivers — ${supply.driver_hv}`],
+    ], state.psu_voltage, supply.note || '48 V feeds the driver sockets only; the board input, bed, hotend and fans stay at 24 V.')
+    : '<p class="hint">This board records no high-voltage driver input, so the motors run on 24 V.</p>';
   const advanced = `
     ${select('variant', 'Board version', [['', 'Default (first)']].concat(variants), state.variant)}
-    ${select('firmware', 'Firmware option', [['', 'Variant default']].concat(firmware), state.firmware)}`;
+    ${select('firmware', 'Firmware option', [['', 'Variant default']].concat(firmware), state.firmware)}
+    ${supplyField}`;
   $('step').innerHTML = `
     <div class="card">
       <h2>2. Mainboard</h2>
@@ -691,8 +702,10 @@ function renderBoard() {
     </div>`;
   bind('board', 'board', () => {
     state.variant = ''; state.firmware = ''; state.can_adapter = '';
+    if (!(board.supply || {}).driver_hv) state.psu_voltage = '24';
     reconcileDrive();
   });
+  bind('psu_voltage', 'psu_voltage');
   bind('variant', 'variant');
   bind('firmware', 'firmware');
 }
@@ -890,6 +903,8 @@ function renderReview() {
     ...(motionMotorSummary() ? { 'Motors': motionMotorSummary() } : {}),
     'Bed heater': `${state.bed_power.toUpperCase()}${state.bed_watts ? `, ${state.bed_watts} W` : ''}`
       + (state.hotend_watts ? ` / hotend ${state.hotend_watts} W` : ''),
+    'PSU': state.psu_voltage === '48'
+      ? '24 V board + 48 V driver rail' : '24 V',
     'Mainboard': [state.board, state.variant, state.firmware].filter(Boolean).join(' / '),
     'Toolhead wiring': state.toolhead === 'none' ? 'Traditional cable bundle' : state.toolhead,
     'Connection': state.toolhead === 'none' ? 'n/a' : state.connection,
@@ -980,6 +995,7 @@ function buildArgs() {
   });
   if (state.hotend_fan !== 'default') args.push('--hotend-fan', state.hotend_fan);
   if (state.bed_power !== 'dc') args.push('--bed-power', state.bed_power);
+  if (state.psu_voltage !== '24') args.push('--psu-voltage', state.psu_voltage);
   add('--bed-watts', state.bed_watts);
   add('--hotend-watts', state.hotend_watts);
   ['x', 'y', 'z'].forEach((axis) => {

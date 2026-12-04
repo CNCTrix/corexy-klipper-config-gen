@@ -198,7 +198,41 @@ class WiringPlanTests(unittest.TestCase):
             wiring = (Path(tmp) / "bundle" / "WIRING.md").read_text(encoding="utf-8")
         self.assertIn("# Wiring plan:", wiring)
         self.assertIn("## 4. Mainboard connections", wiring)
-        self.assertIn("## 6. Before applying power", wiring)
+        self.assertIn("## 6. Bill of materials", wiring)
+        self.assertIn("## 7. Before applying power", wiring)
+
+    def test_bom_lists_chosen_and_needed_parts(self):
+        text = self.plan(bed_power="ac", probe_id="bltouch")
+        self.assertIn("## 6. Bill of materials", text)
+        self.assertIn("| Mainboard: BigTreeTech Octopus V1.1 | 1 | chosen |", text)
+        self.assertIn("Toolhead board: BigTreeTech EBB36 GEN2", text)
+        self.assertIn("Bed heater: 750 W, AC", text)
+        self.assertIn("SSR, heatsink and thermal fuse", text)
+        self.assertIn("| 24 V PSU: 350 W | 1 | needed |", text)
+        self.assertIn("Klipper host", text)
+
+    def test_dc_bed_bom_includes_bed_fuse_and_wire(self):
+        text = self.plan(bed_power="dc")
+        self.assertIn("Bed heater: 490 W, 24 V DC", text)
+        self.assertIn("Bed fuse, wire and connector", text)
+        self.assertIn("at least 30 A, 12 AWG", text)
+
+    def test_48v_driver_supply_is_separate_from_the_24v_rail(self):
+        text = self.plan(board="octopus_pro_v1_1", psu_voltage="48", bed_power="ac")
+        self.assertIn("## 3. Power supplies", text)
+        self.assertIn("### 24 V rail", text)
+        self.assertIn("### 48 V driver rail", text)
+        self.assertIn("| Stepper motors | 0 | on the 48 V rail |", text)
+        self.assertIn("**200 W at 48 V (4.2 A)**", text)
+        self.assertIn("Never feed 48 V into VIN", text)
+        self.assertIn("| 48 V PSU: 200 W | 1 | needed |", text)
+        self.assertNotIn("24 V supply ── mainboard ── X/Y/Z motors", text)
+
+    def test_48v_is_rejected_without_a_driver_hv_input(self):
+        with self.assertRaises(ConfigError):
+            self.plan(board="octopus_v1_1", psu_voltage="48")
+        with self.assertRaises(ConfigError):
+            self.plan(psu_voltage="36")
 
 
 def _psu_from(text: str) -> int:

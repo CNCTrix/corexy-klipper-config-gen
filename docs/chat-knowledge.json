@@ -417,6 +417,21 @@
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#bed-and-hotend-heater-wattage"
   },
   {
+    "id": "psu_voltage",
+    "title": "24 V or 48 V motor supply",
+    "keywords": [
+      "48v",
+      "24v",
+      "psu voltage",
+      "hv input",
+      "high voltage",
+      "psu",
+      "power supply"
+    ],
+    "answer": "24 V is the default: one supply runs the motors, board, bed, hotend and fans. --psu-voltage 48 is only accepted on mainboards whose data records an HV driver input (Octopus Pro, Manta M8P, Octopus Max EZ, Spider King, Super8 Pro and similar). On those boards the 48 V rail feeds the driver sockets only, so the board input, bed, hotend, fans and toolhead still need a 24 V supply; WIRING.md then sizes both rails, each with its own fuse and wire. A 48 V build also needs steppers rated for 48 V and the board's driver voltage jumpers set to HV. Never connect 48 V to VIN.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#motor-supply-voltage"
+  },
+  {
     "id": "wiring",
     "title": "Wiring plan",
     "keywords": [
@@ -430,7 +445,7 @@
       "fuse",
       "toolhead wiring"
     ],
-    "answer": "WIRING.md is generated from the same selections as printer.cfg. It covers the bed heater and its supporting parts (AC SSR, fuse, earth and thermal fuse, or DC fuse, wire and connector), the 24 V PSU budget (7 W per stepper, 5 W per part/hotend/controller fan, lights, 20 W electronics plus the toolhead, 25% headroom, rounded up to 350/500/600/750/1000 W) with the 24 V fuse, feed wire gauge and the PSU's own mains input. It then lists every mainboard connection: motors, endstops, probe, heaters, thermistors, fans, lights, bed and host link, and the toolhead: each component's pins on the toolhead board, and the link as native CAN, a USB-to-CAN adapter, USB data plus a 24 V power harness, or direct wiring back to the mainboard. It ends with a before-power checklist.",
+    "answer": "WIRING.md is generated from the same selections as printer.cfg. It covers the bed heater and its supporting parts (AC SSR, fuse, earth and thermal fuse, or DC fuse, wire and connector), the 24 V supply budget (7 W per stepper, 5 W per part/hotend/controller fan, lights, 20 W electronics plus the toolhead, 25% headroom, rounded up to 350/500/600/750/1000 W) with the output fuse, feed wire gauge and the PSU's own mains input, plus a separate 48 V driver rail when the board supports it. It then lists every mainboard connection and the toolhead: each component's pins on the toolhead board, and the link as native CAN, a USB-to-CAN adapter, USB data plus a 24 V power harness, or direct wiring back to the mainboard. It ends with a bill of materials (chosen parts plus the supporting hardware), a before-power checklist and any pin-data warnings.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#wiring-plan"
   },
   {

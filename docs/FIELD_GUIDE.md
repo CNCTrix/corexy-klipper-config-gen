@@ -23,9 +23,13 @@ DC (the default) means a 24 V bed pad switched by the mainboard's bed output. AC
 
 `WIRING.md` sizes the 24 V PSU from the heater ratings and the selected parts, then gives the output fuse, feed wire gauge and the PSU's own mains input. A DC bed above roughly 350 W is shown both ways: one supply for everything, or a separate bed supply plus the smaller supply for the rest. Leave both blank to use the typical bed heater for the selected size (250 mm: 250 W DC / 300 W AC; 300 mm: 360 W DC / 500 W AC; 350 mm: 490 W DC / 750 W AC) and a 100 W hotend. A custom bed is estimated from its area. Always prefer the label on the heater you actually have, especially for a DC bed above roughly 350 W, which needs its own supply or an external MOSFET.
 
+### Motor supply voltage
+
+24 V (the default) runs the motors, board, bed, hotend and fans from one supply. 48 V is offered only on mainboards whose data records a high-voltage driver input; it feeds the driver sockets only, so the board input, bed, hotend, fans and toolhead still need their 24 V supply. A 48 V build needs steppers rated for it and the board's driver voltage jumpers set to HV. Choosing 48 V on a board without that input is rejected, and `WIRING.md` then shows two supplies with their own fuse and wire sizes.
+
 ### Wiring plan
 
-`WIRING.md` is generated from the same selections as `printer.cfg` and covers the bed heater and its supporting parts (AC or DC), the 24 V PSU budget, every mainboard connection chosen (steppers, endstops, probe, heaters, thermistors, fans, lights, bed, host link) and the toolhead link: native CAN, a USB-to-CAN adapter, USB data with a separate power harness, or direct wiring back to the mainboard when no toolhead board is selected. It ends with a before-power checklist and any pin-data warnings. Treat it as a planning document and check the pin against the board silkscreen before connecting anything.
+`WIRING.md` is generated from the same selections as `printer.cfg` and covers the bed heater and its supporting parts (AC or DC), the 24 V PSU budget, every mainboard connection chosen (steppers, endstops, probe, heaters, thermistors, fans, lights, bed, host link) and the toolhead link: native CAN, a USB-to-CAN adapter, USB data with a separate power harness, or direct wiring back to the mainboard when no toolhead board is selected. It ends with a bill of materials (chosen parts and the supporting hardware still to buy), a before-power checklist and any pin-data warnings. Treat it as a planning document and check the pin against the board silkscreen before connecting anything.
 
 ### Build area X/Y/Z
 
