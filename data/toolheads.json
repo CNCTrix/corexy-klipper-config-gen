@@ -812,7 +812,8 @@
       "confidence": "verified",
       "sources": [
         "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_v2/cfg",
-        "https://mellow-3d.github.io/supported_boards.html"
+        "https://mellow-3d.github.io/supported_boards.html",
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_v2/flash/"
       ],
       "connections": [
         "can",
@@ -820,9 +821,9 @@
       ],
       "firmware": {
         "mcu": "STM32F072",
-        "bootloader": "see board documentation",
+        "bootloader": "8KiB with Katapult (pre-flashed), otherwise none",
         "clock": "not applicable",
-        "can_pins": "see board documentation",
+        "can_pins": "PB8/PB9",
         "usb_pins": "USB",
         "can_speed": 1000000
       },
@@ -1042,16 +1043,17 @@
       "name": "SB CAN Toolhead",
       "confidence": "verified",
       "sources": [
-        "reference/toolhead/fysetc-sb-can-toolhead.cfg"
+        "reference/toolhead/fysetc-sb-can-toolhead.cfg",
+        "https://docs.fysetc.com/en/article/sb-can-toolhead-dblgub/"
       ],
       "connections": [
         "can"
       ],
       "firmware": {
         "mcu": "STM32F072",
-        "bootloader": "see board documentation",
+        "bootloader": "None (DFU upload)",
         "clock": "8MHz",
-        "can_pins": "see board documentation",
+        "can_pins": "PB8/PB9",
         "usb_pins": null,
         "can_speed": 1000000
       },
@@ -1095,7 +1097,8 @@
       "name": "SB Combo V2",
       "confidence": "verified",
       "sources": [
-        "reference/toolhead/fysetc-sb-combo-v2.cfg"
+        "reference/toolhead/fysetc-sb-combo-v2.cfg",
+        "https://docs.fysetc.com/en/article/sb-combo-v2-1gvfsye/"
       ],
       "connections": [
         "can",
@@ -1103,9 +1106,9 @@
       ],
       "firmware": {
         "mcu": "STM32F072",
-        "bootloader": "see board documentation",
+        "bootloader": "8KiB with Katapult, otherwise none",
         "clock": "8MHz",
-        "can_pins": "see board documentation",
+        "can_pins": "PB8/PB9",
         "usb_pins": "USB",
         "can_speed": 1000000
       },
@@ -1152,7 +1155,8 @@
       "confidence": "verified",
       "sources": [
         "reference/toolhead/mellow-sht36-v1.cfg",
-        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36"
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36",
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36/flash/can"
       ],
       "connections": [
         "can",
@@ -1160,9 +1164,9 @@
       ],
       "firmware": {
         "mcu": "STM32F072",
-        "bootloader": "see board documentation",
+        "bootloader": "8KiB with Katapult, otherwise none",
         "clock": "8MHz",
-        "can_pins": "see board documentation",
+        "can_pins": "PB8/PB9",
         "usb_pins": "USB",
         "can_speed": 1000000
       },
@@ -1209,7 +1213,8 @@
       "confidence": "verified",
       "sources": [
         "reference/toolhead/fysetc-h36-combo-v2.cfg",
-        "https://wiki.fysetc.com/docs/H36-Combo-V2"
+        "https://wiki.fysetc.com/docs/H36-Combo-V2",
+        "https://github.com/FYSETC/H36_Combo_V2"
       ],
       "connections": [
         "can",
@@ -1217,8 +1222,8 @@
       ],
       "firmware": {
         "mcu": "STM32G431CBT3",
-        "bootloader": "see board documentation",
-        "clock": "see board documentation",
+        "bootloader": "None (DFU upload); 8KiB with Katapult",
+        "clock": "12MHz crystal",
         "can_pins": "PA11/PA12",
         "usb_pins": "USB",
         "can_speed": 1000000
@@ -1268,7 +1273,8 @@
       "confidence": "verified",
       "sources": [
         "reference/toolhead/fysetc-h42-combo.cfg",
-        "https://docs.fysetc.com/en/article/h42v10-1wt0ber/"
+        "https://docs.fysetc.com/en/article/h42v10-1wt0ber/",
+        "https://github.com/FYSETC/H42_Combo"
       ],
       "connections": [
         "can",
@@ -1276,8 +1282,8 @@
       ],
       "firmware": {
         "mcu": "STM32G431CBT3",
-        "bootloader": "see board documentation",
-        "clock": "see board documentation",
+        "bootloader": "None (DFU upload); 8KiB with Katapult",
+        "clock": "12MHz crystal",
         "can_pins": "PA11/PA12",
         "usb_pins": "USB",
         "can_speed": 1000000

@@ -13,7 +13,7 @@ Updated: 2026-12-03
   generator in the browser through Pyodide 0.27.7; hosted on GitHub Pages.
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`.
-- **Tests:** `unittest` (281 tests, 8 skipped without Klipper env vars) and
+- **Tests:** `unittest` (282 tests, 8 skipped without Klipper env vars) and
   Playwright (102 tests; 94 run, 8 Android generation tests skip).
 
 ## What works
@@ -21,10 +21,11 @@ Updated: 2026-12-03
 - 900-bundle `--matrix` generates with 0 errors, 270 of them AWD; 18 boards,
   21 firmware options, 24 toolhead boards, 46 designs, 8 probes, 6 adapters,
   and four printer profiles (two Voron presets plus two generic CoreXY).
-- CAN adapters are offered only for CAN toolheads on boards without native CAN
-  (11 native, 7 need one), recorded in the bundle and rejected for USB/direct.
+- CAN adapters only for CAN toolheads on boards without native CAN (11 native, 7
+  need one), recorded in the bundle and rejected for USB/direct.
 - Mellow Super 8 HV uses verified Z=Drive2/E=Drive3 pins from Klipper and Mellow.
-- Hotend fan per design; boards from BTT, FYSETC, MKS, Mellow, LDO and Isik's Tech.
+- Hotend fan per design; boards from BTT, FYSETC, MKS, Mellow, LDO and Isik's Tech;
+  every STM32 toolhead names its bootloader, clock and CAN pins from vendor docs.
 - Guided form saves selections in the URL (`#s=…`) and `localStorage`, restores
   across reloads and falls back on retired ids. AWD needs x1/y1; the toolhead
   step appears when required and shows the accelerometer and axes_map; the site
@@ -42,7 +43,6 @@ Updated: 2026-12-03
 - Klipper's `ConfigFileReader` parses every config, and `klippy` loads all 900
   bundles and all 24 toolhead boards with accelerometers and axes_map, per-chip
   dictionaries, on x86_64/arm64/armv7; `KLIPPER_REQUIRE_LOAD` fails skipped loads.
-  The loader also covers `--from-manifest` rebuilds and custom geometry selections.
   Klipper is cloned at commit `e6c3e65` by `tools/clone_klipper.sh`; a weekly job
   loads everything against master so upstream drift fails CI, not a printer.
   `tests/test_reference_parity.py` holds every other pin, and no bare STM32 bus alias.

@@ -1072,7 +1072,8 @@ def render_firmware_md(selection: Selection) -> str:
                 "If the mainboard is used as the USB-to-CAN bridge, it must be flipped to "
                 "USB-to-CAN bridge firmware; it then appears as a CAN node and uses "
                 "`canbus_uuid` instead of `serial` in its own `[mcu]` section.",
-                f"CAN speed: {tfw.get('can_speed')}; CAN pins on the toolhead: {tfw.get('can_pins')}.",
+                f"CAN speed: {tfw.get('can_speed')}; CAN pins on the toolhead: "
+                f"{_firmware_field(tfw.get('can_pins') or 'see board documentation', th['sources'])}.",
                 "Verify there are exactly two 120-ohm terminating resistors on the bus (~60 ohms measured).",
             ]
         else:

@@ -138,8 +138,20 @@ class ToolheadTests(unittest.TestCase):
                 f"{toolhead_id} must say how an RP2040 is flashed",
             )
 
+    def test_stm32_toolhead_firmware_is_complete(self):
+        for toolhead_id, toolhead in self.catalog.toolheads.items():
+            fw = toolhead.get("firmware") or {}
+            if not str(fw.get("mcu", "")).startswith("STM32"):
+                continue
+            for field in ("bootloader", "clock"):
+                self.assertTrue(fw.get(field), f"{toolhead_id} has no {field}")
+                self.assertNotIn("see board documentation", fw[field], toolhead_id)
+            if "can" in (toolhead.get("connections") or []):
+                self.assertTrue(fw.get("can_pins"), f"{toolhead_id} has no CAN pins")
+                self.assertNotIn("see board documentation", fw["can_pins"], toolhead_id)
+
     def test_vendor_specific_firmware_links_to_the_board_page(self):
-        firmware = render_firmware_md(self.select("mellow_sht36_v2", "can"))
+        firmware = render_firmware_md(self.select("mellow_sb2040_v1_v2", "can"))
         self.assertIn("see the [board documentation](", firmware)
         self.assertIn("https://", firmware)
 

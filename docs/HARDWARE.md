@@ -121,15 +121,15 @@ CAN toolheads are flashed over CAN (CanBoot/Katapult); USB toolheads over USB.
 | Mellow FLY SB2040 PRO V3 (`mellow_sb2040_pro_v3`) | RP2040 | None (RP2040 UF2) | not applicable | CAN or RS232 | 1 Mbit/s | USB |
 | Mellow FLY SHT36 V3 (`mellow_sht36_v3`) | RP2040 | None (RP2040 UF2) | not applicable | CAN or RS232 | 1 Mbit/s | USB |
 | Mellow FLY SHT36 PRO (`mellow_sht36_pro`) | RP2040 | None (RP2040 UF2) | not applicable | see board documentation | 1 Mbit/s | USB |
-| Mellow FLY SHT36 V2 (`mellow_sht36_v2`) | STM32F072 | see board documentation | not applicable | see board documentation | 1 Mbit/s | USB |
+| Mellow FLY SHT36 V2 (`mellow_sht36_v2`) | STM32F072 | 8KiB with Katapult (pre-flashed), otherwise none | not applicable | PB8/PB9 | 1 Mbit/s | USB |
 | Mellow FLY SHT36 LIS3DH (`mellow_sht36_lis3dh`) | RP2040 | None (RP2040 UF2) | not applicable | see board documentation | 1 Mbit/s | USB |
 | LDO Nitehawk-SB (`ldo_nitehawk_sb`) | RP2040 (V2 may be STM32G0B1) | Katapult | not applicable | — | — | USB |
 | LDO Nitehawk-36 (`ldo_nitehawk_36`) | RP2040 | Katapult | not applicable | — | — | USB |
-| FYSETC SB CAN Toolhead (`fysetc_sb_can_toolhead`) | STM32F072 | see board documentation | 8MHz | see board documentation | 1 Mbit/s | — |
-| FYSETC SB Combo V2 (`fysetc_sb_combo_v2`) | STM32F072 | see board documentation | 8MHz | see board documentation | 1 Mbit/s | USB |
-| Mellow FLY SHT36/42 V1 (`mellow_sht36_v1`) | STM32F072 | see board documentation | 8MHz | see board documentation | 1 Mbit/s | USB |
-| FYSETC H36 Combo V2 (`fysetc_h36_combo_v2`) | STM32G431CBT3 | see board documentation | see board documentation | PA11/PA12 | 1 Mbit/s | USB |
-| FYSETC H42 Combo V1.0 (`fysetc_h42_combo`) | STM32G431CBT3 | see board documentation | see board documentation | PA11/PA12 | 1 Mbit/s | USB |
+| FYSETC SB CAN Toolhead (`fysetc_sb_can_toolhead`) | STM32F072 | None (DFU upload) | 8MHz | PB8/PB9 | 1 Mbit/s | — |
+| FYSETC SB Combo V2 (`fysetc_sb_combo_v2`) | STM32F072 | 8KiB with Katapult, otherwise none | 8MHz | PB8/PB9 | 1 Mbit/s | USB |
+| Mellow FLY SHT36/42 V1 (`mellow_sht36_v1`) | STM32F072 | 8KiB with Katapult, otherwise none | 8MHz | PB8/PB9 | 1 Mbit/s | USB |
+| FYSETC H36 Combo V2 (`fysetc_h36_combo_v2`) | STM32G431CBT3 | None (DFU upload); 8KiB with Katapult | 12MHz crystal | PA11/PA12 | 1 Mbit/s | USB |
+| FYSETC H42 Combo V1.0 (`fysetc_h42_combo`) | STM32G431CBT3 | None (DFU upload); 8KiB with Katapult | 12MHz crystal | PA11/PA12 | 1 Mbit/s | USB |
 | LDO Nitehawk-SB V2 (`ldo_nitehawk_sb_v2`) | STM32G0B1 | 8KiB with Katapult | 12MHz crystal | — | — | PA11/PA12 |
 
 ## Compatibility matrix
