@@ -41,6 +41,16 @@ def board_name(board: dict) -> str:
     return f"{escape(board['name'])} (`{board['id']}`)"
 
 
+def board_source(board: dict) -> str:
+    """First provenance entry: a clickable URL or the vendored reference path."""
+    for source in board.get("sources") or []:
+        text = str(source)
+        if text.startswith(("http://", "https://")):
+            return f"[link]({text})"
+        return f"`{escape(text)}`"
+    return "—"
+
+
 def can_label(board: dict) -> str:
     state = can_state(board)
     if state is True:
@@ -289,13 +299,13 @@ def build() -> str:
         "take the E sockets, so AWD there requires a toolhead board that drives the "
         "extruder; a board without `x1`/`y1` roles cannot run AWD at all.",
         "",
-        "| Mainboard | Native CAN | USB-to-CAN adapter | AWD |",
-        "| --- | --- | --- | --- |",
+        "| Mainboard | Native CAN | USB-to-CAN adapter | AWD | Source |",
+        "| --- | --- | --- | --- | --- |",
     ]
     for board in boards:
         lines.append(
             f"| {board_name(board)} | {can_label(board)} | {adapter_label(board)} | "
-            f"{awd_label(board)} |"
+            f"{awd_label(board)} | {board_source(board)} |"
         )
 
     lines += [

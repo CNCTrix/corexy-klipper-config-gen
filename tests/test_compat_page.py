@@ -150,7 +150,9 @@ class CompatPageTests(unittest.TestCase):
                 for line in text.splitlines()
                 if line.startswith(f"| {build_compat.board_name(board)} |")
             )
-            self.assertTrue(row.endswith(f"| {label} |"), row)
+            cells = [cell.strip() for cell in row.strip().strip("|").split("|")]
+            self.assertEqual(cells[3], label, row)
+            self.assertNotEqual(cells[4], "—", "the board row links its first source")
 
     def test_new_eight_driver_boards_are_listed_with_their_can_support(self):
         text = build_compat.build()

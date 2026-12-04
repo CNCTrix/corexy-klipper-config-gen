@@ -21,26 +21,26 @@ Bed sizes are the `X x Y x Z` build volumes in mm that `--bed` accepts.
 
 AWD needs four XY drivers. On an eight-driver board the second X and Y motors take the E sockets, so AWD there requires a toolhead board that drives the extruder; a board without `x1`/`y1` roles cannot run AWD at all.
 
-| Mainboard | Native CAN | USB-to-CAN adapter | AWD |
-| --- | --- | --- | --- |
-| BigTreeTech Octopus V1.1 (`octopus_v1_1`) | yes | not needed | toolhead board required |
-| BigTreeTech Octopus Pro V1.0 (`octopus_pro_v1_0`) | yes | not needed | toolhead board required |
-| BigTreeTech Octopus Pro V1.1 (`octopus_pro_v1_1`) | yes | not needed | toolhead board required |
-| LDO Leviathan V1.2 (`leviathan_v1_2`) | yes | not needed | — |
-| BigTreeTech Manta M8P V1.0 (`manta_m8p_v1_0`) | undocumented | recommended for CAN toolheads | toolhead board required |
-| BigTreeTech Manta M8P V1.1 (`manta_m8p_v1_1`) | yes | not needed | toolhead board required |
-| BigTreeTech Manta M8P V2.0 (`manta_m8p_v2_0`) | undocumented | recommended for CAN toolheads | toolhead board required |
-| BigTreeTech Kraken (`kraken`) | undocumented | recommended for CAN toolheads | toolhead board required |
-| Fysetc Spider (`spider`) | no | required for CAN toolheads | toolhead board required |
-| FYSETC Spider King (`spider_king`) | yes | not needed | direct |
-| BigTreeTech Octopus Max EZ (`octopus_max_ez`) | yes | not needed | direct |
-| Makerbase MKS Monster8 V1.0 (`monster8_v1_0`) | yes | not needed | — |
-| Mellow Super 8 HV (`mellow_super8_hv`) | undocumented | recommended for CAN toolheads | — |
-| Mellow Fly 9 (Flyboard FLY407ZG) (`mellow_flyboard_407zg`) | no | required for CAN toolheads | direct |
-| Mellow Fly-Super8 (`mellow_super8`) | undocumented | recommended for CAN toolheads | — |
-| Mellow Fly-Super8 Pro (H723) (`mellow_super8_pro`) | yes | not needed | — |
-| Fysetc Spider v3.0 (`spider_v3_0`) | yes | not needed | toolhead board required |
-| Makerbase MKS Monster8 V2.0 (`monster8_v2_0`) | yes | not needed | — |
+| Mainboard | Native CAN | USB-to-CAN adapter | AWD | Source |
+| --- | --- | --- | --- | --- |
+| BigTreeTech Octopus V1.1 (`octopus_v1_1`) | yes | not needed | toolhead board required | `reference/klipper-octopus-v1.1.cfg` |
+| BigTreeTech Octopus Pro V1.0 (`octopus_pro_v1_0`) | yes | not needed | toolhead board required | `reference/klipper-octopus-pro-v1.0.cfg` |
+| BigTreeTech Octopus Pro V1.1 (`octopus_pro_v1_1`) | yes | not needed | toolhead board required | `reference/klipper-octopus-pro-v1.1.cfg` |
+| LDO Leviathan V1.2 (`leviathan_v1_2`) | yes | not needed | — | `reference/ldo-leviathan-voron2.cfg` |
+| BigTreeTech Manta M8P V1.0 (`manta_m8p_v1_0`) | undocumented | recommended for CAN toolheads | toolhead board required | `reference/klipper-m8p-v1.0.cfg` |
+| BigTreeTech Manta M8P V1.1 (`manta_m8p_v1_1`) | yes | not needed | toolhead board required | `reference/klipper-m8p-v1.1.cfg` |
+| BigTreeTech Manta M8P V2.0 (`manta_m8p_v2_0`) | undocumented | recommended for CAN toolheads | toolhead board required | `reference/klipper-m8p-v2.0.cfg` |
+| BigTreeTech Kraken (`kraken`) | undocumented | recommended for CAN toolheads | toolhead board required | `reference/klipper-kraken.cfg` |
+| Fysetc Spider (`spider`) | no | required for CAN toolheads | toolhead board required | `reference/klipper-spider.cfg` |
+| FYSETC Spider King (`spider_king`) | yes | not needed | direct | `reference/klipper-spider-king.cfg` |
+| BigTreeTech Octopus Max EZ (`octopus_max_ez`) | yes | not needed | direct | `reference/btt-octopus-max-ez.cfg` |
+| Makerbase MKS Monster8 V1.0 (`monster8_v1_0`) | yes | not needed | — | `reference/klipper-mks-monster8.cfg` |
+| Mellow Super 8 HV (`mellow_super8_hv`) | undocumented | recommended for CAN toolheads | — | `reference/klipper-mellow-super8-hv.cfg` |
+| Mellow Fly 9 (Flyboard FLY407ZG) (`mellow_flyboard_407zg`) | no | required for CAN toolheads | direct | `reference/klipper-flyboard.cfg` |
+| Mellow Fly-Super8 (`mellow_super8`) | undocumented | recommended for CAN toolheads | — | `reference/mellow-super8-printer.cfg` |
+| Mellow Fly-Super8 Pro (H723) (`mellow_super8_pro`) | yes | not needed | — | `reference/mellow-super8-printer.cfg` |
+| Fysetc Spider v3.0 (`spider_v3_0`) | yes | not needed | toolhead board required | `reference/klipper-spider.cfg` |
+| Makerbase MKS Monster8 V2.0 (`monster8_v2_0`) | yes | not needed | — | `reference/mks-monster8-v2.cfg` |
 
 ## Mainboard firmware
 

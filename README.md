@@ -125,6 +125,10 @@ emulation**. The browser form requires a modern browser with JavaScript
 and WebAssembly (current Safari, Chrome, Edge or Firefox); very old browsers are
 not supported.
 
+The form installs a service worker: after one online visit that generates a
+config (which downloads the Pyodide runtime), it opens and generates again with
+no network. The cached copy is refreshed on the next online load.
+
 ## Automatic checks
 
 Before anything is called ready, GitHub runs:
@@ -132,6 +136,7 @@ Before anything is called ready, GitHub runs:
 - **Spec audit** — asserts documented hardware facts (NEMA 14 pancake = 200 steps, printer Z-motor counts, bed/Z geometry, probe list, CAN capability)
 - **Python tests** — 200+ tests covering generation, compatibility pairs, probes, homing, references and web-form assets
 - **Compatibility page drift check** — `tools/build_compat.py --check` fails when `docs/HARDWARE.md` falls behind `data/*.json`
+- **Catalog schemas** — `tools/gen_schemas.py --check` fails when `schemas/*.schema.json` is stale, and the tests validate every catalog, so a mistyped key or wrong type fails instead of being ignored
 - **Source link check** — `tools/check_sources.py` fetches every `sources[]` URL in `data/*.json` and fails on 404/410 or a network error, and requires every reference file to exist; hosts that block automated requests need a reason in `tools/source_link_allowlist.json`. Runs weekly (Mondays) and on demand via [`.github/workflows/source-links.yml`](.github/workflows/source-links.yml)
 - **Klipper config parser** — parses every `--matrix` bundle plus every toolhead, connection, design, component, probe, homing and AWD choice (723 configs) with Klipper's own `ConfigFileReader` on Linux, and fails on repeated sections or options
 - **Klipper config loader** — builds a protocol dictionary for every mainboard MCU and every toolhead chip, then loads all 900 `--matrix` bundles and every toolhead board through `klippy` in batch mode, so requirements a syntax parse cannot see (such as `axis:` on a `generic_cartesian` carriage) fail CI
