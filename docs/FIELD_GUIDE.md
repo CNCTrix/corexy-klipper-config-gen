@@ -29,7 +29,7 @@ The belt or gear reduction between the Z motor and the screw or belt, written li
 
 ### X/Y motion limits
 
-Klipper has one velocity and acceleration limit for X and Y moves, so the form groups them under **X and Y axis**. `--max-velocity` is the speed ceiling in mm/s (a CoreXY frame usually runs 300–500 mm/s; rigidity and hotend flow set the real limit). `--max-accel` is acceleration in mm/s² (3000–8000 after input shaping). `--square-corner-velocity` is how much speed is kept through a corner in mm/s (5–10 is typical). Blank keeps the profile value.
+Klipper has one velocity and acceleration limit for X and Y moves, so the form groups them under **X and Y axis**. `--max-velocity` is the speed ceiling in mm/s (a CoreXY frame usually runs 300–500 mm/s; rigidity and hotend flow set the real limit). `--max-accel` is acceleration in mm/s² (3000–8000 after input shaping). `--square-corner-velocity` is how much speed is kept through a corner in mm/s (5–10 is typical). All three are single `[printer]` values: Klipper applies them to every X and Y move, so there is no per-axis field to set. Blank keeps the profile value. Input shaping is the one per-axis measurement: `SHAPER_CALIBRATE` graphs X and Y separately and prints a recommended acceleration for each, so set `max_accel` to the lower of the two axes' recommendations and raise it only after both axes pass a test print.
 
 ### Z motion limits
 

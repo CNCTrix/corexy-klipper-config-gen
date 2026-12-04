@@ -598,7 +598,7 @@ function renderMachine() {
     ${text('build_y', 'Build depth Y (mm)', state.build_y, 'Leave blank to use the bed size.')}
     ${text('build_z', 'Build height Z (mm)', state.build_z, 'Leave blank for the standard height.')}
     <h3>X and Y axis</h3>
-    <p class="hint">Klipper has one velocity and acceleration limit for X and Y moves. Blank keeps the profile default shown.</p>
+    <p class="hint">Klipper has one velocity, acceleration and square corner velocity limit shared by X and Y. Blank keeps the profile default shown.</p>
     ${text('max_velocity', 'Max velocity, X/Y (mm/s)', state.max_velocity, 'Blank keeps ' + profileDefaults.max_velocity + '.')}
     ${text('max_accel', 'Max acceleration, X/Y (mm/s^2)', state.max_accel, 'Blank keeps ' + profileDefaults.max_accel + '.')}
     ${text('square_corner_velocity', 'Square corner velocity, X/Y (mm/s)', state.square_corner_velocity, 'Blank keeps ' + profileDefaults.square_corner_velocity + '.')}

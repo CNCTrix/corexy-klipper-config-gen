@@ -470,7 +470,7 @@
       "y",
       "mm/s"
     ],
-    "answer": "The ceiling for X and Y move speed in mm/s. Klipper applies one value to both axes. A CoreXY frame usually runs 300-500 mm/s, but rigidity and hotend flow set the real limit. Blank keeps the printer profile.",
+    "answer": "The ceiling for X and Y move speed in mm/s. Klipper applies one value to both axes. A CoreXY frame usually runs 300-500 mm/s, but rigidity and hotend flow set the real limit. Input shaping measures X and Y separately, so set the limit the slower axis can hold. Blank keeps the printer profile.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#xy-motion-limits"
   },
   {
@@ -484,7 +484,7 @@
       "y",
       "mm/s2"
     ],
-    "answer": "X and Y acceleration in mm/s^2. Higher values print faster but cause ringing and skipped steps; 3000-8000 is typical once input shaping is tuned. Blank keeps the printer profile.",
+    "answer": "X and Y acceleration in mm/s^2. Klipper applies one value to both axes. Higher values print faster but cause ringing and skipped steps; 3000-8000 is typical once input shaping is tuned. Input shaping measures X and Y separately, so set this to the lower of the two recommendations. Blank keeps the printer profile.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#xy-motion-limits"
   },
   {
@@ -524,7 +524,7 @@
       "speed",
       "mm/s"
     ],
-    "answer": "How much speed Klipper keeps through a corner, in mm/s. Lower values square the corners but slow the print; 5-10 is typical for CoreXY. Blank keeps the profile.",
+    "answer": "How much speed Klipper keeps through a corner, in mm/s. Klipper applies one value to both axes. Lower values square the corners but slow the print; 5-10 is typical for CoreXY. Blank keeps the profile.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#xy-motion-limits"
   },
   {
