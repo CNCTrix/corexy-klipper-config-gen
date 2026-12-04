@@ -550,6 +550,13 @@
       "can": {
         "native": true,
         "note": "CAN bus is also available on this board (Klipper generic config note)."
+      },
+      "supply": {
+        "board_input": "24 V (TMC5160 rail 24-48 V)",
+        "driver_hv": "48 V (two TMC5160 drivers)",
+        "hv_drivers": 2,
+        "note": "Only the two TMC5160 sockets take 48 V; the five TMC2209 drivers and the main input stay 24 V.",
+        "source": "https://ldomotion.com/products/voron-leviathan-v12"
       }
     },
     {
@@ -1074,6 +1081,12 @@
       "can": {
         "native": "unknown",
         "note": "CAN capability not stated in the downloaded upstream templates; verify against your board."
+      },
+      "supply": {
+        "board_input": "12/24 V",
+        "driver_hv": "48 V (onboard TMC2160, 24-60 V)",
+        "note": "All eight onboard drivers take the HV input; DCIN and BED IN stay 12/24 V.",
+        "source": "https://global.bttwiki.com/Kraken.html"
       }
     },
     {
@@ -1213,6 +1226,13 @@
       "can": {
         "native": false,
         "note": "No native CAN bus; a USB-to-CAN adapter is required for a CAN toolhead."
+      },
+      "supply": {
+        "board_input": "12/24 V (28 V max)",
+        "driver_hv": "48 V (two 60 V sockets, v2.2)",
+        "hv_drivers": 2,
+        "note": "Only the two 60 V driver sockets on v2.2 take 48 V; the board input is 28 V max.",
+        "source": "https://wiki.fysetc.com/docs/Spider"
       }
     },
     {
@@ -1343,7 +1363,8 @@
         "board_input": "12/24 V",
         "driver_hv": "48 V (four sockets rated <=55 V)",
         "note": "Only the four high-current driver sockets take 48 V; the board input stays 12/24 V.",
-        "source": "https://wiki.fysetc.com/docs/FYSETCSPIDERKING"
+        "source": "https://wiki.fysetc.com/docs/FYSETCSPIDERKING",
+        "hv_drivers": 4
       }
     },
     {
@@ -1830,6 +1851,12 @@
       "can": {
         "native": false,
         "note": "No native CAN bus; a toolhead board needs a USB-to-CAN adapter."
+      },
+      "supply": {
+        "board_input": "12/24 V (up to 32 V)",
+        "driver_hv": null,
+        "note": "No high-voltage driver input.",
+        "source": "https://mellow-3d.github.io/fly_407zg.html"
       }
     },
     {
@@ -1942,6 +1969,12 @@
       "can": {
         "native": "unknown",
         "note": "Mellow documents CAN on PB8/PB9 for the Fly-Super8 family; the vendor Klipper sample does not enable it, so verify before using a CAN toolhead."
+      },
+      "supply": {
+        "board_input": "12/24 V (up to 30 V)",
+        "driver_hv": "48 V (all eight driver sockets, up to 62 V)",
+        "note": "Driver power inputs take up to 62 V; a v1 board only has three 48 V sockets.",
+        "source": "https://mellow-3d.github.io/fly_super8.html"
       }
     },
     {

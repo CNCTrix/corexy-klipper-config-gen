@@ -228,7 +228,19 @@ class WiringPlanTests(unittest.TestCase):
         self.assertIn("| 48 V PSU: 200 W | 1 | needed |", text)
         self.assertNotIn("24 V supply ── mainboard ── X/Y/Z motors", text)
 
+    def test_partial_hv_board_keeps_the_other_motors_on_24v(self):
+        text = self.plan(board="leviathan_v1_2", psu_voltage="48")
+        self.assertIn("2 of 7 steppers run from a 48 V driver supply", text)
+        self.assertIn("| 5 stepper motors | 35 | the non-HV drivers stay on 24 V |", text)
+        self.assertIn("| 2 stepper motors | 14 |", text)
+        self.assertIn("Only the board's high-voltage driver sockets take 48 V", text)
+        self.assertIn("Board note: Only the two TMC5160 sockets take 48 V", text)
+
     def test_48v_is_rejected_without_a_driver_hv_input(self):
+        with self.assertRaises(ConfigError):
+            self.plan(board="mellow_super8_hv", psu_voltage="48")
+        with self.assertRaises(ConfigError):
+            self.plan(board="mellow_flyboard_407zg", psu_voltage="48")
         with self.assertRaises(ConfigError):
             self.plan(board="octopus_v1_1", psu_voltage="48")
         with self.assertRaises(ConfigError):

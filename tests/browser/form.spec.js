@@ -543,6 +543,32 @@ test('a rejection reason opens the step that owns it', async ({ page }) => {
   await expect(page.locator('#step')).toContainText('Mainboard');
 });
 
+test('a 48 V build writes both supplies into WIRING.md', async ({ page }) => {
+  generationOnly();
+  test.setTimeout(240000);
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('#advanced-mode').check();
+  await page.locator('#next').click();
+  await page.selectOption('#board', 'octopus_pro_v1_1');
+  await expect(page.locator('#psu_voltage')).toBeVisible();
+  await page.selectOption('#psu_voltage', '48');
+  await toReview(page);
+  await expect(page.locator('#step')).toContainText('24 V board + 48 V driver rail');
+  await page.locator('#generate').click();
+  await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 180000 });
+
+  const wiring = await downloadText(page, 'WIRING.md');
+  expect(wiring).toContain('## 3. Power supplies');
+  expect(wiring).toContain('### 24 V rail');
+  expect(wiring).toContain('### 48 V driver rail');
+  expect(wiring).toContain('| Stepper motors | 0 | on the 48 V rail |');
+  expect(wiring).toContain('200 W at 48 V');
+  expect(wiring).toContain('Never feed 48 V into VIN');
+  expect(wiring).toMatch(/\| 24 V PSU: \d+ W \| 1 \| needed \|/);
+  expect(wiring).toMatch(/\| 48 V PSU: 200 W \| 1 \| needed \|/);
+});
+
 test('generation produces four downloads', async ({ page }) => {
   generationOnly();
   test.setTimeout(180000);

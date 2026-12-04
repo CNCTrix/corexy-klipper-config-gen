@@ -1707,15 +1707,22 @@ def _power_budget(sel: Selection) -> dict[str, Any]:
         )
 
     hv = sel.psu_voltage == "48"
-    low_voltage_total = total - (motor_watts if hv else 0)
+    supply = sel.board.get("supply") or {}
+    hv_motors = motors
+    if hv and supply.get("hv_drivers"):
+        # Some boards only route their high-voltage sockets to a few drivers.
+        hv_motors = min(int(supply["hv_drivers"]), motors)
+    hv_watts = hv_motors * 7 if hv else 0
+    lv_motor_watts = motor_watts - hv_watts
+    low_voltage_total = bed + hotend + fans + electronics + lv_motor_watts
     recommended = size_for(low_voltage_total)
     aux_total = low_voltage_total - bed
     aux_recommended = size_for(aux_total)
     hv_recommended = 0
     if hv:
         hv_recommended = next(
-            (size for size in HV_PSU_WATTS if motor_watts * 1.5 <= size),
-            int((motor_watts * 1.5 + 49) // 50 * 50),
+            (size for size in HV_PSU_WATTS if hv_watts * 1.5 <= size),
+            int((hv_watts * 1.5 + 49) // 50 * 50),
         )
     return {
         "bed": bed,
@@ -1730,7 +1737,9 @@ def _power_budget(sel: Selection) -> dict[str, Any]:
         "aux_total": aux_total,
         "aux_recommended": aux_recommended,
         "hv": hv,
-        "hv_watts": motor_watts if hv else 0,
+        "hv_motors": hv_motors if hv else 0,
+        "lv_motor_watts": lv_motor_watts,
+        "hv_watts": hv_watts,
         "hv_recommended": hv_recommended,
         "total_amps": low_voltage_total / 24.0,
         "recommended_amps": recommended / 24.0,
@@ -2152,10 +2161,16 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         "",
     ]
     if budget["hv"]:
+        motor_scope = (
+            "The steppers run from a 48 V driver supply."
+            if budget["hv_motors"] == budget["motors"]
+            else f"{budget['hv_motors']} of {budget['motors']} steppers run from a 48 V "
+            "driver supply; the rest stay on 24 V."
+        )
         lines += [
-            f"The steppers run from a 48 V driver supply. {sel.board['name']} feeds "
-            "only its driver sockets from the HV input, so the board input, bed, "
-            "hotend, fans and toolhead stay on 24 V.",
+            f"{motor_scope} {sel.board['name']} feeds only its driver sockets from "
+            "the HV input, so the board input, bed, hotend, fans and toolhead stay "
+            "on 24 V.",
             "",
             "### 24 V rail",
             "",
@@ -2167,7 +2182,13 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         lines.append("| Bed heater | 0 | on mains, not on the 24 V supply |")
     lines.append(f"| Hotend heater | {budget['hotend']:.0f} | cartridge |")
     if budget["hv"]:
-        lines.append("| Stepper motors | 0 | on the 48 V rail |")
+        if budget["lv_motor_watts"]:
+            lines.append(
+                f"| {budget['motors'] - budget['hv_motors']:.0f} stepper motors "
+                f"| {budget['lv_motor_watts']:.0f} | the non-HV drivers stay on 24 V |"
+            )
+        else:
+            lines.append("| Stepper motors | 0 | on the 48 V rail |")
     else:
         lines.append(
             f"| {budget['motors']:.0f} stepper motors | {budget['motor_watts']:.0f} "
@@ -2201,7 +2222,7 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
             "",
             "| 48 V load | Watts | Note |",
             "| --- | --- | --- |",
-            f"| {budget['motors']:.0f} stepper motors | {budget['hv_watts']:.0f} "
+            f"| {budget['hv_motors']:.0f} stepper motors | {budget['hv_watts']:.0f} "
             "| 7 W each, planning allowance |",
             f"| **With 25 % headroom** | **{budget['hv_watts'] * 1.5:.0f}** "
             f"| **{budget['hv_recommended']} W at 48 V ({budget['hv_amps']:.1f} A)** |",
@@ -2215,6 +2236,13 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
             f"the {sel.board['name']} input, bed and fan outputs stay 12/24 V.",
             "- Use steppers rated for 48 V and set the TMC drivers for them; the "
             "higher voltage raises the speed ceiling, not the motor current.",
+        ]
+        if budget["lv_motor_watts"]:
+            lines.append(
+                "- Only the board's high-voltage driver sockets take 48 V; wire the "
+                "remaining drivers to the 24 V rail as the board's manual shows."
+            )
+        lines += [
             "",
         ]
         if supply.get("note"):

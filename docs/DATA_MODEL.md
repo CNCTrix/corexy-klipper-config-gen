@@ -75,6 +75,7 @@ boards[]
   supply                      optional; only boards whose input is documented
     board_input               e.g. "12/24 V"
     driver_hv                 e.g. "48 V (HV input)", or null when there is none
+    hv_drivers                optional count, when only some driver sockets are HV
     note, source              what HV feeds and where the rating comes from
 ```
 
@@ -82,9 +83,11 @@ boards[]
 
 `supply.driver_hv` is what allows `--psu-voltage 48`: the 48 V rail feeds the
 driver sockets only, so the board input, bed, hotend and fans stay on 24 V and
-`WIRING.md` shows both supplies. A board without the block, or with
-`driver_hv: null`, rejects 48 V. Only add a `supply` block from a vendor
-specification; do not guess one.
+`WIRING.md` shows both supplies. `hv_drivers` records boards where only some
+sockets are high voltage (Leviathan's two TMC5160s, Spider v2.2's two 60 V
+sockets, Spider King's four), so the remaining motors stay on the 24 V budget.
+A board without the block, or with `driver_hv: null`, rejects 48 V. Only add a
+`supply` block from a vendor specification; do not guess one.
 
 ## `data/toolheads.json`
 
