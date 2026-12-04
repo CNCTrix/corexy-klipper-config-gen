@@ -41,6 +41,30 @@ def board_name(board: dict) -> str:
     return f"{escape(board['name'])} (`{board['id']}`)"
 
 
+def source_status() -> dict | None:
+    """The weekly source check's last run, written by ``check_sources.py``."""
+    try:
+        return json.loads((ROOT / "tools" / "source_status.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def source_status_line() -> str:
+    status = source_status()
+    if not status:
+        return (
+            "Source links have not been checked yet; run "
+            "`python tools/check_sources.py --write-status tools/source_status.json`."
+        )
+    problems = len(status.get("problems") or [])
+    detail = "all reachable" if not problems else f"{problems} need attention"
+    return (
+        f"Source links last checked **{escape(status['checked'])}**: "
+        f"{status['urls']} URLs and {status['references']} reference files, {detail}. "
+        "The weekly `source-links` workflow rewrites this date."
+    )
+
+
 def board_source(board: dict) -> str:
     """First provenance entry: a clickable URL or the vendored reference path."""
     for source in board.get("sources") or []:
@@ -299,6 +323,8 @@ def build() -> str:
         "take the E sockets, so AWD there requires a toolhead board that drives the "
         "extruder; a board without `x1`/`y1` roles cannot run AWD at all.",
         "",
+        source_status_line(),
+        "",
         "| Mainboard | Native CAN | USB-to-CAN adapter | AWD | Source |",
         "| --- | --- | --- | --- | --- |",
     ]
@@ -461,14 +487,15 @@ def build() -> str:
         "",
         "### Motors",
         "",
-        "| Motor | Full steps/rotation | Run current | Note |",
-        "| --- | --- | --- | --- |",
+        "| Motor | Full steps/rotation | Run current | Rated current | Note |",
+        "| --- | --- | --- | --- | --- |",
     ]
     for motor in components["motors"]:
         lines.append(
             f"| {escape(motor['name'])} (`{motor['id']}`) | "
             f"{optional(motor.get('full_steps_per_rotation'))} | "
-            f"{optional(motor.get('run_current'))} | {optional(motor.get('notes'))} |"
+            f"{optional(motor.get('run_current'))} | "
+            f"{optional(motor.get('rated_current'))} | {optional(motor.get('notes'))} |"
         )
 
     lines += [

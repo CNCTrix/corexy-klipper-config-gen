@@ -21,6 +21,8 @@ Bed sizes are the `X x Y x Z` build volumes in mm that `--bed` accepts.
 
 AWD needs four XY drivers. On an eight-driver board the second X and Y motors take the E sockets, so AWD there requires a toolhead board that drives the extruder; a board without `x1`/`y1` roles cannot run AWD at all.
 
+Source links last checked **2026-12-04**: 49 URLs and 49 reference files, all reachable. The weekly `source-links` workflow rewrites this date.
+
 | Mainboard | Native CAN | USB-to-CAN adapter | AWD | Source |
 | --- | --- | --- | --- | --- |
 | BigTreeTech Octopus V1.1 (`octopus_v1_1`) | yes | not needed | toolhead board required | `reference/klipper-octopus-v1.1.cfg` |
@@ -281,16 +283,16 @@ Starting values for 42 components. Run current, rotation distance and pressure a
 
 ### Motors
 
-| Motor | Full steps/rotation | Run current | Note |
-| --- | --- | --- | --- |
-| NEMA 14 pancake — 36 mm face, 20 mm body, 1.8° (most common) (`nema14_pancake_20`) | 200 | 0.8 | 36 mm NEMA 14 faceplate, 20 mm body. Rated 1.0 A; 0.8 A is a safe starting point. |
-| LDO 36STH20-1004AHG — NEMA 14 pancake, 1.8°, 20 mm (`ldo_36sth20`) | 200 | 0.8 | 36 mm face, 20 mm body, 1.8°, 200 steps/rev, 1.0 A rated. Standard Clockwork 2 / Galileo / Orbiter motor. |
-| NEMA 14 pancake — 36 mm face, 17 mm body, 1.8° (`nema14_pancake_17`) | 200 | 0.8 | Shorter 17 mm body for space-constrained toolheads. Rated 1.0 A. |
-| LDO 36STH17-1004AHG — NEMA 14 pancake, 1.8°, 17 mm (`ldo_36sth17`) | 200 | 0.8 | 36 mm face, 17 mm body, 1.8°, 200 steps/rev, 1.0 A rated. |
-| NEMA 14 pancake — 36 mm, 0.9° (less common) (`nema14_pancake_0_9`) | 400 | 0.8 | Only if your motor is genuinely 0.9°. Most NEMA 14 pancake extruder motors are 1.8°. |
-| NEMA 17 — 1.8° (larger, uncommon on modern toolheads) (`nema17_1_8`) | 200 | 0.8 | — |
-| NEMA 17 — 0.9° (`nema17_0_9`) | 400 | 0.8 | — |
-| Bondtech LGX Lite motor — NEMA 14 pancake, 1.8° (`lgx_lite_motor`) | 200 | 0.8 | — |
+| Motor | Full steps/rotation | Run current | Rated current | Note |
+| --- | --- | --- | --- | --- |
+| NEMA 14 pancake — 36 mm face, 20 mm body, 1.8° (most common) (`nema14_pancake_20`) | 200 | 0.8 | 1.0 | 36 mm NEMA 14 faceplate, 20 mm body. Rated 1.0 A; 0.8 A is a safe starting point. |
+| LDO 36STH20-1004AHG — NEMA 14 pancake, 1.8°, 20 mm (`ldo_36sth20`) | 200 | 0.6 | 0.75 | 36 mm face, 20 mm body, 1.8°, 200 steps/rev. Bondtech rates the 36STH20 at 1.0 A peak and 750 mA continuous; 0.6 A is within its 0.45–0.60 A recommendation. |
+| NEMA 14 pancake — 36 mm face, 17 mm body, 1.8° (`nema14_pancake_17`) | 200 | 0.8 | 1.0 | Shorter 17 mm body for space-constrained toolheads. Rated 1.0 A. |
+| LDO 36STH17-1004AHG — NEMA 14 pancake, 1.8°, 17 mm (`ldo_36sth17`) | 200 | 0.5 | 0.55 | 36 mm face, 17 mm body, 1.8°, 200 steps/rev. Bondtech rates the 36STH17 at 1.0 A peak and 550 mA continuous; 0.5 A keeps it under that limit. |
+| NEMA 14 pancake — 36 mm, 0.9° (less common) (`nema14_pancake_0_9`) | 400 | 0.8 | 1.0 | Only if your motor is genuinely 0.9°. Most NEMA 14 pancake extruder motors are 1.8°. |
+| NEMA 17 — 1.8° (larger, uncommon on modern toolheads) (`nema17_1_8`) | 200 | 0.8 | 1.5 | Typical 40 mm NEMA 17 rated 1.5 A per phase; check the label on your motor. |
+| NEMA 17 — 0.9° (`nema17_0_9`) | 400 | 0.8 | 1.5 | Typical 40 mm NEMA 17 rated 1.5 A per phase; check the label on your motor. |
+| Bondtech LGX Lite motor — NEMA 14 pancake, 1.8° (`lgx_lite_motor`) | 200 | 0.6 | 0.75 | Bondtech rates the supplied 36STH20 at 1.0 A peak and 750 mA continuous, and recommends 0.45–0.60 A. |
 
 ### Part-cooling fans
 

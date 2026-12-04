@@ -154,6 +154,13 @@ class CompatPageTests(unittest.TestCase):
             self.assertEqual(cells[3], label, row)
             self.assertNotEqual(cells[4], "—", "the board row links its first source")
 
+    def test_the_weekly_source_check_date_is_shown(self):
+        text = build_compat.build()
+        self.assertIn("Source links last checked", text)
+        status = build_compat.source_status()
+        if status:
+            self.assertIn(status["checked"], text)
+
     def test_new_eight_driver_boards_are_listed_with_their_can_support(self):
         text = build_compat.build()
         expected = {
