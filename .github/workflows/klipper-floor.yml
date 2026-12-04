@@ -1,0 +1,48 @@
+name: Klipper floor
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/**"
+      - "corexycfg/**"
+      - "tools/**"
+      - "tests/**"
+  pull_request:
+    paths:
+      - "data/**"
+      - "corexycfg/**"
+      - "tools/**"
+      - "tests/**"
+
+jobs:
+  floor:
+    name: Load every bundle against Klipper v0.14.0
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Clone the oldest supported Klipper
+        env:
+          KLIPPER_REF: v0.14.0
+        run: bash tools/clone_klipper.sh "$RUNNER_TEMP/klipper"
+      - name: Install Klipper host requirements
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libffi-dev gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi
+          python -m pip install --upgrade pip wheel setuptools
+          python -m pip install -r "$RUNNER_TEMP/klipper/scripts/klippy-requirements.txt"
+      - name: Build Klipper MCU dictionaries
+        run: python tools/klipper_dicts.py "$RUNNER_TEMP/klipper" "$RUNNER_TEMP/dicts"
+      - name: Klipper config-parse smoke test
+        env:
+          KLIPPER_DIR: ${{ runner.temp }}/klipper
+        run: python tests/test_klipper_parse.py -v
+      - name: Klipper config-load smoke test
+        env:
+          KLIPPER_DIR: ${{ runner.temp }}/klipper
+          KLIPPER_DICTS: ${{ runner.temp }}/dicts
+          KLIPPER_REQUIRE_LOAD: "1"
+        run: python tests/test_klipper_load.py -v

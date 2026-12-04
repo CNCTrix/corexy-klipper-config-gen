@@ -363,8 +363,9 @@ bed using 4, 3 or 2 Z motors. The CLI equivalents are `--xy-drive ab|awd` and
 `--z-motors 2|3|4`; the choice is recorded in `manifest.json` as `xy_drive` and
 `z_motors`.
 
-AWD renders `kinematics: generic_cartesian`, so it needs a Klipper version with
-generic Cartesian kinematics, wired X and Y endstops (one DIAG pin per motor is not
+AWD renders `kinematics: generic_cartesian`, so it needs Klipper **v0.14.0 or newer**,
+the first release with generic Cartesian kinematics and `[lis3dh]`; that release is
+also the oldest the floor job loads every bundle against. Wired X and Y endstops (one DIAG pin per motor is not
 enough) and a board with four XY driver slots. The Mellow Fly 9 (Flyboard FLY407ZG)
 covers 4 XY + 4 Z + E with nine drivers. The Octopus V1.1/Pro, Spider, Manta M8P and
 Kraken only have eight driver sockets, so there the second X and Y motors take the

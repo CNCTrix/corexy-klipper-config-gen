@@ -21,6 +21,8 @@ its own board's MCU, on both x86_64 and arm64.
 2. Install a web interface:
    - [Mainsail](https://docs.mainsail.xyz/) — uncomment `[include mainsail.cfg]` in the generated `printer.cfg`
    - [Fluidd](https://docs.fluidd.xyz/) — uncomment `[include fluidd.cfg]`
+   Use Klipper v0.14.0 or newer: AWD needs `generic_cartesian` and the Mellow
+   LIS3DH boards need `[lis3dh]`, both first shipped in that release.
 3. Put the generated files in `~/printer_data/config/` (or wherever your Klipper
    installation expects `printer.cfg`):
    - `printer.cfg`
