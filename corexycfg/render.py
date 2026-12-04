@@ -1660,9 +1660,12 @@ def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str
 
 # Conservative 24 V chassis-wiring gauges for a continuous current. They are a
 # starting point, not a substitute for the wire's own rating or local code.
-WIRE_GAUGES = ((10, "18 AWG"), (15, "16 AWG"), (20, "14 AWG"), (30, "12 AWG"))
+WIRE_GAUGES = (
+    (10, "18 AWG"), (15, "16 AWG"), (20, "14 AWG"), (30, "12 AWG"),
+    (40, "10 AWG"), (55, "8 AWG"), (70, "6 AWG"), (95, "4 AWG"),
+)
 STANDARD_PSU_WATTS = (350, 500, 600, 750, 1000)
-FUSE_SIZES = (5, 6, 10, 13, 15, 16, 20, 25, 30, 40)
+FUSE_SIZES = (5, 6, 10, 13, 15, 16, 20, 25, 30, 40, 50, 60, 80, 100, 125, 150, 200)
 
 
 def _wire_for(amps: float) -> str:
@@ -1676,7 +1679,7 @@ def _next_fuse(amps: float) -> str:
     for size in FUSE_SIZES:
         if amps <= size:
             return str(size)
-    return "40 or larger"
+    return str(FUSE_SIZES[-1])
 
 
 def _power_budget(sel: Selection) -> dict[str, Any]:
@@ -1686,29 +1689,40 @@ def _power_budget(sel: Selection) -> dict[str, Any]:
     motors = (2 if sel.xy_drive == "ab" else 4) + sel.z_motors + 1
     motor_watts = motors * 7
     pins = sel.pins or {}
-    fans = int((sel.fans or {}).get("count", 1)) * 5 + 5
-    if pins.get("controller_fan_pin"):
-        fans += 5
-    if pins.get("caselight_pin"):
-        fans += 5
-    electronics = 20
+    part_fans = int((sel.fans or {}).get("count", 1)) * 5
+    hotend_fan = 5 if (sel.hotend_fan or {}).get("id") != "none" else 0
+    controller_fan = 5 if pins.get("controller_fan_pin") else 0
+    case_light = 10 if pins.get("caselight_pin") else 0
+    rgb = 2 if (sel.rgb or {}).get("id") not in (None, "none") else 0
+    fans = part_fans + hotend_fan + controller_fan + case_light + rgb
+    electronics = 20 + (3 if sel.toolhead else 0)
     total = bed + hotend + motor_watts + fans + electronics
-    wanted = total * 1.25
-    recommended = next(
-        (size for size in STANDARD_PSU_WATTS if wanted <= size),
-        int((wanted + 99) // 100 * 100),
-    )
+
+    def size_for(watts: float) -> int:
+        wanted = watts * 1.25
+        return next(
+            (size for size in STANDARD_PSU_WATTS if wanted <= size),
+            int((wanted + 99) // 100 * 100),
+        )
+
+    recommended = size_for(total)
+    aux_total = total - bed
+    aux_recommended = size_for(aux_total)
     return {
         "bed": bed,
         "hotend": hotend,
         "motors": motors,
         "motor_watts": motor_watts,
         "fans": fans,
+        "part_fans": part_fans,
         "electronics": electronics,
         "total": total,
         "recommended": recommended,
+        "aux_total": aux_total,
+        "aux_recommended": aux_recommended,
         "total_amps": total / 24.0,
         "recommended_amps": recommended / 24.0,
+        "aux_amps": aux_recommended / 24.0,
     }
 
 
@@ -2035,7 +2049,7 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
     lines += [
         f"| Hotend heater | {budget['hotend']:.0f} | cartridge |",
         f"| {budget['motors']:.0f} stepper motors | {budget['motor_watts']:.0f} | 7 W each, planning allowance |",
-        f"| Fans and LEDs | {budget['fans']:.0f} | part, hotend, controller fans and lights |",
+        f"| Fans and LEDs | {budget['fans']:.0f} | part, hotend and controller fans plus lights |",
         f"| Mainboard, toolhead, probe | {budget['electronics']:.0f} | electronics allowance |",
         f"| **Total** | **{budget['total']:.0f}** | |",
         f"| **With 25 % headroom** | **{budget['total'] * 1.25:.0f}** | **{budget['recommended']} W at 24 V ({budget['recommended_amps']:.1f} A)** |",
@@ -2044,7 +2058,17 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         f"({budget['recommended_amps']:.1f} A) continuous. The headroom covers "
         "cold-start inrush and a hot enclosure; check that the nameplate rating is "
         "continuous, not peak.",
+        "",
+        "**24 V and PSU wiring**",
+        "",
+        f"- PSU + → fuse or breaker of at least {_next_fuse(budget['recommended_amps'] * 1.25)} A "
+        f"→ mainboard and toolhead power.",
+        f"- Feed wire: {_wire_for(budget['recommended_amps'])} minimum for "
+        f"{budget['recommended_amps']:.1f} A.",
+        "- The PSU's own mains input needs a fuse or switch, protective earth and a "
+        "strain-relieved compartment separate from the low-voltage side.",
     ]
+    lines.append("")
     if sel.bed_power == "ac":
         lines.append(
             "The bed runs from mains through the SSR and does not load the 24 V "
@@ -2052,15 +2076,17 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         )
     if sel.bed_power == "dc" and watts > 350:
         lines.append(
-            f"The DC bed alone is {watts:g} W ({watts / 24.0:.1f} A). Give it its "
-            f"own supply of at least {watts * 1.25:.0f} W, or use an AC bed, rather "
-            "than sharing one supply with the motors and hotend."
+            f"The DC bed alone is {watts:g} W ({watts / 24.0:.1f} A). Either size "
+            f"one supply for everything, as above, or give the bed its own supply "
+            f"of at least {watts * 1.25:.0f} W and run the rest on "
+            f"{budget['aux_recommended']} W ({budget['aux_amps']:.1f} A)."
         )
     lines += [
         "",
-        "Budget assumptions: 7 W per stepper, 5 W per fan, 20 W for the boards and "
-        "probe, and 100 W for the hotend unless you set a rating. Replace them with "
-        "measured values when you have them.",
+        "Budget assumptions: 7 W per stepper, 5 W per part, hotend and controller "
+        "fan, 10 W for a case light, 20 W for the mainboard and probe plus 3 W for "
+        "a toolhead board, and 100 W for the hotend unless you set a rating. Replace "
+        "them with measured values when you have them.",
         "",
         "The Klipper host (Pi, CM4 or CB1) needs its own 5 V supply unless the "
         "mainboard powers it; check your board's host notes.",

@@ -12,7 +12,7 @@ Updated: 2026-12-04
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`;
   every action is pinned by commit SHA and Dependabot proposes weekly bumps.
-- **Tests:** `unittest` (337 tests, 8 skipped without Klipper env vars) and
+- **Tests:** `unittest` (339 tests, 8 skipped without Klipper env vars) and
   Playwright (126 tests; 115 run, 11 Android generation/offline tests skip).
 
 ## What works
