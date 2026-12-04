@@ -17,7 +17,33 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
 class ConfigError(ValueError):
-    """Raised for an invalid selection or malformed data file."""
+    """Raised for an invalid selection or malformed data file.
+
+    ``reason`` is a stable code (``unknown-board``, ``awd-needs-toolhead``,
+    ``z-drivers``) that the CLI's ``--explain`` and the guided form use to send
+    the user to the step that caused the rejection.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        reason: str = "invalid",
+        field: str = "",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.reason = reason
+        self.field = field
+        self.details = details or {}
+
+    def as_dict(self) -> dict[str, Any]:
+        payload: dict[str, Any] = {"reason": self.reason, "message": str(self)}
+        if self.field:
+            payload["field"] = self.field
+        if self.details:
+            payload["details"] = self.details
+        return payload
 
 
 def _load(filename: str) -> dict[str, Any]:
@@ -309,7 +335,10 @@ class Catalog:
         bed = str(bed)
         if printer_id not in self.printers:
             raise ConfigError(
-                f"unknown printer {printer_id!r}; choose from {', '.join(self.printer_options())}"
+                f"unknown printer {printer_id!r}; choose from {', '.join(self.printer_options())}",
+                reason="unknown-printer",
+                field="printer",
+                details={"printer": printer_id},
             )
         printer = self.printers[printer_id]
 
@@ -319,7 +348,14 @@ class Catalog:
             offered = ", ".join(option.upper() for option in drive_options)
             raise ConfigError(
                 f"{printer['name']} offers {offered} XY drive, not "
-                f"{resolved_drive.upper()}"
+                f"{resolved_drive.upper()}",
+                reason="xy-drive",
+                field="printer",
+                details={
+                    "printer": printer_id,
+                    "drive": resolved_drive,
+                    "allowed": drive_options,
+                },
             )
 
         revisions = index_by_id(printer["revisions"], "revision")
@@ -327,7 +363,10 @@ class Catalog:
         if revision_id not in revisions:
             raise ConfigError(
                 f"unknown revision {revision_id!r} for {printer_id}; "
-                f"choose from {', '.join(revisions)}"
+                f"choose from {', '.join(revisions)}",
+                reason="unknown-revision",
+                field="printer",
+                details={"printer": printer_id, "revision": revision_id},
             )
         revision = revisions[revision_id]
 
@@ -337,7 +376,14 @@ class Catalog:
         if requested_z not in z_options:
             listed = str(z_options)[1:-1]
             raise ConfigError(
-                f"{printer['name']} supports {listed} Z motors, not {requested_z}"
+                f"{printer['name']} supports {listed} Z motors, not {requested_z}",
+                reason="z-motor-option",
+                field="printer",
+                details={
+                    "printer": printer_id,
+                    "requested": requested_z,
+                    "allowed": z_options,
+                },
             )
         custom_bed = bed not in printer["sizes"]
         if custom_bed:
@@ -525,7 +571,10 @@ class Catalog:
 
         if board_id not in self.boards:
             raise ConfigError(
-                f"unknown board {board_id!r}; choose from {', '.join(self.board_options())}"
+                f"unknown board {board_id!r}; choose from {', '.join(self.board_options())}",
+                reason="unknown-board",
+                field="board",
+                details={"board": board_id},
             )
         board = self.boards[board_id]
 
@@ -534,7 +583,10 @@ class Catalog:
         if variant_id not in variants:
             raise ConfigError(
                 f"unknown variant {variant_id!r} for {board_id}; "
-                f"choose from {', '.join(variants)}"
+                f"choose from {', '.join(variants)}",
+                reason="board-variant",
+                field="board",
+                details={"board": board_id, "variant": variant_id},
             )
         variant = variants[variant_id]
 
@@ -543,7 +595,10 @@ class Catalog:
         if firmware_id not in firmwares:
             raise ConfigError(
                 f"unknown firmware option {firmware_id!r} for {board_id}; "
-                f"choose from {', '.join(firmwares)}"
+                f"choose from {', '.join(firmwares)}",
+                reason="firmware-option",
+                field="board",
+                details={"board": board_id, "firmware": firmware_id},
             )
         firmware = firmwares[firmware_id]
 
@@ -555,7 +610,10 @@ class Catalog:
             if toolhead_id not in self.toolheads:
                 raise ConfigError(
                     f"unknown toolhead {toolhead_id!r}; "
-                    f"choose from {', '.join(self.toolhead_options())}"
+                    f"choose from {', '.join(self.toolhead_options())}",
+                    reason="unknown-toolhead",
+                    field="toolhead",
+                    details={"toolhead": toolhead_id},
                 )
             toolhead = self.toolheads[toolhead_id]
 
@@ -567,7 +625,10 @@ class Catalog:
             if toolhead_variant_id not in variants:
                 raise ConfigError(
                     f"unknown toolhead variant {toolhead_variant_id!r} for {toolhead_id}; "
-                    f"choose from {', '.join(variants)}"
+                    f"choose from {', '.join(variants)}",
+                    reason="toolhead-variant",
+                    field="toolhead",
+                    details={"toolhead": toolhead_id, "variant": toolhead_variant_id},
                 )
             toolhead_variant = variants[toolhead_variant_id]
 
@@ -575,7 +636,14 @@ class Catalog:
             if connection not in toolhead["connections"]:
                 raise ConfigError(
                     f"connection {connection!r} is not supported by {toolhead_id}; "
-                    f"choose from {', '.join(toolhead['connections'])}"
+                    f"choose from {', '.join(toolhead['connections'])}",
+                    reason="toolhead-connection",
+                    field="toolhead",
+                    details={
+                        "toolhead": toolhead_id,
+                        "connection": connection,
+                        "allowed": list(toolhead["connections"]),
+                    },
                 )
 
             override = toolhead_variant.get("override")
@@ -588,19 +656,28 @@ class Catalog:
             toolhead_pins = deep_merge(toolhead["pins"], override.get("pins", {}))
             toolhead_driver = deep_merge(toolhead["driver"], override.get("driver", {}))
         elif connection:
-            raise ConfigError("--connection requires --toolhead")
+            raise ConfigError(
+                "--connection requires --toolhead",
+                reason="connection-without-toolhead",
+                field="toolhead",
+            )
 
         can_adapter = None
         if can_adapter_id:
             if can_adapter_id not in self.can_adapters:
                 raise ConfigError(
                     f"unknown CAN adapter {can_adapter_id!r}; "
-                    f"choose from {', '.join(self.can_adapter_options())}"
+                    f"choose from {', '.join(self.can_adapter_options())}",
+                    reason="can-adapter",
+                    field="toolhead",
+                    details={"adapter": can_adapter_id},
                 )
             can_adapter = self.can_adapters[can_adapter_id]
             if connection != "can":
                 raise ConfigError(
-                    "--can-adapter requires a CAN toolhead (--toolhead with --connection can)"
+                    "--can-adapter requires a CAN toolhead (--toolhead with --connection can)",
+                    reason="can-adapter-connection",
+                    field="toolhead",
                 )
             if board["can"]["native"] is True:
                 compat_warnings.append(
@@ -621,7 +698,10 @@ class Catalog:
             if toolhead_design_id not in self.designs:
                 raise ConfigError(
                     f"unknown toolhead design {toolhead_design_id!r}; "
-                    f"choose from {', '.join(self.design_options())}"
+                    f"choose from {', '.join(self.design_options())}",
+                    reason="unknown-design",
+                    field="design",
+                    details={"design": toolhead_design_id},
                 )
             design = self.designs[toolhead_design_id]
 
@@ -658,7 +738,10 @@ class Catalog:
                 index = index_by_id(self.components[kind], kind)
                 if key not in index:
                     raise ConfigError(
-                        f"unknown {kind[:-1]} {key!r}; choose from {', '.join(index)}"
+                        f"unknown {kind[:-1]} {key!r}; choose from {', '.join(index)}",
+                        reason="unknown-component",
+                        field="design",
+                        details={"kind": kind, "id": key},
                     )
                 component_values[kind] = index[key]
 
@@ -696,12 +779,25 @@ class Catalog:
                     )
 
         if xy_homing not in ("endstop", "sensorless"):
-            raise ConfigError("xy_homing must be 'endstop' or 'sensorless'")
+            raise ConfigError(
+                "xy_homing must be 'endstop' or 'sensorless'",
+                reason="homing",
+                field="probe",
+                details={"xy_homing": xy_homing},
+            )
         if z_homing not in ("endstop", "probe"):
-            raise ConfigError("z_homing must be 'endstop' or 'probe'")
+            raise ConfigError(
+                "z_homing must be 'endstop' or 'probe'",
+                reason="homing",
+                field="probe",
+                details={"z_homing": z_homing},
+            )
         if probe_id and probe_id not in self.probes:
             raise ConfigError(
-                f"unknown probe {probe_id!r}; choose from {', '.join(self.probe_options())}"
+                f"unknown probe {probe_id!r}; choose from {', '.join(self.probe_options())}",
+                reason="unknown-probe",
+                field="probe",
+                details={"probe": probe_id},
             )
         probe = self.probes[probe_id or "inductive"]
         if probe["id"] in ("none", "sensorless"):
@@ -774,21 +870,30 @@ class Catalog:
             if xy_homing == "sensorless":
                 raise ConfigError(
                     "AWD needs wired X and Y endstops; sensorless homing has one DIAG "
-                    "pin per motor and this generator only knows X and Y"
+                    "pin per motor and this generator only knows X and Y",
+                    reason="awd-endstops",
+                    field="probe",
+                    details={"printer": printer_id, "drive": "awd"},
                 )
             for extra in ("x1", "y1"):
                 if extra not in pins:
                     raise ConfigError(
                         f"board {board_id} has no {extra.upper()} driver slot; AWD needs "
                         "four XY drivers (a nine-driver board such as the Mellow "
-                        "Flyboard FLY407ZG has them)"
+                        "Flyboard FLY407ZG has them)",
+                        reason="awd-slots",
+                        field="board",
+                        details={"board": board_id, "missing": extra},
                     )
             if not toolhead_drives_extruder and awd_needs_toolhead(board):
                 raise ConfigError(
                     f"board {board_id} has no free driver socket once X, Y and the "
                     "Z motors are wired, so AWD moves the second X and Y motors into "
                     "the E sockets; add a toolhead board that drives the extruder, or "
-                    "choose a board with nine or more driver sockets"
+                    "choose a board with nine or more driver sockets",
+                    reason="awd-needs-toolhead",
+                    field="toolhead",
+                    details={"board": board_id, "drive": "awd"},
                 )
         needed = ["x", "y"] + (["x1", "y1"] if resolved_drive == "awd" else []) + ["z0", "bed"]
         if not toolhead_drives_extruder:
@@ -799,16 +904,31 @@ class Catalog:
             if key == "e":
                 raise ConfigError(
                     f"board {board_id} has no extruder driver pins; add a toolhead "
-                    "board with its own extruder driver or choose a board with an E driver"
+                    "board with its own extruder driver or choose a board with an E driver",
+                    reason="extruder-driver",
+                    field="board",
+                    details={"board": board_id},
                 )
-            raise ConfigError(f"board {board_id} is missing pin role {key!r}")
+            raise ConfigError(
+                f"board {board_id} is missing pin role {key!r}",
+                reason="missing-role",
+                field="board",
+                details={"board": board_id, "role": key},
+            )
 
         z_needed = requested_z
         z_roles = sorted(role for role in pins if re.fullmatch(r"z\d+", role))
         if len(z_roles) < z_needed or any(f"z{index}" not in pins for index in range(z_needed)):
             raise ConfigError(
                 f"board {board_id} exposes {len(z_roles)} Z driver(s); "
-                f"{printer['name']} needs {z_needed}"
+                f"{printer['name']} needs {z_needed}",
+                reason="z-drivers",
+                field="board",
+                details={
+                    "board": board_id,
+                    "available": len(z_roles),
+                    "needed": z_needed,
+                },
             )
 
         resolved_probe_x = str(

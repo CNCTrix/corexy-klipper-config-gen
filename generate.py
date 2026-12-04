@@ -173,6 +173,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="exit non-zero while the bundle still contains REPLACE_WITH values",
     )
+    parser.add_argument(
+        "--explain",
+        action="store_true",
+        help="print a machine-readable reason when a selection is rejected",
+    )
     return parser
 
 
@@ -639,6 +644,9 @@ def main(argv: list[str] | None = None) -> int:
         manifest = write_bundle(selection, out_dir, generated_on)
     except ConfigError as exc:
         print(f"error: {exc}", file=sys.stderr)
+        if args.explain:
+            payload = json.dumps(exc.as_dict(), sort_keys=True)
+            print(f"reason: {payload}", file=sys.stderr)
         return 2
 
     report = manifest["validation"]
