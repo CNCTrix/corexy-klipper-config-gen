@@ -1864,8 +1864,9 @@
       "supply": {
         "board_input": "12/24 V (up to 32 V)",
         "driver_hv": null,
-        "note": "No high-voltage driver input.",
-        "source": "https://mellow-3d.github.io/fly_407zg.html"
+        "note": "No high-voltage driver input; the BED output is rated 6 A at 24 V (3 A at 12 V).",
+        "bed_output_amps": 6,
+        "source": "https://mellow.klipper.cn/en/docs/ProductDoc/MainBoard/fly-f407zg"
       }
     },
     {

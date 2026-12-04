@@ -76,6 +76,18 @@ class CompatPageTests(unittest.TestCase):
             if firmware.get("mcu"):
                 self.assertIn(firmware["mcu"], text)
 
+    def test_bed_output_ratings_are_listed(self):
+        text = build_compat.build()
+        documented = [
+            board
+            for board in self.boards
+            if (board.get("supply") or {}).get("bed_output_amps")
+        ]
+        self.assertTrue(documented, "no board records a BED output rating")
+        for board in documented:
+            amps = board["supply"]["bed_output_amps"]
+            self.assertIn(f"{amps:g} A", text, f"{board['id']} BED rating is missing")
+
     def test_every_section_is_present(self):
         text = build_compat.build()
         for heading in (
@@ -152,7 +164,10 @@ class CompatPageTests(unittest.TestCase):
             )
             cells = [cell.strip() for cell in row.strip().strip("|").split("|")]
             self.assertEqual(cells[3], label, row)
-            self.assertNotEqual(cells[4], "—", "the board row links its first source")
+            self.assertEqual(
+                cells[4], build_compat.bed_output_label(board), row
+            )
+            self.assertNotEqual(cells[5], "—", "the board row links its first source")
 
     def test_motor_vendors_and_their_lineups_are_listed(self):
         text = build_compat.build()
