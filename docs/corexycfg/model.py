@@ -48,12 +48,55 @@ def driver_roles(pins: dict[str, Any], xy_drive: str, z_motors: int) -> list[str
 
 def hv_driver_roles(driver: dict[str, Any], roles: list[str]) -> list[str]:
     """Roles whose configured driver is rated for a 48 V supply."""
+    hv = driver.get("hv") or {}
+    if hv.get("type") in HV_DRIVER_TYPES:
+        covered = hv.get("roles")
+        return [role for role in roles if covered is None or role in covered]
     per_motor = driver.get("per_motor") or {}
     return [
         role
         for role in roles
         if (per_motor.get(role) or {}).get("type", driver["type"]) in HV_DRIVER_TYPES
     ]
+
+
+def hv_driver_config(
+    driver: dict[str, Any], hv_roles: list[str]
+) -> dict[str, Any] | None:
+    """The driver data a 48 V build uses: ``driver.hv`` overrides on its roles."""
+    hv = driver.get("hv") or {}
+    if not hv or not hv_roles:
+        return None
+    if hv.get("roles") is None:
+        # Every socket takes the HV driver, so the base type changes too.
+        merged = dict(driver)
+        merged.update({"type": hv["type"], "mode": hv["mode"]})
+        if hv.get("spi_bus"):
+            merged["spi_bus"] = hv["spi_bus"]
+        if hv.get("spi"):
+            merged["spi"] = hv["spi"]
+        if hv.get("sense_resistor"):
+            merged["sense_resistor"] = {"default": hv["sense_resistor"]}
+        return merged
+    merged = dict(driver)
+    per_motor = dict(driver.get("per_motor") or {})
+    for role in hv_roles:
+        entry = {
+            key: value for key, value in hv.items() if key not in ("roles", "spi")
+        }
+        for key in ("run_current", "sense_resistor"):
+            value = entry.get(key)
+            if isinstance(value, dict):
+                resolved = value.get(role) or value.get("default")
+                if resolved is None:
+                    entry.pop(key)
+                else:
+                    entry[key] = resolved
+        per_motor[role] = entry
+    merged["per_motor"] = per_motor
+    if hv.get("spi"):
+        merged["spi"] = hv["spi"]
+    return merged
 
 # Motion motors are NEMA 17/23 steppers; a much larger rating is almost always a
 # typo in the label, and it would silence the warning instead of raising it.
@@ -241,6 +284,7 @@ class Selection:
     firmware: dict[str, Any]
     pins: dict[str, Any]
     driver: dict[str, Any]
+    hv_driver: dict[str, Any] | None = None
     toolhead: dict[str, Any] | None = None
     toolhead_variant: dict[str, Any] | None = None
     toolhead_driver: dict[str, Any] | None = None
@@ -1009,6 +1053,7 @@ class Catalog:
                 details={"board": board_id},
             )
         hv_roles: list[str] = []
+        hv_driver: dict[str, Any] | None = None
         if resolved_psu_voltage == "48":
             roles = driver_roles(pins, resolved_drive, requested_z)
             if toolhead is not None and "e" in roles:
@@ -1016,6 +1061,7 @@ class Catalog:
                 # on the mainboard's HV sockets.
                 roles.remove("e")
             hv_roles = hv_driver_roles(board["driver"], roles)
+            hv_driver = hv_driver_config(board["driver"], hv_roles)
             if not hv_roles:
                 driver_type = str(board["driver"]["type"]).lower()
                 limit = TMC_SUPPLY_LIMIT.get(driver_type)
@@ -1280,6 +1326,7 @@ class Catalog:
             firmware=firmware,
             pins=pins,
             driver=driver,
+            hv_driver=hv_driver,
             toolhead=toolhead,
             toolhead_variant=toolhead_variant,
             toolhead_driver=toolhead_driver,

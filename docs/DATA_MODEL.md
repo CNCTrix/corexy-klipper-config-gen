@@ -64,6 +64,9 @@ boards[]
     extra                      shared Klipper driver options
     spi                        {miso, mosi, sclk} for spi_software
     per_motor                  optional overrides keyed by motor name
+    hv                         optional 48 V driver: type (tmc5160/tmc2160),
+                               mode, spi_bus or spi pins, sense_resistor,
+                               roles (default: every socket)
   pins
     x, y, z0, z1, z2, z3, e    {step_pin, dir_pin, enable_pin, endstop_pin, driver_pin}
     e also has heater_pin, sensor_pin
@@ -83,11 +86,14 @@ boards[]
 `z0` renders as `[stepper_z]`; `e` renders as `[extruder]`.
 
 `supply.driver_hv` records that the board has an HV driver input, but 48 V also
-needs an HV-rated driver in the catalogue's `driver` block: either the base
-`type` (`tmc5160`/`tmc2160`) or a `per_motor` override for those sockets. The
-generator rejects 48 V otherwise, so a bundle never puts a 29 V TMC2209 section
-on a 48 V rail; a board with an HV input but 24 V drivers stays on 24 V until
-its HV driver pins are recorded. The 48 V rail feeds the driver sockets only, so
+needs the driver that fills its HV sockets: the base `type`
+(`tmc5160`/`tmc2160`), a `per_motor` override, or a `driver.hv` block. `hv`
+names the HV module (`tmc5160` or `tmc2160`), its mode and pins (`spi_bus`, or
+`spi` with miso/mosi/sclk for software SPI), its `sense_resistor`, and the
+`roles` it fills (omit `roles` when every socket takes the module). The
+generator uses it only for a 48 V build, so the board's 24 V output keeps its
+TMC2209 sections; a board with an HV input but no recorded HV driver map stays
+on 24 V, and the error names the missing map. The 48 V rail feeds the driver sockets only, so
 the board input, bed, hotend and fans stay on 24 V and `WIRING_AND_BOM.md` shows
 both supplies. `hv_drivers` records boards where only some sockets are high
 voltage (Leviathan's two TMC5160s) and must match the number of `per_motor` roles

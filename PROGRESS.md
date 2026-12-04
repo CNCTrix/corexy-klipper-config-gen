@@ -12,7 +12,7 @@ Updated: 2026-12-04
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`;
   every action is pinned by commit SHA and Dependabot proposes weekly bumps.
-- **Tests:** `unittest` (350 tests, 8 skipped without Klipper env vars) and
+- **Tests:** `unittest` (351 tests, 8 skipped without Klipper env vars) and
   Playwright (135 tests; 123 run, 12 Android generation/offline tests skip).
 
 ## What works
@@ -68,12 +68,12 @@ Updated: 2026-12-04
 
 ## Bugs / known gaps
 
-- 48 V is limited to boards whose driver data already names HV parts (Kraken,
-  Leviathan); other HV-input boards need their HV driver pin maps recorded.
+- 48 V maps TMC5160 on Kraken, Leviathan, Octopus Pro, Manta M8P, Octopus Max EZ,
+  Super8/Pro and Spider X/Y; Spider King and Super8 HV still need maps.
 - The Actions form can't hide inapplicable fields; Klipper loading proves configs load, not that pins exist (pins are parity-checked, documented variants exempt).
 - Motor ratings are vendor continuous values; check an unusual motor against its label.
   Fysetc Spider/King/v3.0 and MKS Monster8 publish no BED current, so plans state 10 A.
 
 ## Next step
 
-Next: record HV driver pin maps for the remaining HV-input boards, then measure one board for `Measured` and run `VERIFY.md` leveling on a non-Voron build.
+Next: measure one board for `Measured` and run `VERIFY.md` leveling on a non-Voron build.

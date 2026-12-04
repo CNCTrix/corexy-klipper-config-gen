@@ -133,6 +133,55 @@
                 ],
                 "additionalProperties": false
               },
+              "hv": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string"
+                  },
+                  "mode": {
+                    "type": "string"
+                  },
+                  "spi_bus": {
+                    "type": "string"
+                  },
+                  "sense_resistor": {
+                    "type": "string"
+                  },
+                  "spi": {
+                    "type": "object",
+                    "properties": {
+                      "miso": {
+                        "type": "string"
+                      },
+                      "mosi": {
+                        "type": "string"
+                      },
+                      "sclk": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "miso",
+                      "mosi",
+                      "sclk"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "roles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "mode",
+                  "sense_resistor",
+                  "type"
+                ],
+                "additionalProperties": false
+              },
               "per_motor": {
                 "type": "object",
                 "properties": {

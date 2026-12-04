@@ -687,12 +687,12 @@ function renderMachine() {
 }
 
 // A 48 V rail is only offered when the board's recorded driver config already
-// uses HV-rated parts (TMC5160/TMC2160); the generator would otherwise emit
-// 24 V TMC2209 sections on a 48 V rail.
+// maps HV-rated parts (TMC5160/TMC2160) to its HV sockets; the generator would
+// otherwise emit 24 V TMC2209 sections on a 48 V rail.
 const HV_DRIVER_TYPES = ['tmc5160', 'tmc2160'];
 function hvDriversReady(board) {
   const driver = board.driver || {};
-  const types = [driver.type].concat(
+  const types = [driver.type, (driver.hv || {}).type].concat(
     Object.values(driver.per_motor || {}).map((entry) => (entry || {}).type),
   );
   return types.some((type) => HV_DRIVER_TYPES.includes(String(type || '').toLowerCase()));
@@ -710,7 +710,7 @@ function renderBoard() {
       ['48', `48 V drivers — ${supply.driver_hv}`],
     ], state.psu_voltage, supply.note || '48 V feeds the driver sockets only; the board input, bed, hotend and fans stay at 24 V.')
     : `<p class="hint">${supply.driver_hv
-      ? 'This board has a high-voltage driver input, but its recorded drivers are 24 V parts, so the motors run on 24 V. Fitting 48 V-rated drivers (TMC5160 or TMC2160) is not generated yet.'
+      ? 'This board has a high-voltage driver input, but its HV driver socket map is not recorded yet, so the motors run on 24 V.'
       : 'This board records no high-voltage driver input, so the motors run on 24 V.'}</p>`;
   const advanced = `
     ${select('variant', 'Board version', [['', 'Default (first)']].concat(variants), state.variant)}
