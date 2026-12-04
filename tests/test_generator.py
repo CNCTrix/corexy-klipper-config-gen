@@ -80,8 +80,11 @@ class GeneratorTests(unittest.TestCase):
         self.assertEqual(stored["schema_version"], MANIFEST_SCHEMA_VERSION)
         self.assertEqual(stored["schema_version"], 1)
         for key in ("generator_version", "generated_on", "selection",
-                    "pin_data_confidence", "sources", "validation"):
+                    "pin_data_confidence", "sources", "validation", "provenance"):
             self.assertIn(key, stored)
+        provenance = stored["provenance"]
+        self.assertEqual(len(provenance["klipper"]), 40)
+        self.assertEqual(len(provenance["data_sha256"]), 64)
 
     def test_flying_gantry_300_octopus_geometry(self):
         selection = self.select()

@@ -168,6 +168,7 @@ selection            printer, revision, bed/build area, board, variant, firmware
                      geometry (gantry_corners, z_positions or points overrides)
                      machine (z_rotation_distance, z_gear_ratio and motion limits)
 assumptions          toolhead_accelerometer: chip and axes_map the bundle was
+provenance           klipper (pinned commit) and data_sha256 of data/*.json
                      rendered with; an audit trail, not a rebuild input
 pin_data_confidence  how well the board pin data is sourced (verified/partial)
 sources              config files and vendor references the bundle is based on

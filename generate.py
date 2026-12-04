@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 import argparse
+import hashlib
 import json
 import sys
 from datetime import date
@@ -220,6 +221,22 @@ def _manifest_assumptions(selection) -> dict:
     }
 
 
+ROOT = Path(__file__).resolve().parent
+# Kept in step with tools/clone_klipper.sh; a manifest names the Klipper it was checked against.
+KLIPPER_PINNED = "e6c3e65fd583f2759f60dbec20a559e45d08fbd3"
+
+
+def data_digest() -> str:
+    """Hash the catalog files so a manifest can name the data it was built from."""
+    digest = hashlib.sha256()
+    for path in sorted((ROOT / "data").glob("*.json")):
+        digest.update(path.name.encode("utf-8"))
+        digest.update(b"\x00")
+        digest.update(path.read_bytes())
+        digest.update(b"\x00")
+    return digest.hexdigest()
+
+
 def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
     config = render_printer_cfg(selection, generated_on)
     report = validate_config(config, selection)
@@ -233,6 +250,7 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
     manifest = {
         "schema_version": MANIFEST_SCHEMA_VERSION,
         "generator_version": __version__,
+        "provenance": {"klipper": KLIPPER_PINNED, "data_sha256": data_digest()},
         "generated_on": generated_on,
         "selection": {
             "printer": selection.printer["id"],
