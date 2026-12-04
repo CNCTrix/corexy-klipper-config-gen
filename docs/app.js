@@ -616,8 +616,20 @@ function renderToolheadBoard() {
     ${needsAdapter ? select('can_adapter', 'USB-to-CAN adapter', adapterOptions, state.can_adapter, canState === 'unknown' ? `CAN support on the ${mainboard.name} is undocumented; an adapter is the safe choice.` : `The ${mainboard.name} has no native CAN bus, so the host needs one of these.`) : ''}`;
   const adxl = (board && board.pins && board.pins.adxl) || null;
   const axesMap = (adxl && adxl.axes_map) || 'x,y,z';
-  const details = adxl
-    ? `<h3>Toolhead details</h3>
+  const firmware = (board && board.firmware) || {};
+  const firmwareRows = board
+    ? `<h3>Firmware to build</h3>
+      <div class="review">
+        <div><strong>MCU:</strong> ${escapeHtml(firmware.mcu)}</div>
+        <div><strong>Bootloader:</strong> ${escapeHtml(firmware.bootloader)}</div>
+        <div><strong>Clock:</strong> ${escapeHtml(firmware.clock)}</div>
+        ${canSelected ? `<div><strong>CAN pins:</strong> ${escapeHtml(firmware.can_pins || 'none')}</div>` : ''}
+      </div>
+      <p class="hint">Build Klipper (and Katapult, if the bootloader needs it) with exactly these values. FIRMWARE.md repeats them with the flashing commands.</p>`
+    : '';
+  const details = board
+    ? `${firmwareRows}${adxl
+      ? `<h3>Toolhead details</h3>
       <div class="review">
         <div><strong>Accelerometer:</strong> ${escapeHtml(adxl.chip)}</div>
         <div><strong>Axes map:</strong> ${escapeHtml(axesMap)}</div>
@@ -625,6 +637,7 @@ function renderToolheadBoard() {
       <p class="hint">${adxl.axes_map
         ? `This board mounts the sensor rotated, so printer.cfg emits axes_map: ${escapeHtml(axesMap)}. VERIFY.md has the ACCELEROMETER_QUERY check that proves it.`
         : "The sensor is mounted in the default orientation, so printer.cfg keeps Klipper's x,y,z map."}</p>`
+      : ''}`
     : '';
   $('step').innerHTML = `
     <div class="card">

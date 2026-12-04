@@ -264,6 +264,9 @@ test('the toolhead step shows the accelerometer and its axes map', async ({ page
   await expect(page.locator('#step')).toContainText('Toolhead details');
   await expect(page.locator('#step')).toContainText('Accelerometer: adxl345');
   await expect(page.locator('#step')).toContainText('Axes map: -y,z,-x');
+  await expect(page.locator('#step')).toContainText('Firmware to build');
+  await expect(page.locator('#step')).toContainText('Bootloader: None (DFU upload); 8KiB with Katapult');
+  await expect(page.locator('#step')).toContainText('Clock: 12MHz crystal');
   await expect(page.locator('#step')).toContainText('mounts the sensor rotated');
   await page.selectOption('#toolhead', 'btt_ebb36_gen2');
   await expect(page.locator('#step')).toContainText('Accelerometer: lis2dw');
