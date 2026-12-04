@@ -15,6 +15,46 @@ from .geometry import derive_geometry, parse_pairs
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
+# RMS current a stepper driver can carry continuously. Boards and toolheads run
+# well below these, but a hand-edited value or a new board entry should not ask
+# the driver for more than 80% of its rating.
+TMC_RUN_CURRENT_LIMIT = {
+    "tmc2208": 1.4,
+    "tmc2209": 1.4,
+    "tmc2240": 2.1,
+    "tmc5160": 3.0,
+}
+
+
+def driver_current_warning(driver: dict[str, Any], role: str | None, label: str) -> str | None:
+    """Return a warning when ``driver`` asks for too much current on ``role``.
+
+    ``role`` is ``xy``, ``z`` or ``e`` for a mainboard driver and ``None`` for a
+    toolhead driver, whose ``run_current`` is a single value.
+    """
+    limit = TMC_RUN_CURRENT_LIMIT.get(str(driver.get("type")))
+    if limit is None:
+        return None
+    currents = driver.get("run_current")
+    if isinstance(currents, dict):
+        value = currents.get("e" if role is None else role)
+    else:
+        value = currents if role is None else None
+    if value is None:
+        return None
+    try:
+        amps = float(value)
+    except (TypeError, ValueError):
+        return None
+    ceiling = limit * 0.8
+    if amps <= ceiling:
+        return None
+    return (
+        f"{label}: run_current {amps:g} A is above 80% of the "
+        f"{driver.get('type')} rating ({limit:g} A); the driver may overheat. "
+        "Lower run_current or fit a driver with more headroom."
+    )
+
 
 class ConfigError(ValueError):
     """Raised for an invalid selection or malformed data file.
@@ -866,6 +906,26 @@ class Catalog:
         # mainboard only needs X, Y and the printer's Z drivers. E is required
         # on the mainboard only when the extruder motor is wired there.
         toolhead_drives_extruder = bool(toolhead_pins and toolhead_pins.get("extruder"))
+        for role, label in (
+            ("xy", f"{board['name']} XY drivers"),
+            ("z", f"{board['name']} Z drivers"),
+        ):
+            warning = driver_current_warning(driver, role, label)
+            if warning:
+                compat_warnings.append(warning)
+        if toolhead_driver is not None:
+            warning = driver_current_warning(
+                toolhead_driver, None, f"{toolhead['name']} extruder driver"
+            )
+            if warning:
+                compat_warnings.append(warning)
+        elif not toolhead_drives_extruder:
+            warning = driver_current_warning(
+                driver, "e", f"{board['name']} extruder driver"
+            )
+            if warning:
+                compat_warnings.append(warning)
+
         if resolved_drive == "awd":
             if xy_homing == "sensorless":
                 raise ConfigError(
