@@ -996,6 +996,9 @@ class Catalog:
                     "id": f"custom_{axis}",
                     "name": f"Custom {label}",
                     "rated_current": f"{amps:g}",
+                    # A custom rating names no model, so keep Klipper's 1.8 degree
+                    # default; a listed 0.9 degree motor carries its own 400.
+                    "full_steps_per_rotation": "200",
                 }
                 motion_ratings[axis] = f"{amps:g}"
                 continue

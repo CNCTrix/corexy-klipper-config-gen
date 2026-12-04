@@ -160,19 +160,22 @@ warns that they must be calibrated and verified on the printer.
 ## `data/motion_motors.json`
 
 ```
-motors[]  id, name, rated_current, source, notes
+motors[]  id, name, rated_current, full_steps_per_rotation, source, notes
 ```
 
 The X, Y and Z stepper motors. `rated_current` is the vendor's rated current
 per phase (1.5 A for a generic NEMA 17, 1.68 A for the LDO 42STH40-1684AC, and
-so on). Select one per axis with `--x-motor`, `--y-motor` and `--z-motor`, or
-pass a custom rating from the motor label with `--x-rated-current`,
-`--y-rated-current` or `--z-rated-current`; a catalog id and a custom rating are
-mutually exclusive. The rating is a safety check only: when the board's
-`run_current` for that driver role is higher, `selection.compat_warnings` names
-the axis and the generator never changes `run_current`. Every listed motor is
-1.8° (200 steps per revolution), so a 0.9° motor also needs
-`full_steps_per_rotation: 400` added by hand.
+so on). `full_steps_per_rotation` is 200 for a 1.8° motor and 400 for a 0.9°
+motor; any value other than 200 is written as `full_steps_per_rotation` to that
+axis's `[stepper_*]` sections (including each AWD stepper), because Klipper
+otherwise assumes 200 and the axis moves half the commanded distance. Select
+one per axis with `--x-motor`, `--y-motor` and `--z-motor`, or pass a custom
+rating from the motor label with `--x-rated-current`, `--y-rated-current` or
+`--z-rated-current`; a catalog id and a custom rating are mutually exclusive,
+and a custom rating assumes a 1.8° motor. The rating is a safety check only:
+when the board's `run_current` for that driver role is higher,
+`selection.compat_warnings` names the axis and the generator never changes
+`run_current`.
 
 `data/motor_vendors.json` is a sourcing reference: each vendor's NEMA 17 and
 NEMA 14 lineups, their role (manufacturer, OEM, kit supplier) and any known kit

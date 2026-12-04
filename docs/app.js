@@ -591,7 +591,7 @@ function renderMachine() {
   )).join('') + ['x', 'y', 'z'].map((axis) => (state[`motor_${axis}`] === 'custom'
     ? text(`rated_${axis}`, `${axis.toUpperCase()} motor rated current (A)`,
       state[`rated_${axis}`],
-      'Rated current per phase, from the motor label or its datasheet.')
+      'Rated current per phase, from the motor label or its datasheet. Custom entries assume a 1.8° motor; pick a listed 0.9° motor for 400 steps.')
     : '')).join('');
   const advanced = `
     ${text('build_x', 'Build width X (mm)', state.build_x, 'Leave blank to use the bed size.')}

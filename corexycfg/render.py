@@ -150,12 +150,16 @@ def _toolhead_driver_section(driver: dict, pins: dict, mcu: str, run_current: st
 def _stepper_section(
     name: str, pins: dict, defaults: dict, geometry: dict, leveling: str,
     virtual_endstop: bool = False, zero_homing_retract: bool = False,
-    xy_virtual_endstop: str | None = None,
+    xy_virtual_endstop: str | None = None, full_steps: str = "200",
 ) -> str:
     lines = [f"[stepper_{_klipper_name(name)}]"]
     for key in ("step_pin", "dir_pin", "enable_pin"):
         lines.append(f"{key}: {pins[key]}")
     lines.append(f"microsteps: {defaults['microsteps']}")
+    if str(full_steps) != "200":
+        # Klipper defaults to 200; a 0.9 degree motor needs 400 or every move
+        # comes out at half the commanded distance.
+        lines.append(f"full_steps_per_rotation: {full_steps}")
 
     if name == "x" or name == "y":
         lines.append(f"rotation_distance: {defaults['xy_rotation_distance']}")
@@ -242,11 +246,16 @@ def _awd_carriage_sections(
     return out
 
 
-def _awd_stepper(name: str, pins: dict, carriages: str, defaults: dict, z: bool = False) -> list:
+def _awd_stepper(
+    name: str, pins: dict, carriages: str, defaults: dict,
+    z: bool = False, full_steps: str = "200",
+) -> list:
     lines = [f"[stepper {name}]", f"carriages: {carriages}"]
     for key in ("step_pin", "dir_pin", "enable_pin"):
         lines.append(f"{key}: {pins[key]}")
     lines.append(f"microsteps: {defaults['microsteps']}")
+    if str(full_steps) != "200":
+        lines.append(f"full_steps_per_rotation: {full_steps}")
     if z:
         lines.append(f"rotation_distance: {defaults['z_rotation_distance']}")
         if defaults.get("z_gear_ratio"):
@@ -524,11 +533,20 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             ("b1", "y1", "carriage_x+carriage_y"),
         ]
         for stepper, role_name, carriages in awd_steppers:
-            out.extend(_awd_stepper(stepper, pins[role_name], carriages, defaults))
+            axis = "x" if role_name.startswith("x") else "y"
+            out.extend(
+                _awd_stepper(
+                    stepper, pins[role_name], carriages, defaults,
+                    full_steps=_motion_full_steps(sel, axis),
+                )
+            )
         for index in range(sel.z_motors):
             stepper = "z" if index == 0 else f"z{index}"
             out.extend(
-                _awd_stepper(stepper, pins[f"z{index}"], "carriage_z", defaults, z=True)
+                _awd_stepper(
+                    stepper, pins[f"z{index}"], "carriage_z", defaults, z=True,
+                    full_steps=_motion_full_steps(sel, "z"),
+                )
             )
     stepper_names = ["e"] if awd else (
         ["x", "y"] + [f"z{i}" for i in range(sel.z_motors)] + ["e"]
@@ -563,6 +581,9 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
                     virtual_endstop=virtual_probe and name == "z0",
                     zero_homing_retract=zero_homing_retract and name == "z0",
                     xy_virtual_endstop=xy_virtual.get(name),
+                    full_steps=_motion_full_steps(
+                        sel, name if name in ("x", "y") else "z"
+                    ),
                 )
             )
 
@@ -1465,6 +1486,12 @@ def _leveling_geometry_lines(sel: Selection, bundle_dir: str) -> list[str]:
         "these coordinates. Do not hide the error with `z_offset` or a bed mesh.",
     ]
     return lines
+
+
+def _motion_full_steps(sel: Selection, axis: str) -> str:
+    """Steps per revolution for that axis: 400 on a 0.9 degree motor."""
+    motor = (sel.motion_motors or {}).get(axis) or {}
+    return str(motor.get("full_steps_per_rotation", "200"))
 
 
 def _motion_motor_summary(sel: Selection) -> str:

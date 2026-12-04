@@ -296,12 +296,14 @@ Starting values for 42 components. Run current, rotation distance and pressure a
 
 Rated currents for the X, Y and Z steppers. The form and the CLI use them to warn when a board's `run_current` is above the motor's rating; the generator never changes `run_current` itself. A custom rating covers a motor that is not listed.
 
-| Motor | Rated current | Note |
-| --- | --- | --- |
-| Generic NEMA 17 — 40 mm body, 1.8°, 1.5 A/phase (`nema17_1_5`) | 1.5 A | Typical 40 mm NEMA 17 on budget CoreXY printers; check the label on your motor. |
-| LDO 42STH40-1684AC — 40 mm body, 1.8°, 1.68 A/phase (`ldo_42sth40_1684ac`) | 1.68 A | Voron Switchwire X/Y/Z motor: 4.5 kgf-cm holding torque, 1.65 ohm, 3.6 mH. |
-| LDO 42STH48-2004AC — 48 mm body, 1.8°, 2.0 A/phase (`ldo_42sth48_2004ac`) | 2.0 A | Longer 48 mm body for a heavier gantry; it needs more current than the 40 mm motor. |
-| LDO 42STH48-2504AC — 48 mm body, 1.8°, 2.5 A/phase (`ldo_42sth48_2504ac`) | 2.5 A | Highest-torque NEMA 17 in this list (0.55 Nm); check the driver and its cooling before raising run_current. |
+| Motor | Rated current | Steps/rev | Note |
+| --- | --- | --- | --- |
+| Generic NEMA 17 — 40 mm body, 1.8°, 1.5 A/phase (`nema17_1_5`) | 1.5 A | 200 | Typical 40 mm NEMA 17 on budget CoreXY printers; check the label on your motor. |
+| LDO 42STH40-1684AC — 40 mm body, 1.8°, 1.68 A/phase (`ldo_42sth40_1684ac`) | 1.68 A | 200 | Voron Switchwire X/Y/Z motor: 4.5 kgf-cm holding torque, 1.65 ohm, 3.6 mH. |
+| LDO 42STH48-2004AC — 48 mm body, 1.8°, 2.0 A/phase (`ldo_42sth48_2004ac`) | 2.0 A | 200 | Longer 48 mm body for a heavier gantry; it needs more current than the 40 mm motor. |
+| LDO 42STH48-2504AC — 48 mm body, 1.8°, 2.5 A/phase (`ldo_42sth48_2504ac`) | 2.5 A | 200 | Highest-torque NEMA 17 in this list (0.55 Nm); check the driver and its cooling before raising run_current. |
+| LDO 42STH40-2004MAH — 40 mm body, 0.9°, 2.0 A/phase (`ldo_42sth40_2004mah`) | 2.0 A | 400 | 0.9° motor: printer.cfg gets full_steps_per_rotation: 400, without which it would move half the commanded distance. |
+| LDO 42STH48-1684MAH — 48 mm body, 0.9°, 1.68 A/phase (`ldo_42sth48_1684mah`) | 1.68 A | 400 | 0.9° motor in the longer 48 mm body; printer.cfg gets full_steps_per_rotation: 400. |
 
 ### Motor vendors
 
