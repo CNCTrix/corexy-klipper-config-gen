@@ -12,7 +12,7 @@ Updated: 2026-12-04
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`;
   every action is pinned by commit SHA and Dependabot proposes weekly bumps.
-- **Tests:** `unittest` (284 tests, 8 skipped without Klipper env vars) and
+- **Tests:** `unittest` (286 tests, 8 skipped without Klipper env vars) and
   Playwright (102 tests; 94 run, 8 Android generation tests skip).
 - **Agents:** `.agents/` holds the context7 MCP config (pinned 4.9.4, SDK-verified) and the skill.
 
@@ -20,6 +20,7 @@ Updated: 2026-12-04
 
 - 900-bundle `--matrix` generates with 0 errors, 270 AWD; 18 boards, 21 firmware
   options, 24 toolhead boards, 46 designs, 8 probes, 6 adapters, four printers.
+- `tests/golden/` pins four full configs byte-for-byte (CAN, BLTouch, AWD, sensorless).
 - CAN adapters only for CAN toolheads on boards without native CAN (11 native, 7
   need one), recorded in the bundle and rejected for USB/direct.
 - Mellow Super 8 HV uses verified Z=Drive2/E=Drive3 pins from Klipper and Mellow.
