@@ -504,7 +504,8 @@
       "name": "FLY SB2040 V1/V2",
       "confidence": "verified",
       "sources": [
-        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sb2040/sb2040/cfg"
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sb2040/sb2040/cfg",
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sb2040/sb2040/flash/can"
       ],
       "connections": [
         "can",
@@ -514,7 +515,7 @@
         "mcu": "RP2040",
         "bootloader": "None (RP2040 UF2)",
         "clock": "not applicable",
-        "can_pins": "see board documentation",
+        "can_pins": "gpio4/gpio5",
         "usb_pins": "USB",
         "can_speed": 1000000
       },
@@ -564,7 +565,8 @@
       "name": "FLY SB2040 PRO",
       "confidence": "verified",
       "sources": [
-        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sb2040/sb2040-pro/cfg"
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sb2040/sb2040-pro/cfg",
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sb2040/sb2040-pro/flash/can"
       ],
       "connections": [
         "can",
@@ -574,7 +576,7 @@
         "mcu": "RP2040",
         "bootloader": "None (RP2040 UF2)",
         "clock": "not applicable",
-        "can_pins": "see board documentation",
+        "can_pins": "gpio4/gpio5",
         "usb_pins": "USB",
         "can_speed": 1000000
       },
@@ -746,7 +748,8 @@
       "confidence": "verified",
       "sources": [
         "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_pro/cfg",
-        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_pro"
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_pro",
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_pro/flash/can"
       ],
       "connections": [
         "can",
@@ -756,7 +759,7 @@
         "mcu": "RP2040",
         "bootloader": "None (RP2040 UF2)",
         "clock": "not applicable",
-        "can_pins": "see board documentation",
+        "can_pins": "gpio4/gpio5",
         "usb_pins": "USB",
         "can_speed": 1000000
       },
@@ -870,7 +873,8 @@
       "sources": [
         "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_lis3dh/cfg",
         "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_lis3dh",
-        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_lis3dh/adxl"
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_lis3dh/adxl",
+        "https://mellow.klipper.cn/en/docs/ProductDoc/ToolBoard/fly-sht36/sht36_lis3dh/flash/can"
       ],
       "connections": [
         "can",
@@ -880,7 +884,7 @@
         "mcu": "RP2040",
         "bootloader": "None (RP2040 UF2)",
         "clock": "not applicable",
-        "can_pins": "see board documentation",
+        "can_pins": "gpio4/gpio5",
         "usb_pins": "USB",
         "can_speed": 1000000
       },

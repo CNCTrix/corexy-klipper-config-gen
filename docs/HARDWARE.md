@@ -57,7 +57,7 @@ Each row is one `--firmware` choice. Check the chip marking before flashing: an 
 | LDO Leviathan V1.2 (`leviathan_v1_2`) `f446_12mhz` | STM32F446 | 32KiB | 12MHz | — |
 | BigTreeTech Manta M8P V1.0 (`manta_m8p_v1_0`) `g0b1_8k` | STM32G0B1 | 8KiB | 8MHz | — |
 | BigTreeTech Manta M8P V1.1 (`manta_m8p_v1_1`) `g0b1_8k` | STM32G0B1 | 8KiB | 8MHz | — |
-| BigTreeTech Manta M8P V2.0 (`manta_m8p_v2_0`) `h723_8k` | STM32H723 | 8KiB | see board documentation | Confirm the crystal setting against your specific board revision. |
+| BigTreeTech Manta M8P V2.0 (`manta_m8p_v2_0`) `h723_128k` | STM32H723 | 128KiB | 25MHz crystal | BTT ships a 128KiB bootloader; dfu-util writes it at 0x08000000. |
 | BigTreeTech Kraken (`kraken`) `h723z6_25mhz` | STM32H723Z6 | 128KiB | 25MHz | — |
 | Fysetc Spider (`spider`) `f446_12mhz` | STM32F446 | 32KiB | 12MHz | — |
 | FYSETC Spider King (`spider_king`) `f407_32kib_8mhz` | STM32F407 | 32KiB | 8MHz | Stock King-407 core. USB on PA11/PA12 or CAN on PB8/PB9; the core is replaceable (F446, H7 or RP2040). |
@@ -116,13 +116,13 @@ CAN toolheads are flashed over CAN (CanBoot/Katapult); USB toolheads over USB.
 | BigTreeTech EBB42 GEN2 V1.0 (`btt_ebb42_gen2`) | STM32G0B1 | 8KiB with CanBoot, otherwise none | 8MHz | PB12/PB13 | 1 Mbit/s | PA11/PA12 |
 | BigTreeTech EBB SB2209 USB V1.0 (`btt_ebb_sb2209_usb`) | RP2040 | None (RP2040 UF2) | not applicable | — | — | USB |
 | BigTreeTech Hermit Crab CAN (`btt_hermit_crab_can`) | STM32F072 | 8KiB with CanBoot, otherwise none | 8MHz | PB8/PB9 | 1 Mbit/s | PA11/PA12 |
-| Mellow FLY SB2040 V1/V2 (`mellow_sb2040_v1_v2`) | RP2040 | None (RP2040 UF2) | not applicable | see board documentation | 1 Mbit/s | USB |
-| Mellow FLY SB2040 PRO (`mellow_sb2040_pro`) | RP2040 | None (RP2040 UF2) | not applicable | see board documentation | 1 Mbit/s | USB |
+| Mellow FLY SB2040 V1/V2 (`mellow_sb2040_v1_v2`) | RP2040 | None (RP2040 UF2) | not applicable | gpio4/gpio5 | 1 Mbit/s | USB |
+| Mellow FLY SB2040 PRO (`mellow_sb2040_pro`) | RP2040 | None (RP2040 UF2) | not applicable | gpio4/gpio5 | 1 Mbit/s | USB |
 | Mellow FLY SB2040 PRO V3 (`mellow_sb2040_pro_v3`) | RP2040 | None (RP2040 UF2) | not applicable | CAN or RS232 | 1 Mbit/s | USB |
 | Mellow FLY SHT36 V3 (`mellow_sht36_v3`) | RP2040 | None (RP2040 UF2) | not applicable | CAN or RS232 | 1 Mbit/s | USB |
-| Mellow FLY SHT36 PRO (`mellow_sht36_pro`) | RP2040 | None (RP2040 UF2) | not applicable | see board documentation | 1 Mbit/s | USB |
+| Mellow FLY SHT36 PRO (`mellow_sht36_pro`) | RP2040 | None (RP2040 UF2) | not applicable | gpio4/gpio5 | 1 Mbit/s | USB |
 | Mellow FLY SHT36 V2 (`mellow_sht36_v2`) | STM32F072 | 8KiB with Katapult (pre-flashed), otherwise none | not applicable | PB8/PB9 | 1 Mbit/s | USB |
-| Mellow FLY SHT36 LIS3DH (`mellow_sht36_lis3dh`) | RP2040 | None (RP2040 UF2) | not applicable | see board documentation | 1 Mbit/s | USB |
+| Mellow FLY SHT36 LIS3DH (`mellow_sht36_lis3dh`) | RP2040 | None (RP2040 UF2) | not applicable | gpio4/gpio5 | 1 Mbit/s | USB |
 | LDO Nitehawk-SB (`ldo_nitehawk_sb`) | RP2040 (V2 may be STM32G0B1) | Katapult | not applicable | — | — | USB |
 | LDO Nitehawk-36 (`ldo_nitehawk_36`) | RP2040 | Katapult | not applicable | — | — | USB |
 | FYSETC SB CAN Toolhead (`fysetc_sb_can_toolhead`) | STM32F072 | None (DFU upload) | 8MHz | PB8/PB9 | 1 Mbit/s | — |
