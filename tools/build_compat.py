@@ -95,6 +95,13 @@ def axes_map_label(toolhead: dict) -> str:
     return f"`{adxl.get('axes_map', 'x,y,z')}`"
 
 
+def axes_confirmed_label(toolhead: dict) -> str:
+    adxl = (toolhead.get("pins") or {}).get("adxl") or {}
+    if not adxl.get("chip"):
+        return "not applicable"
+    return adxl.get("axes_map_confirmed") or "not yet"
+
+
 def matrix_cell(board: dict, toolhead: dict) -> str:
     parts = []
     if "can" in toolhead["connections"]:
@@ -305,20 +312,21 @@ def build() -> str:
         "The accelerometer is the onboard sensor the board's config enables; "
         "`Axes map` is the `axes_map` that config uses, so a rotated sensor is "
         "measured on the right axes. Boards whose reference gives none use "
-        "Klipper's default `x,y,z`. `Measured` is the date a board was checked "
-        "pin by pin with a multimeter; `no` means the pins are only matched to "
-        "the vendor's documentation.",
+        "Klipper's default `x,y,z`. `Axes confirmed` is the date a rotated map "
+        "was proven with `ACCELEROMETER_QUERY`. `Measured` is the date a board was "
+        "checked pin by pin with a multimeter; `no` means the pins are only "
+        "matched to the vendor's documentation.",
         "",
-        "| Toolhead board | Connections | Accelerometer | Axes map | "
+        "| Toolhead board | Connections | Accelerometer | Axes map | Axes confirmed | "
         "Measured | Adapter on boards without native CAN |",
-        "| --- | --- | --- | --- | --- | --- |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
     ]
     for toolhead in toolheads:
         needs = "yes (CAN)" if "can" in toolhead["connections"] else "no"
         lines.append(
             f"| {toolhead_name(toolhead)} | {connections_label(toolhead)} | "
             f"{accelerometer_label(toolhead)} | {axes_map_label(toolhead)} | "
-            f"{measured_label(toolhead)} | {needs} |"
+            f"{axes_confirmed_label(toolhead)} | {measured_label(toolhead)} | {needs} |"
         )
 
     lines += [

@@ -49,7 +49,8 @@
         "adxl": {
           "chip": "adxl345",
           "cs_pin": "PB12",
-          "spi_bus": "spi2_PB14_PB15_PB13"
+          "spi_bus": "spi2_PB14_PB15_PB13",
+          "axes_map_confirmed": null
         }
       },
       "notes": [
@@ -103,7 +104,8 @@
         "adxl": {
           "chip": "adxl345",
           "cs_pin": "PB12",
-          "spi_bus": "spi2_PB2_PB11_PB10"
+          "spi_bus": "spi2_PB2_PB11_PB10",
+          "axes_map_confirmed": null
         }
       },
       "notes": [
@@ -158,7 +160,8 @@
         "adxl": {
           "chip": "adxl345",
           "cs_pin": "PB12",
-          "spi_bus": "spi2_PB2_PB11_PB10"
+          "spi_bus": "spi2_PB2_PB11_PB10",
+          "axes_map_confirmed": null
         }
       },
       "notes": [
@@ -216,7 +219,8 @@
             "mosi": "gpio0",
             "miso": "gpio3"
           },
-          "axes_map": "z,-y,x"
+          "axes_map": "z,-y,x",
+          "axes_map_confirmed": null
         },
         "bltouch": {
           "sensor_pin": "^gpio21",
@@ -302,7 +306,8 @@
           "chip": "adxl345",
           "cs_pin": "PB12",
           "spi_bus": "spi2_PB2_PB11_PB10",
-          "axes_map": "z,-y,x"
+          "axes_map": "z,-y,x",
+          "axes_map_confirmed": null
         }
       },
       "notes": [
@@ -355,7 +360,8 @@
         "adxl": {
           "chip": "lis2dw",
           "cs_pin": "PB1",
-          "spi_bus": "spi2_PB2_PB11_PB10"
+          "spi_bus": "spi2_PB2_PB11_PB10",
+          "axes_map_confirmed": null
         }
       },
       "notes": []
@@ -406,7 +412,8 @@
         "adxl": {
           "chip": "lis2dw",
           "cs_pin": "PB1",
-          "spi_bus": "spi2_PB2_PB11_PB10"
+          "spi_bus": "spi2_PB2_PB11_PB10",
+          "axes_map_confirmed": null
         }
       },
       "notes": []
@@ -457,7 +464,8 @@
           "chip": "lis2dw",
           "cs_pin": "gpio1",
           "spi_bus": "spi0a",
-          "axes_map": "z,x,y"
+          "axes_map": "z,x,y",
+          "axes_map_confirmed": null
         }
       },
       "notes": [
@@ -511,7 +519,8 @@
           "chip": "adxl345",
           "cs_pin": "PB12",
           "spi_bus": "spi2_PB14_PB15_PB13",
-          "axes_map": "y,z,-x"
+          "axes_map": "y,z,-x",
+          "axes_map_confirmed": null
         }
       },
       "notes": []
@@ -567,7 +576,8 @@
             "sclk": "gpio0",
             "mosi": "gpio3",
             "miso": "gpio2"
-          }
+          },
+          "axes_map_confirmed": null
         },
         "bltouch": {
           "sensor_pin": "^gpio29",
@@ -640,7 +650,8 @@
             "sclk": "gpio0",
             "mosi": "gpio3",
             "miso": "gpio2"
-          }
+          },
+          "axes_map_confirmed": null
         },
         "bltouch": {
           "sensor_pin": "^gpio29",
@@ -702,7 +713,8 @@
         "adxl": {
           "chip": "lis2dw",
           "cs_pin": "gpio12",
-          "spi_bus": "spi0_gpio4_gpio3_gpio2"
+          "spi_bus": "spi0_gpio4_gpio3_gpio2",
+          "axes_map_confirmed": null
         }
       },
       "notes": [
@@ -756,7 +768,8 @@
         "adxl": {
           "chip": "lis2dw",
           "cs_pin": "gpio12",
-          "spi_bus": "spi0_gpio4_gpio3_gpio2"
+          "spi_bus": "spi0_gpio4_gpio3_gpio2",
+          "axes_map_confirmed": null
         },
         "bltouch": {
           "sensor_pin": "^gpio22",
@@ -825,7 +838,8 @@
             "sclk": "gpio10",
             "mosi": "gpio11",
             "miso": "gpio12"
-          }
+          },
+          "axes_map_confirmed": null
         },
         "bltouch": {
           "sensor_pin": "^gpio3",
@@ -884,7 +898,8 @@
         "adxl": {
           "chip": "adxl345",
           "cs_pin": "PA9",
-          "spi_bus": "spi2_PB14_PB15_PB13"
+          "spi_bus": "spi2_PB14_PB15_PB13",
+          "axes_map_confirmed": null
         },
         "bltouch": {
           "sensor_pin": "^PC15",
@@ -951,7 +966,8 @@
             "sclk": "gpio10",
             "mosi": "gpio11",
             "miso": "gpio12"
-          }
+          },
+          "axes_map_confirmed": null
         },
         "bltouch": {
           "sensor_pin": "^gpio3",
@@ -1011,7 +1027,8 @@
             "sclk": "gpio18",
             "mosi": "gpio20",
             "miso": "gpio19"
-          }
+          },
+          "axes_map_confirmed": null
         }
       },
       "notes": [
@@ -1068,7 +1085,8 @@
             "sclk": "gpio18",
             "mosi": "gpio20",
             "miso": "gpio19"
-          }
+          },
+          "axes_map_confirmed": null
         }
       },
       "notes": [
@@ -1126,7 +1144,8 @@
             "mosi": "PB15",
             "miso": "PB14"
           },
-          "axes_map": "-y,z,-x"
+          "axes_map": "-y,z,-x",
+          "axes_map_confirmed": null
         }
       },
       "notes": []
@@ -1183,7 +1202,8 @@
             "mosi": "PB15",
             "miso": "PB14"
           },
-          "axes_map": "-y,z,-x"
+          "axes_map": "-y,z,-x",
+          "axes_map_confirmed": null
         }
       },
       "notes": [
@@ -1238,7 +1258,8 @@
         "adxl": {
           "chip": "adxl345",
           "cs_pin": "PA4",
-          "spi_bus": "spi1_PA6_PA7_PA5"
+          "spi_bus": "spi1_PA6_PA7_PA5",
+          "axes_map_confirmed": null
         },
         "bltouch": {
           "sensor_pin": "^PC15",
@@ -1303,7 +1324,8 @@
             "mosi": "PA7",
             "miso": "PA6"
           },
-          "axes_map": "-y,z,-x"
+          "axes_map": "-y,z,-x",
+          "axes_map_confirmed": null
         }
       },
       "notes": [
@@ -1365,7 +1387,8 @@
             "mosi": "PA7",
             "miso": "PA6"
           },
-          "axes_map": "-y,z,-x"
+          "axes_map": "-y,z,-x",
+          "axes_map_confirmed": null
         }
       },
       "notes": [
@@ -1424,7 +1447,8 @@
             "sclk": "PA5",
             "mosi": "PA2",
             "miso": "PA6"
-          }
+          },
+          "axes_map_confirmed": null
         }
       },
       "notes": [
