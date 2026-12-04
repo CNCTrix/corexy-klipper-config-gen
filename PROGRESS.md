@@ -11,8 +11,7 @@ Updated: 2026-12-03
   catalogs in `data/` (printers, boards, toolheads, designs, components, probes, adapters).
 - **Guided form:** static `docs/` (vanilla JS, no build step) running the same
   generator in the browser through Pyodide 0.27.7; hosted on GitHub Pages.
-- The Manta M5P runs 3 Z motors with the extruder on a toolhead board; its E0/E1
-  sockets become Z1/Z2, and the model refuses the shared socket instead of emitting it twice.
+- The Manta M5P runs 3 Z motors with the extruder on a toolhead (E0/E1 become Z1/Z2).
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`.
 - **Tests:** `unittest` (289 tests, 8 skipped without Klipper env vars) and
@@ -20,9 +19,8 @@ Updated: 2026-12-03
 
 ## What works
 
-- 912-bundle `--matrix` generates with 0 errors, 270 of them AWD; 19 boards,
-  22 firmware options, 24 toolhead boards, 46 designs, 8 probes, 6 adapters,
-  and four printer profiles (two Voron presets plus two generic CoreXY).
+- 912-bundle `--matrix` generates with 0 errors, 270 AWD; 19 boards, 22 firmware
+  options, 24 toolhead boards, 46 designs, 8 probes, 6 adapters, four printers.
 - CAN adapters only for CAN toolheads on boards without native CAN (11 native, 7
   need one), recorded in the bundle and rejected for USB/direct.
 - Mellow Super 8 HV uses verified Z=Drive2/E=Drive3 pins from Klipper and Mellow.
