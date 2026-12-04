@@ -138,11 +138,16 @@ list. This is mechanical metadata only — it does not contain electronics pin m
 ```
 extruders[]  id, name, gear_ratio, rotation_distance, full_steps_per_rotation, run_current, source
 hotends[]    id, name, max_temp, thermistor, nozzle_diameter, source
-motors[]     id, name, full_steps_per_rotation, run_current, source
+motors[]     id, name, full_steps_per_rotation, run_current, rated_current, source
 fans[]       id, name, count, source
 hotend_fans[]  id, name, size, source
 rgb[]        id, name, chain_count, color_order, source
 ```
+
+`rated_current` is the vendor's continuous rating, not its peak. A `run_current`
+above it — from the motor or from the driver default when the motor sets none —
+produces a compatibility warning, as does a driver current above 80% of its TMC
+rating.
 
 A design may carry `hotend_fan`, the id of its typical heatsink fan (for example
 `hotend_4010` on Stealthburner); that becomes the default when no `--hotend-fan`

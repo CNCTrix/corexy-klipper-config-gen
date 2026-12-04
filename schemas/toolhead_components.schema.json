@@ -103,12 +103,17 @@
           },
           "notes": {
             "type": "string"
+          },
+          "rated_current": {
+            "type": "string"
           }
         },
         "required": [
           "full_steps_per_rotation",
           "id",
           "name",
+          "notes",
+          "rated_current",
           "run_current",
           "source"
         ],
