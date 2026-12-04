@@ -89,6 +89,7 @@ toolheads[]
     fan_pin, hotend_fan_pin, neopixel_pin, probe_pin, endstop_x, endstop_y
     adxl                      {chip, cs_pin, spi_bus | spi{miso,mosi,sclk}, axes_map?}
                               omit if none; axes_map defaults to x,y,z
+                              axes_map_confirmed: optional YYYY-MM-DD proof date
 ```
 
 Pins are stored **without** an MCU prefix. The renderer adds `toolhead:` (with

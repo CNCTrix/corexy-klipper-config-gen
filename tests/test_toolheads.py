@@ -184,6 +184,13 @@ class ToolheadTests(unittest.TestCase):
             firmware["bootloader_offset_kib"] = 8
             firmware["can_pins"] = "PB8/PB9"
 
+    def test_rotated_axes_maps_record_whether_they_were_confirmed(self):
+        for toolhead_id, toolhead in self.catalog.toolheads.items():
+            adxl = (toolhead.get("pins") or {}).get("adxl") or {}
+            if not adxl.get("chip"):
+                continue
+            self.assertIn("axes_map_confirmed", adxl, toolhead_id)
+
     def test_vendor_specific_firmware_links_to_the_board_page(self):
         self.assertEqual(
             _firmware_field("see board documentation", ["https://example.com/board"]),
