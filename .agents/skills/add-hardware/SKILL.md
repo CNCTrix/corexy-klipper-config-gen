@@ -11,10 +11,9 @@ component to `data/`, or when correcting an existing entry's pins.
 - Pull the upstream vendor or Klipper `.cfg` into `reference/` first, so the
   parity tests in `tests/test_reference_parity.py` compare the new entry against
   the source it was transcribed from.
-- Match firmware prose to `bootloader_offset_kib` and `clock_mhz`. A board that
-  reuses a driver socket declares `z_motors_max` and `shared_sockets` instead of
-  duplicating pins, and an intentional pin difference goes into
-  `WIRING_VARIANTS` with the reason, never a skipped assertion.
+- Match firmware prose to `bootloader_offset_kib` and `clock_mhz`, and record an
+  intentional pin difference in `WIRING_VARIANTS` with the reason, never a
+  skipped assertion.
 - Run `python tools/check_sources.py`, `python tools/sync_docs.py`,
   `python tools/build_compat.py`, then `python tools/build_compat.py --check`.
 - Run `python -m unittest discover -s tests`, plus

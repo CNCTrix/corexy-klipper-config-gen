@@ -66,9 +66,8 @@ Codebuff). The repository is the only thing both can see, so:
   `python tools/sync_docs.py` so `docs/` keeps its copies in step. Then run
   `python tools/build_compat.py` and `--check`; `docs/HARDWARE.md` is generated.
 - Keep `data/*.json` honest: firmware prose must agree with
-  `bootloader_offset_kib`/`clock_mhz`, and a board that reuses a driver socket
-  declares `z_motors_max`/`shared_sockets` instead of duplicating pins. Tests
-  read those fields; never special-case a board id in a test.
+  `bootloader_offset_kib`/`clock_mhz`, and every motor role the renderer reads
+  must have its own pin. Tests read the data; never special-case a board id.
 - `reference/*.cfg` are vendored Klipper or vendor configs; the parity tests
   compare every board and toolhead pin against them. An intentional difference
   belongs in `WIRING_VARIANTS` with its reason, not in a skipped assertion.

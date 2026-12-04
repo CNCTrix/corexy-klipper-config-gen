@@ -243,7 +243,7 @@ class MainboardReferenceParityTests(unittest.TestCase):
                     {
                         identity(v.get(key))
                         for name, v in found
-                        if name in ("extruder", "extruder1")
+                        if name == "extruder"
                     }
                     - {None},
                     extruder.get(key),
