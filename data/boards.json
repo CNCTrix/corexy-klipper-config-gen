@@ -1117,8 +1117,8 @@
           "sensor_pin": "PC3"
         },
         "probe_pin": "^PA3",
-        "fan_pin": "PB1",
-        "hotend_fan_pin": "PB0",
+        "fan_pin": "PB0",
+        "hotend_fan_pin": "PB1",
         "controller_fan_pin": "PB2",
         "caselight_pin": null
       },

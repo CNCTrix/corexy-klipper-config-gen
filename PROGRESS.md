@@ -72,8 +72,8 @@ Updated: 2026-12-03
 
 - None failing. The Actions form is static and cannot hide fields that don't
   apply; its `build_area` format is validated before the generator runs.
-- Klipper loading proves configs are accepted, not that pins exist or values are sane;
-  derived leveling geometry is an idealised fit, so measure the frame before leveling.
+- Klipper loading proves configs are accepted, not that pins exist; toolhead and
+  mainboard pins are parity-checked, with five documented wiring variants exempt.
 ## Next step
 
 Next: run `tools/host_check.sh` on a real Linux laptop, then `VERIFY.md` leveling on a non-Voron build; Super 8 HV Z/E is verified.
