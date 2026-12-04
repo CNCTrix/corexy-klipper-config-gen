@@ -1,7 +1,5 @@
 # PROGRESS
 
-Agent rule: keep `PROGRESS.md` under 80 lines. Commit messages include the Codebuff trailer required by `AGENTS.md`.
-
 Updated: 2026-12-04
 
 ## Tech stack
