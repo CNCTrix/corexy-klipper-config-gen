@@ -118,6 +118,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="hotend heater cartridge rating in W (default: 100)",
     )
     parser.add_argument(
+        "--psu-voltage",
+        choices=["24", "48"],
+        help=(
+            "motor supply voltage: 24 (default) or 48 for a mainboard with an HV "
+            "driver input; 48 V feeds the drivers only"
+        ),
+    )
+    parser.add_argument(
         "--x-motor",
         help="X motor id for the rated-current check (see --list; default nema17_1_5)",
     )
@@ -353,6 +361,7 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
             "power": {
                 "bed": {"type": selection.bed_power, "watts": selection.bed_watts},
                 "hotend_watts": selection.hotend_watts,
+                "psu_voltage": selection.psu_voltage,
             },
             "geometry": selection.geometry_overrides,
             "machine": selection.defaults_overrides,
@@ -441,6 +450,7 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         bed_power=args.bed_power,
         bed_watts=args.bed_watts,
         hotend_watts=args.hotend_watts,
+        psu_voltage=args.psu_voltage,
         motor_x=args.x_motor,
         motor_y=args.y_motor,
         motor_z=args.z_motor,
@@ -526,6 +536,7 @@ def selection_from_manifest(
     bed_power = (power.get("bed") or {}).get("type")
     bed_watts = (power.get("bed") or {}).get("watts")
     hotend_watts = power.get("hotend_watts")
+    psu_voltage = power.get("psu_voltage")
     probe = catalog.probes.get(selection.get("probe")) or {}
     return catalog.resolve(
         selection.get("printer"),
@@ -584,6 +595,7 @@ def selection_from_manifest(
         bed_power=bed_power,
         bed_watts=bed_watts,
         hotend_watts=hotend_watts,
+        psu_voltage=psu_voltage,
     )
 
 def matrix_selections(catalog: Catalog):
@@ -649,6 +661,7 @@ SELECTION_FLAGS = (
     ("bed_power", "--bed-power"),
     ("bed_watts", "--bed-watts"),
     ("hotend_watts", "--hotend-watts"),
+    ("psu_voltage", "--psu-voltage"),
     ("fans", "--fans"),
     ("hotend_fan", "--hotend-fan"),
     ("rgb", "--rgb"),

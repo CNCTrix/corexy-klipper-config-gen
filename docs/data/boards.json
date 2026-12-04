@@ -135,6 +135,12 @@
       "can": {
         "native": true,
         "note": "CAN bus available on this board (Klipper generic config note)."
+      },
+      "supply": {
+        "board_input": "12/24 V",
+        "driver_hv": null,
+        "note": "VIN, bed and fan outputs are 12/24 V; there is no high-voltage driver input.",
+        "source": "https://github.com/bigtreetech/docs"
       }
     },
     {
@@ -278,6 +284,12 @@
       "can": {
         "native": true,
         "note": "CAN bus available on this board (Klipper generic config note)."
+      },
+      "supply": {
+        "board_input": "12/24 V",
+        "driver_hv": "48 V (HV input)",
+        "note": "The HV input feeds the eight driver sockets only; VIN, bed and fans stay 12/24 V.",
+        "source": "https://github.com/bigtreetech/docs"
       }
     },
     {
@@ -402,6 +414,12 @@
       "can": {
         "native": true,
         "note": "CAN bus available on this board (Klipper generic config note)."
+      },
+      "supply": {
+        "board_input": "12/24 V",
+        "driver_hv": "48 V (HV input)",
+        "note": "The HV input feeds the eight driver sockets only; VIN, bed and fans stay 12/24 V.",
+        "source": "https://github.com/bigtreetech/docs"
       }
     },
     {
@@ -657,6 +675,12 @@
       "can": {
         "native": "unknown",
         "note": "CAN capability not stated in the downloaded reference configs; verify against your board."
+      },
+      "supply": {
+        "board_input": "12/24 V",
+        "driver_hv": "48 V (HV input, <=56 V)",
+        "note": "HV feeds the driver sockets only; VIN, bed and fans stay 12/24 V.",
+        "source": "https://global.bttwiki.com/M8P.html"
       }
     },
     {
@@ -781,6 +805,12 @@
       "can": {
         "native": true,
         "note": "CAN bus on PD12/PD13 (Klipper generic config)."
+      },
+      "supply": {
+        "board_input": "12/24 V",
+        "driver_hv": "48 V (HV input, <=56 V)",
+        "note": "HV feeds the driver sockets only; VIN, bed and fans stay 12/24 V.",
+        "source": "https://global.bttwiki.com/M8P.html"
       }
     },
     {
@@ -907,6 +937,12 @@
       "can": {
         "native": "unknown",
         "note": "CAN capability not stated in the downloaded upstream templates; verify against your board."
+      },
+      "supply": {
+        "board_input": "12/24 V",
+        "driver_hv": "48 V (HV input, 24-60 V)",
+        "note": "HV feeds the driver sockets only; VIN, bed and fans stay 12/24 V.",
+        "source": "https://global.bttwiki.com/M8P-V2_0.html"
       }
     },
     {
@@ -1302,6 +1338,12 @@
       "can": {
         "native": true,
         "note": "Isolated CAN on PB8 (RX) / PB9 (TX)."
+      },
+      "supply": {
+        "board_input": "12/24 V",
+        "driver_hv": "48 V (four sockets rated <=55 V)",
+        "note": "Only the four high-current driver sockets take 48 V; the board input stays 12/24 V.",
+        "source": "https://wiki.fysetc.com/docs/FYSETCSPIDERKING"
       }
     },
     {
@@ -1427,6 +1469,12 @@
       "can": {
         "native": true,
         "note": "CAN bus on PD0/PD1 (Klipper generic config)."
+      },
+      "supply": {
+        "board_input": "12/24 V",
+        "driver_hv": "48 V (HV input, <=56 V)",
+        "note": "HV feeds the driver sockets only; VIN and BED IN stay 12/24 V.",
+        "source": "https://global.bttwiki.com/Octopus%20MAX%20EZ.html"
       }
     },
     {
@@ -1540,6 +1588,12 @@
       "can": {
         "native": true,
         "note": "Built-in CAN transceiver and header (MKS documentation)."
+      },
+      "supply": {
+        "board_input": "12/24 V",
+        "driver_hv": null,
+        "note": "No high-voltage driver input.",
+        "source": "https://github.com/makerbase-mks/MKS-Monster8"
       }
     },
     {
@@ -2001,6 +2055,12 @@
       "can": {
         "native": true,
         "note": "USB-to-CAN bridge on PB8/PB9 (Mellow Klipper guide)."
+      },
+      "supply": {
+        "board_input": "24 V",
+        "driver_hv": "48 V (eight HV driver slots)",
+        "note": "The HV slots take 48 V; the board input and heater ports stay 24 V.",
+        "source": "https://mellow.klipper.cn/docs/ProductDoc/MainBoard/fly-super/fly-super8-pro"
       }
     },
     {
@@ -2239,6 +2299,12 @@
       "can": {
         "native": true,
         "note": "Built-in CAN transceiver and header (MKS documentation)."
+      },
+      "supply": {
+        "board_input": "12/24 V",
+        "driver_hv": null,
+        "note": "No high-voltage driver input.",
+        "source": "https://github.com/makerbase-mks/MKS-Monster8"
       }
     }
   ]

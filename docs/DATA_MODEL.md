@@ -72,9 +72,19 @@ boards[]
   variants[]
     id, label, firmware        firmware option id used by default
     override                   deep-merged over pins / driver above
+  supply                      optional; only boards whose input is documented
+    board_input               e.g. "12/24 V"
+    driver_hv                 e.g. "48 V (HV input)", or null when there is none
+    note, source              what HV feeds and where the rating comes from
 ```
 
 `z0` renders as `[stepper_z]`; `e` renders as `[extruder]`.
+
+`supply.driver_hv` is what allows `--psu-voltage 48`: the 48 V rail feeds the
+driver sockets only, so the board input, bed, hotend and fans stay on 24 V and
+`WIRING.md` shows both supplies. A board without the block, or with
+`driver_hv: null`, rejects 48 V. Only add a `supply` block from a vendor
+specification; do not guess one.
 
 ## `data/toolheads.json`
 
@@ -204,7 +214,7 @@ selection            printer, revision, bed/build area, board, variant, firmware
                      (extruder, hotend, motor, fans, hotend_fan, rgb)
                      motion_motors (per axis: a catalog id or custom rating)
                      probe_pins/probe_offsets, diag_pins, z_endstop, bed_soak
-                     power (bed type and watts, hotend_watts)
+                     power (bed type and watts, hotend_watts, psu_voltage)
                      geometry (gantry_corners, z_positions or points overrides)
                      machine (z_rotation_distance, z_gear_ratio and motion limits)
 assumptions          toolhead_accelerometer: chip and axes_map the bundle was

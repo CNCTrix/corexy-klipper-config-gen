@@ -28,6 +28,7 @@ class WebFormTests(unittest.TestCase):
         for token in (
             "loadPyodide", "generate.main(list(argv))", "--fail-on-errors",
             "pyStderr", "rc !== 0", "hotend_fans", "--hotend-fan",
+            "--psu-voltage", "driver_hv",
             "state.z_homing = 'endstop'",
             "./generate.py", "./corexycfg/model.py", "./data/printers.json",
             "printer.cfg", "essential_macros.cfg", "FIRMWARE.md", "VERIFY.md",
@@ -53,7 +54,7 @@ class WebFormTests(unittest.TestCase):
             "z_rotation_distance", "z_gear_ratio", "max_velocity", "max_accel",
             "max_z_velocity", "max_z_accel", "square_corner_velocity",
             "z_endstop_position", "bed_soak", "motion_motors",
-            "bed_power", "bed_watts", "hotend_watts", "wiring",
+            "bed_power", "bed_watts", "hotend_watts", "psu_voltage", "wiring",
         }
         self.assertTrue(expected.issubset(ids))
         for entry in entries:
