@@ -1,0 +1,73 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer"
+    },
+    "description": {
+      "type": "string"
+    },
+    "probes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string"
+          },
+          "uses_pin": {
+            "type": "boolean"
+          },
+          "virtual_endstop": {
+            "type": "boolean"
+          },
+          "x_offset": {
+            "type": "string"
+          },
+          "y_offset": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "needs_control_pin": {
+            "type": "boolean"
+          },
+          "serial_placeholder": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "notes",
+          "section",
+          "source",
+          "uses_pin",
+          "virtual_endstop",
+          "x_offset",
+          "y_offset"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "description",
+    "probes",
+    "schema_version"
+  ],
+  "additionalProperties": false
+}

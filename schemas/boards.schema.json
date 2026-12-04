@@ -1,0 +1,639 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer"
+    },
+    "description": {
+      "type": "string"
+    },
+    "boards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "firmware_options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "mcu": {
+                  "type": "string"
+                },
+                "bootloader": {
+                  "type": "string"
+                },
+                "clock": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                },
+                "bootloader_offset_kib": {
+                  "type": "integer"
+                },
+                "clock_mhz": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "bootloader",
+                "bootloader_offset_kib",
+                "clock",
+                "clock_mhz",
+                "id",
+                "label",
+                "mcu",
+                "note"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "driver": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "mode": {
+                "type": "string"
+              },
+              "sense_resistor": {
+                "type": "object",
+                "properties": {
+                  "default": {
+                    "type": "string"
+                  },
+                  "xy": {
+                    "type": "string"
+                  },
+                  "z": {
+                    "type": "string"
+                  },
+                  "e": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "run_current": {
+                "type": "object",
+                "properties": {
+                  "xy": {
+                    "type": "string"
+                  },
+                  "z": {
+                    "type": "string"
+                  },
+                  "e": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "e",
+                  "xy",
+                  "z"
+                ],
+                "additionalProperties": false
+              },
+              "extra": {
+                "type": "object",
+                "properties": {
+                  "interpolate": {
+                    "type": "string"
+                  },
+                  "stealthchop_threshold": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "interpolate",
+                  "stealthchop_threshold"
+                ],
+                "additionalProperties": false
+              },
+              "per_motor": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string"
+                      },
+                      "mode": {
+                        "type": "string"
+                      },
+                      "spi_bus": {
+                        "type": "string"
+                      },
+                      "sense_resistor": {
+                        "type": "string"
+                      },
+                      "run_current": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "mode",
+                      "run_current",
+                      "sense_resistor",
+                      "spi_bus",
+                      "type"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "y": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string"
+                      },
+                      "mode": {
+                        "type": "string"
+                      },
+                      "spi_bus": {
+                        "type": "string"
+                      },
+                      "sense_resistor": {
+                        "type": "string"
+                      },
+                      "run_current": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "mode",
+                      "run_current",
+                      "sense_resistor",
+                      "spi_bus",
+                      "type"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "additionalProperties": false
+              },
+              "spi": {
+                "type": "object",
+                "properties": {
+                  "miso": {
+                    "type": "string"
+                  },
+                  "mosi": {
+                    "type": "string"
+                  },
+                  "sclk": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "miso",
+                  "mosi",
+                  "sclk"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "extra",
+              "mode",
+              "run_current",
+              "sense_resistor",
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          "pins": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "object",
+                "properties": {
+                  "step_pin": {
+                    "type": "string"
+                  },
+                  "dir_pin": {
+                    "type": "string"
+                  },
+                  "enable_pin": {
+                    "type": "string"
+                  },
+                  "endstop_pin": {
+                    "type": "string"
+                  },
+                  "driver_pin": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "dir_pin",
+                  "driver_pin",
+                  "enable_pin",
+                  "endstop_pin",
+                  "step_pin"
+                ],
+                "additionalProperties": false
+              },
+              "y": {
+                "type": "object",
+                "properties": {
+                  "step_pin": {
+                    "type": "string"
+                  },
+                  "dir_pin": {
+                    "type": "string"
+                  },
+                  "enable_pin": {
+                    "type": "string"
+                  },
+                  "endstop_pin": {
+                    "type": "string"
+                  },
+                  "driver_pin": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "dir_pin",
+                  "driver_pin",
+                  "enable_pin",
+                  "endstop_pin",
+                  "step_pin"
+                ],
+                "additionalProperties": false
+              },
+              "z0": {
+                "type": "object",
+                "properties": {
+                  "step_pin": {
+                    "type": "string"
+                  },
+                  "dir_pin": {
+                    "type": "string"
+                  },
+                  "enable_pin": {
+                    "type": "string"
+                  },
+                  "endstop_pin": {
+                    "type": "string"
+                  },
+                  "driver_pin": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "dir_pin",
+                  "driver_pin",
+                  "enable_pin",
+                  "endstop_pin",
+                  "step_pin"
+                ],
+                "additionalProperties": false
+              },
+              "z1": {
+                "type": "object",
+                "properties": {
+                  "step_pin": {
+                    "type": "string"
+                  },
+                  "dir_pin": {
+                    "type": "string"
+                  },
+                  "enable_pin": {
+                    "type": "string"
+                  },
+                  "driver_pin": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "dir_pin",
+                  "driver_pin",
+                  "enable_pin",
+                  "step_pin"
+                ],
+                "additionalProperties": false
+              },
+              "z2": {
+                "type": "object",
+                "properties": {
+                  "step_pin": {
+                    "type": "string"
+                  },
+                  "dir_pin": {
+                    "type": "string"
+                  },
+                  "enable_pin": {
+                    "type": "string"
+                  },
+                  "driver_pin": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "dir_pin",
+                  "driver_pin",
+                  "enable_pin",
+                  "step_pin"
+                ],
+                "additionalProperties": false
+              },
+              "z3": {
+                "type": "object",
+                "properties": {
+                  "step_pin": {
+                    "type": "string"
+                  },
+                  "dir_pin": {
+                    "type": "string"
+                  },
+                  "enable_pin": {
+                    "type": "string"
+                  },
+                  "driver_pin": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "dir_pin",
+                  "driver_pin",
+                  "enable_pin",
+                  "step_pin"
+                ],
+                "additionalProperties": false
+              },
+              "e": {
+                "type": "object",
+                "properties": {
+                  "step_pin": {
+                    "type": "string"
+                  },
+                  "dir_pin": {
+                    "type": "string"
+                  },
+                  "enable_pin": {
+                    "type": "string"
+                  },
+                  "driver_pin": {
+                    "type": "string"
+                  },
+                  "heater_pin": {
+                    "type": "string"
+                  },
+                  "sensor_pin": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "dir_pin",
+                  "driver_pin",
+                  "enable_pin",
+                  "heater_pin",
+                  "sensor_pin",
+                  "step_pin"
+                ],
+                "additionalProperties": false
+              },
+              "x1": {
+                "type": "object",
+                "properties": {
+                  "step_pin": {
+                    "type": "string"
+                  },
+                  "dir_pin": {
+                    "type": "string"
+                  },
+                  "enable_pin": {
+                    "type": "string"
+                  },
+                  "driver_pin": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "dir_pin",
+                  "driver_pin",
+                  "enable_pin",
+                  "step_pin"
+                ],
+                "additionalProperties": false
+              },
+              "y1": {
+                "type": "object",
+                "properties": {
+                  "step_pin": {
+                    "type": "string"
+                  },
+                  "dir_pin": {
+                    "type": "string"
+                  },
+                  "enable_pin": {
+                    "type": "string"
+                  },
+                  "driver_pin": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "dir_pin",
+                  "driver_pin",
+                  "enable_pin",
+                  "step_pin"
+                ],
+                "additionalProperties": false
+              },
+              "bed": {
+                "type": "object",
+                "properties": {
+                  "heater_pin": {
+                    "type": "string"
+                  },
+                  "sensor_pin": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "heater_pin",
+                  "sensor_pin"
+                ],
+                "additionalProperties": false
+              },
+              "probe_pin": {
+                "type": "string"
+              },
+              "fan_pin": {
+                "type": "string"
+              },
+              "hotend_fan_pin": {
+                "type": "string"
+              },
+              "controller_fan_pin": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "caselight_pin": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "bed",
+              "controller_fan_pin",
+              "e",
+              "fan_pin",
+              "hotend_fan_pin",
+              "probe_pin",
+              "x",
+              "y",
+              "z0",
+              "z1",
+              "z2",
+              "z3"
+            ],
+            "additionalProperties": false
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "firmware": {
+                  "type": "string"
+                },
+                "override": {
+                  "type": "object",
+                  "properties": {
+                    "pins": {
+                      "type": "object",
+                      "properties": {
+                        "bed": {
+                          "type": "object",
+                          "properties": {
+                            "heater_pin": {
+                              "type": "string"
+                            },
+                            "sensor_pin": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "heater_pin",
+                            "sensor_pin"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "fan_pin": {
+                          "type": "string"
+                        },
+                        "hotend_fan_pin": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "bed",
+                        "fan_pin",
+                        "hotend_fan_pin"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "firmware",
+                "id",
+                "label",
+                "override"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "can": {
+            "type": "object",
+            "properties": {
+              "native": {
+                "type": [
+                  "boolean",
+                  "string"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "native",
+              "note"
+            ],
+            "additionalProperties": false
+          },
+          "host": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "can",
+          "confidence",
+          "driver",
+          "firmware_options",
+          "id",
+          "name",
+          "notes",
+          "pins",
+          "sources",
+          "variants"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "boards",
+    "description",
+    "schema_version"
+  ],
+  "additionalProperties": false
+}

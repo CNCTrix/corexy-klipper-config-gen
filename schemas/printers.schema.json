@@ -1,0 +1,388 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer"
+    },
+    "description": {
+      "type": "string"
+    },
+    "printers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kinematics": {
+            "type": "string"
+          },
+          "leveling": {
+            "type": "string"
+          },
+          "z_motors": {
+            "type": "integer"
+          },
+          "revisions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "notes"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "defaults": {
+            "type": "object",
+            "properties": {
+              "max_velocity": {
+                "type": "string"
+              },
+              "max_accel": {
+                "type": "string"
+              },
+              "max_z_velocity": {
+                "type": "string"
+              },
+              "max_z_accel": {
+                "type": "string"
+              },
+              "square_corner_velocity": {
+                "type": "string"
+              },
+              "xy_rotation_distance": {
+                "type": "string"
+              },
+              "z_rotation_distance": {
+                "type": "string"
+              },
+              "z_gear_ratio": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "microsteps": {
+                "type": "string"
+              },
+              "full_steps_per_rotation": {
+                "type": "string"
+              },
+              "xy_homing_speed": {
+                "type": "string"
+              },
+              "homing_retract_dist": {
+                "type": "string"
+              },
+              "homing_positive_dir": {
+                "type": "string"
+              },
+              "z_endstop_position": {
+                "type": "string"
+              },
+              "z_position_min": {
+                "type": "string"
+              },
+              "z_homing_speed": {
+                "type": "string"
+              },
+              "z_second_homing_speed": {
+                "type": "string"
+              },
+              "z_homing_retract_dist": {
+                "type": "string"
+              },
+              "extruder_rotation_distance": {
+                "type": "string"
+              },
+              "extruder_gear_ratio": {
+                "type": "string"
+              },
+              "qgl_speed": {
+                "type": "string"
+              },
+              "qgl_horizontal_move_z": {
+                "type": "string"
+              },
+              "qgl_retries": {
+                "type": "string"
+              },
+              "qgl_retry_tolerance": {
+                "type": "string"
+              },
+              "qgl_max_adjust": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "safe_z_speed": {
+                "type": "string"
+              },
+              "safe_z_hop": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "extruder_gear_ratio",
+              "extruder_rotation_distance",
+              "full_steps_per_rotation",
+              "homing_positive_dir",
+              "homing_retract_dist",
+              "max_accel",
+              "max_velocity",
+              "max_z_accel",
+              "max_z_velocity",
+              "microsteps",
+              "qgl_horizontal_move_z",
+              "qgl_max_adjust",
+              "qgl_retries",
+              "qgl_retry_tolerance",
+              "qgl_speed",
+              "safe_z_hop",
+              "safe_z_speed",
+              "square_corner_velocity",
+              "xy_homing_speed",
+              "xy_rotation_distance",
+              "z_endstop_position",
+              "z_gear_ratio",
+              "z_homing_retract_dist",
+              "z_homing_speed",
+              "z_position_min",
+              "z_rotation_distance",
+              "z_second_homing_speed"
+            ],
+            "additionalProperties": false
+          },
+          "sizes": {
+            "type": "object",
+            "properties": {
+              "250": {
+                "type": "object",
+                "properties": {
+                  "xy_max": {
+                    "type": "string"
+                  },
+                  "z_max": {
+                    "type": "string"
+                  },
+                  "gantry_corners": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "park": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "x_max": {
+                    "type": "string"
+                  },
+                  "y_max": {
+                    "type": "string"
+                  },
+                  "z_positions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "park",
+                  "x_max",
+                  "xy_max",
+                  "y_max",
+                  "z_max"
+                ],
+                "additionalProperties": false
+              },
+              "300": {
+                "type": "object",
+                "properties": {
+                  "xy_max": {
+                    "type": "string"
+                  },
+                  "z_max": {
+                    "type": "string"
+                  },
+                  "gantry_corners": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "park": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "x_max": {
+                    "type": "string"
+                  },
+                  "y_max": {
+                    "type": "string"
+                  },
+                  "z_positions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "park",
+                  "x_max",
+                  "xy_max",
+                  "y_max",
+                  "z_max"
+                ],
+                "additionalProperties": false
+              },
+              "350": {
+                "type": "object",
+                "properties": {
+                  "xy_max": {
+                    "type": "string"
+                  },
+                  "z_max": {
+                    "type": "string"
+                  },
+                  "gantry_corners": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "park": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "x_max": {
+                    "type": "string"
+                  },
+                  "y_max": {
+                    "type": "string"
+                  },
+                  "z_positions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "park",
+                  "x_max",
+                  "xy_max",
+                  "y_max",
+                  "z_max"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "250",
+              "300",
+              "350"
+            ],
+            "additionalProperties": false
+          },
+          "xy_drives": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "z_motor_options": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "short_label": {
+            "type": "string"
+          },
+          "derive_geometry": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "defaults",
+          "id",
+          "kinematics",
+          "leveling",
+          "name",
+          "revisions",
+          "short_label",
+          "sizes",
+          "xy_drives",
+          "z_motor_options",
+          "z_motors"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "description",
+    "printers",
+    "schema_version"
+  ],
+  "additionalProperties": false
+}

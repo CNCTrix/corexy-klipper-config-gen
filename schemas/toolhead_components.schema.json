@@ -1,0 +1,221 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer"
+    },
+    "description": {
+      "type": "string"
+    },
+    "extruders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "gear_ratio": {
+            "type": "string"
+          },
+          "rotation_distance": {
+            "type": "string"
+          },
+          "full_steps_per_rotation": {
+            "type": "string"
+          },
+          "run_current": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "full_steps_per_rotation",
+          "gear_ratio",
+          "id",
+          "name",
+          "rotation_distance",
+          "run_current",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "hotends": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "max_temp": {
+            "type": "string"
+          },
+          "thermistor": {
+            "type": "string"
+          },
+          "nozzle_diameter": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "max_temp",
+          "name",
+          "nozzle_diameter",
+          "source",
+          "thermistor"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "motors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "full_steps_per_rotation": {
+            "type": "string"
+          },
+          "run_current": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "full_steps_per_rotation",
+          "id",
+          "name",
+          "run_current",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "fans": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "id",
+          "name",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "hotend_fans": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "size",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "rgb": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "chain_count": {
+            "type": "integer"
+          },
+          "color_order": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "chain_count",
+          "color_order",
+          "id",
+          "name",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "description",
+    "extruders",
+    "fans",
+    "hotend_fans",
+    "hotends",
+    "motors",
+    "rgb",
+    "schema_version"
+  ],
+  "additionalProperties": false
+}
