@@ -210,7 +210,7 @@
       "z",
       "torque"
     ],
-    "answer": "Klipper's run_current is set by the mainboard, so this choice checks whether that current is safe for the motor on each axis. Pick a listed NEMA 17 (the LDO ratings come from their datasheets) or choose Custom and type the rated current per phase from the motor label. The generator warns when run_current is above the rating; it never changes run_current itself. All listed motors are 1.8 degrees, so a 0.9 degree motor also needs full_steps_per_rotation: 400 added by hand.",
+    "answer": "Klipper's run_current is set by the mainboard, so this choice checks whether that current is safe for the motor on each axis. Pick a listed NEMA 17 (the LDO ratings come from their datasheets) or choose Custom and type the rated current per phase from the motor label. The generator warns when run_current is above the rating; it never changes run_current itself. Listed 0.9 degree motors get full_steps_per_rotation: 400 in printer.cfg, because without it they move half the commanded distance; a custom rating assumes 1.8 degrees.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#x-y-and-z-motors"
   },
   {

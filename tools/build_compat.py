@@ -508,13 +508,15 @@ def build() -> str:
         "the generator never changes `run_current` itself. A custom rating covers "
         "a motor that is not listed.",
         "",
-        "| Motor | Rated current | Note |",
-        "| --- | --- | --- |",
+        "| Motor | Rated current | Steps/rev | Note |",
+        "| --- | --- | --- | --- |",
     ]
     for motor in motion["motors"]:
         lines.append(
             f"| {escape(motor['name'])} (`{motor['id']}`) | "
-            f"{optional(motor.get('rated_current'))} A | {optional(motor.get('notes'))} |"
+            f"{optional(motor.get('rated_current'))} A | "
+            f"{optional(motor.get('full_steps_per_rotation'))} | "
+            f"{optional(motor.get('notes'))} |"
         )
 
     vendor_doc = load("motor_vendors.json")

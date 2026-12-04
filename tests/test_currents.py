@@ -8,9 +8,11 @@ from corexycfg.model import (
     Catalog,
     ConfigError,
     TMC_RUN_CURRENT_LIMIT,
+    awd_needs_toolhead,
     driver_current_warning,
     motor_current_warning,
 )
+from corexycfg.render import render_printer_cfg
 
 
 class DriverCurrentTests(unittest.TestCase):
@@ -97,7 +99,51 @@ class DriverCurrentTests(unittest.TestCase):
             with self.subTest(motor=motor["id"]):
                 self.assertGreater(float(motor["rated_current"]), 0)
                 self.assertTrue(motor["source"].startswith("https://"))
-                self.assertIn("1.8", motor["name"])
+                steps = motor["full_steps_per_rotation"]
+                self.assertIn(steps, ("200", "400"))
+                # The name and the step count must agree, so a 0.9 degree
+                # motor never renders 200 steps or vice versa.
+                self.assertIn("0.9" if steps == "400" else "1.8", motor["name"])
+        self.assertEqual(
+            {m["full_steps_per_rotation"] for m in catalog.motion_motors.values()},
+            {"200", "400"},
+            "the catalog should offer both step angles",
+        )
+
+    def test_a_0_9_motor_sets_400_steps_per_rotation(self):
+        selection = Catalog().resolve(
+            "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
+            motor_x="ldo_42sth40_2004mah", motor_z="ldo_42sth48_1684mah",
+        )
+        cfg = render_printer_cfg(selection, "2026-12-04")
+
+        def section(name: str) -> str:
+            return cfg.split(f"[{name}]", 1)[1].split("[", 1)[0]
+
+        self.assertIn("full_steps_per_rotation: 400", section("stepper_x"))
+        self.assertIn("full_steps_per_rotation: 400", section("stepper_z"))
+        # Y keeps the 1.8 degree default, where Klipper's implicit 200 applies.
+        self.assertNotIn("full_steps_per_rotation", section("stepper_y"))
+
+    def test_awd_writes_the_step_angle_per_axis(self):
+        catalog = Catalog()
+        board = next(
+            board_id
+            for board_id, entry in catalog.boards.items()
+            if {"x1", "y1"} <= set(entry["pins"])
+            and not awd_needs_toolhead(entry)
+        )
+        selection = catalog.resolve(
+            "flying_gantry", "r2_d", "300", board, None, None,
+            xy_drive="awd", motor_x="ldo_42sth40_2004mah",
+        )
+        cfg = render_printer_cfg(selection, "2026-12-04")
+        for stepper in ("a0", "a1"):
+            block = cfg.split(f"[stepper {stepper}]", 1)[1].split("[", 1)[0]
+            self.assertIn("full_steps_per_rotation: 400", block, stepper)
+        for stepper in ("b0", "b1"):
+            block = cfg.split(f"[stepper {stepper}]", 1)[1].split("[", 1)[0]
+            self.assertNotIn("full_steps_per_rotation", block, stepper)
 
     def test_a_motion_motor_that_outruns_its_rating_warns_by_axis(self):
         selection = Catalog().resolve(

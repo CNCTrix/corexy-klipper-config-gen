@@ -12,7 +12,7 @@ Updated: 2026-12-04
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`;
   every action is pinned by commit SHA and Dependabot proposes weekly bumps.
-- **Tests:** `unittest` (323 tests, 8 skipped without Klipper env vars) and
+- **Tests:** `unittest` (325 tests, 8 skipped without Klipper env vars) and
   Playwright (126 tests; 115 run, 11 Android generation/offline tests skip).
 
 ## What works
@@ -24,7 +24,7 @@ Updated: 2026-12-04
 - `schemas/` holds a generated schema per catalog (types, required keys, no unknown
   keys); tests validate the data and `gen_schemas.py --check` catches drift.
 - `run_current` above 80% of the driver rating or a motor's rated current warns; X/Y/Z
-  pick a catalog NEMA 17 (1.5–2.5 A) or a custom rating, recorded in the manifest and `VERIFY.md`.
+  pick a catalog NEMA 17 (1.5–2.5 A, 1.8° or 0.9°) or a custom rating, and a 0.9° motor writes `full_steps_per_rotation: 400`.
 - CAN adapters only for CAN toolheads on boards without native CAN (11 native, 7
   need one), recorded in the bundle and rejected for USB/direct.
 - Hotend fan per design; boards from BTT, FYSETC, MKS, Mellow, LDO and Isik's Tech;

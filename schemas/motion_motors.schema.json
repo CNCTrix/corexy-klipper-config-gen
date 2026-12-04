@@ -21,6 +21,9 @@
           "rated_current": {
             "type": "string"
           },
+          "full_steps_per_rotation": {
+            "type": "string"
+          },
           "source": {
             "type": "string"
           },
@@ -29,6 +32,7 @@
           }
         },
         "required": [
+          "full_steps_per_rotation",
           "id",
           "name",
           "notes",
