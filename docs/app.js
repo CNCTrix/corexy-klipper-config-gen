@@ -851,6 +851,7 @@ function buildArgs() {
   add('--z-endstop-y', state.z_endstop_y);
   add('--bed-soak', state.bed_soak);
   if (state.starters === 'no') args.push('--no-starters');
+  args.push('--explain');
   args.push('--fail-on-errors');
   return { args, safeName };
 }
@@ -906,8 +907,17 @@ rc = generate.main(list(argv))
     const rc = Number(pyodide.globals.get('rc'));
     if (rc !== 0) {
       const lines = pyStderr.map((line) => String(line).trim()).filter(Boolean);
+      let explained = null;
+      const reasonLine = [...lines].reverse().find((line) => line.startsWith('reason: '));
+      if (reasonLine) {
+        try { explained = JSON.parse(reasonLine.slice('reason: '.length)); } catch { explained = null; }
+      }
       const errorLine = [...lines].reverse().find((line) => /error:/i.test(line));
-      throw new Error(errorLine || lines.slice(-12).join('\n') || `Generator exited with code ${rc}.`);
+      const failure = new Error(
+        errorLine || lines.slice(-12).join('\n') || `Generator exited with code ${rc}.`
+      );
+      failure.explained = explained;
+      throw failure;
     }
 
     const folder = `/work/out/${safeName}`;
@@ -930,7 +940,7 @@ rc = generate.main(list(argv))
     $('wizard').hidden = true;
     $('result').hidden = false;
   } catch (error) {
-    showError(error);
+    showError(error, error && error.explained);
   } finally {
     busy = false;
     button.textContent = 'Generate bundle';
@@ -938,15 +948,67 @@ rc = generate.main(list(argv))
   }
 }
 
-function showError(error) {
+// --explain returns a reason code, so the form can say what does not fit and
+// open the step that owns the choice instead of dumping the raw generator line.
+const reasonSteps = {
+  'unknown-printer': 0, 'unknown-revision': 0, 'xy-drive': 0, 'z-motor-option': 0,
+  'unknown-board': 1, 'board-variant': 1, 'firmware-option': 1,
+  'awd-slots': 1, 'extruder-driver': 1, 'missing-role': 1, 'z-drivers': 1,
+  'unknown-toolhead': 2, 'toolhead-variant': 2, 'toolhead-connection': 2,
+  'connection-without-toolhead': 2, 'can-adapter': 2, 'can-adapter-connection': 2,
+  'awd-needs-toolhead': 2,
+  'unknown-design': 3, 'unknown-component': 3,
+  'unknown-probe': 4, 'homing': 4, 'awd-endstops': 4,
+};
+
+const reasonHints = {
+  'z-drivers': 'This mainboard has fewer Z drivers than the printer needs.',
+  'extruder-driver': 'This mainboard has no extruder driver; pick a toolhead board that drives the extruder.',
+  'missing-role': 'This mainboard is missing a pin role the generator needs.',
+  'awd-slots': 'This mainboard does not have the four XY driver slots AWD needs.',
+  'awd-endstops': 'AWD needs wired X and Y endstops, so sensorless homing cannot be used.',
+  'awd-needs-toolhead': 'AWD uses this board\'s extruder sockets, so a toolhead board is required.',
+  'toolhead-connection': 'This toolhead does not support the selected data link.',
+  'connection-without-toolhead': 'A data link needs a toolhead board; remove it or pick a toolhead.',
+  'can-adapter': 'This toolhead speaks CAN and the mainboard has no native CAN; add a USB-to-CAN adapter.',
+  'can-adapter-connection': 'A USB-to-CAN adapter only applies to a CAN toolhead.',
+  'z-motor-option': 'This printer does not offer the requested number of Z motors.',
+  'xy-drive': 'This printer does not offer the selected XY drive.',
+};
+
+function reasonHint(reason) {
+  return reasonHints[reason] || '';
+}
+
+function focusReason(reason) {
+  const target = reasonSteps[reason];
+  if (target === undefined) return;
+  const available = activeSteps();
+  let index = available.findIndex((item) => steps.indexOf(item) === target);
+  if (index === -1) {
+    // The owning step is hidden in basic mode: stop at the closest earlier one.
+    for (let stepIndex = target - 1; stepIndex >= 0 && index === -1; stepIndex -= 1) {
+      index = available.findIndex((item) => steps.indexOf(item) === stepIndex);
+    }
+  }
+  if (index === -1) return;
+  step = index;
+  renderStep();
+}
+
+function showError(error, explained) {
   let message = error && error.message;
   if (message && typeof message === 'object') {
     try { message = JSON.stringify(message); } catch { message = String(message); }
   }
   if (!message) message = String(error);
+  const hint = explained ? reasonHint(explained.reason) : '';
   $('error').hidden = false;
-  $('error').textContent = `Something went wrong:\n${message}`;
-  if (!$('wizard').hidden) focusFieldForError(message);
+  $('error').textContent = `Something went wrong:\n${hint ? hint + '\n' : ''}${message}`;
+  if (!$('wizard').hidden) {
+    if (explained) focusReason(explained.reason);
+    focusFieldForError(message);
+  }
 }
 
 $('advanced-mode').addEventListener('change', (event) => {

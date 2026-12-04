@@ -221,7 +221,9 @@ Pages, Vercel, or a local `python -m http.server` for testing).
    `--extruder`, `--hotend`, `--motor`, `--fans`, `--hotend-fan` and `--rgb`.
 6. Choose a probe with `--probe` and, if needed, override its pins and offsets.
 7. Generate the bundle with `--out <folder>`.
-8. Rebuild later with `python generate.py --from-manifest out/<name>/manifest.json`
+8. Rebuild later with `python generate.py --from-manifest out/<name>/manifest.json`.
+   Add `--explain` to a rejected run to print a JSON `reason:` line naming the
+   step and values that did not fit.
    if the pin data or firmware notes change; the manifest records what was chosen.
    Add `--gantry-corners`, `--z-positions` or `--level-points` to bake measured
    leveling values into that rebuild. Selection flags passed alongside
@@ -320,7 +322,7 @@ Requires Python 3.10+. No third-party packages.
 | Mechanical toolhead | `--toolhead-design`, `--extruder`, `--hotend`, `--motor`, `--fans`, `--hotend-fan`, `--rgb` |
 | Probe/sensing | `--probe`, `--probe-pin`, `--probe-control-pin`, `--probe-x-offset`, `--probe-y-offset` |
 | Homing | `--xy-homing endstop\|sensorless`, `--z-homing endstop\|probe`, `--xy-diag-x`, `--xy-diag-y`, `--z-endstop-x`, `--z-endstop-y` |
-| Output/testing | `--list`, `--out`, `--from-manifest`, `--no-starters`, `--bed-soak`, `--matrix`, `--fail-on-errors`, `--strict`, `--version` |
+| Output/testing | `--list`, `--out`, `--from-manifest`, `--no-starters`, `--bed-soak`, `--matrix`, `--fail-on-errors`, `--strict`, `--explain`, `--version` |
 
 ## Mainboards and firmware
 
