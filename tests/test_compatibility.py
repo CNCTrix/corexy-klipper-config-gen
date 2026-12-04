@@ -35,17 +35,13 @@ class CompatibilityTests(unittest.TestCase):
             for toolhead_id in self.catalog.toolheads:
                 variant = self.catalog.toolhead_variant_options(toolhead_id)[0]
                 connection = self.catalog.connection_options(toolhead_id)[0]
-                max_z = int(board.get("z_motors_max", 4))
-                limited = max_z < 4 or bool(board.get("shared_sockets"))
                 _, _, report = self.render(
-                    printer_id="moving_bed" if limited else "flying_gantry",
                     board_id=board_id,
                     variant_id=board["variants"][0]["id"],
                     firmware_id=board["firmware_options"][0]["id"],
                     toolhead_id=toolhead_id,
                     toolhead_variant_id=variant,
                     connection=connection,
-                    **({"z_motors": max_z, "revision_id": None} if limited else {}),
                 )
                 self.assertEqual(report.errors, [], f"{board_id} + {toolhead_id}: {report.errors}")
                 checked += 1
@@ -55,24 +51,11 @@ class CompatibilityTests(unittest.TestCase):
         checked = 0
         for design_id in self.catalog.design_options():
             for board_id, board in self.catalog.boards.items():
-                max_z = int(board.get("z_motors_max", 4))
-                limited = max_z < 4 or bool(board.get("shared_sockets"))
                 _, _, report = self.render(
-                    printer_id="moving_bed" if limited else "flying_gantry",
                     board_id=board_id,
                     variant_id=board["variants"][0]["id"],
                     firmware_id=board["firmware_options"][0]["id"],
                     toolhead_design_id=design_id,
-                    **(
-                        {
-                            "z_motors": max_z,
-                            "revision_id": None,
-                            "toolhead_id": "btt_ebb_sb2209_usb",
-                            "connection": "usb",
-                        }
-                        if limited
-                        else {}
-                    ),
                 )
                 self.assertEqual(report.errors, [], f"{design_id} + {board_id}: {report.errors}")
                 checked += 1

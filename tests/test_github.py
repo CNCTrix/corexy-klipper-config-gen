@@ -22,9 +22,14 @@ class GitHubTests(unittest.TestCase):
             "probe:", "xy_homing:", "z_homing:", "output_name:",
             "python -m unittest discover -s tests -q",
             "python generate.py",
-            "actions/upload-artifact@v4",
+            "actions/upload-artifact@",
         ):
             self.assertIn(token, workflow)
+        self.assertRegex(
+            workflow,
+            r"uses: actions/upload-artifact@[0-9a-f]{40} # v4",
+            "artifact upload must stay pinned by commit",
+        )
 
     def test_workflow_choices_match_data(self):
         workflow = (self.root / ".github/workflows/generate.yml").read_text(encoding="utf-8")

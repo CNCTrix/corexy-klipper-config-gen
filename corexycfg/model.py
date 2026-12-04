@@ -806,29 +806,10 @@ class Catalog:
         z_needed = requested_z
         z_roles = sorted(role for role in pins if re.fullmatch(r"z\d+", role))
         if len(z_roles) < z_needed or any(f"z{index}" not in pins for index in range(z_needed)):
-            hint = ""
-            if z_needed > len(z_roles):
-                hint = (
-                    f"; choose --z-motors {len(z_roles)} or fewer"
-                    if len(z_roles) > 1
-                    else ""
-                )
             raise ConfigError(
                 f"board {board_id} exposes {len(z_roles)} Z driver(s); "
-                f"{printer['name']} needs {z_needed}{hint}"
+                f"{printer['name']} needs {z_needed}"
             )
-
-        # A socket cannot drive a Z motor and the extruder at once. This catches
-        # boards that reuse a spare E socket for the last Z.
-        if not toolhead_drives_extruder and pins.get("e"):
-            extruder_step = (pins.get("e") or {}).get("step_pin")
-            for index in range(z_needed):
-                if (pins.get(f"z{index}") or {}).get("step_pin") == extruder_step:
-                    raise ConfigError(
-                        f"board {board_id}: z{index} shares its socket with the extruder; "
-                        "add a toolhead board that drives the extruder for this Z count, "
-                        "or use fewer Z motors"
-                    )
 
         resolved_probe_x = str(
             probe_x_offset if probe_x_offset is not None else probe["x_offset"]
