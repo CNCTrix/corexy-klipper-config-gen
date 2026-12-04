@@ -21,6 +21,7 @@ import argparse
 import json
 import sys
 import time
+from datetime import date
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -185,6 +186,11 @@ def main(argv: list[str] | None = None, fetcher=fetch_status) -> int:
     parser.add_argument("--allowlist", default=str(ALLOWLIST), help="allowlist JSON file")
     parser.add_argument("--timeout", type=float, default=15.0, help="per-request timeout in seconds")
     parser.add_argument("--list", action="store_true", help="print the sources without fetching them")
+    parser.add_argument(
+        "--write-status",
+        metavar="PATH",
+        help="record the check date and counts for docs/HARDWARE.md",
+    )
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
 
     if args.list:
@@ -219,6 +225,24 @@ def main(argv: list[str] | None = None, fetcher=fetch_status) -> int:
     print(f"{len(references)} reference files: {len(summary['missing'])} missing")
 
     problems = failures(summary)
+    if args.write_status:
+        counts = {state: users.get(state, 0) for state in ("ok", "allowed", "dead", "blocked", "unreachable")}
+        status = {
+            "checked": date.today().isoformat(),
+            "urls": len(results),
+            **counts,
+            "references": len(references),
+            "missing": sorted(summary["missing"]),
+            "problems": problems,
+        }
+        target = Path(args.write_status)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(
+            json.dumps(status, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        print(f"wrote {target}")
     if problems:
         print(f"\n{len(problems)} source link(s) need attention", file=sys.stderr)
         return 1

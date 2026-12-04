@@ -72,13 +72,18 @@ Codebuff). The repository is the only thing both can see, so:
   diff rather than assuming a new field is required.
 - Keep `data/*.json` honest: firmware prose must agree with
   `bootloader_offset_kib`/`clock_mhz`, and every motor role the renderer reads
-  must have its own pin. Tests read the data; never special-case a board id.
+  must have its own pin. `rated_current` is the vendor's continuous rating, not
+  its peak, and must stay at or above the motor's `run_current`; a null or
+  guessed rating defeats the warning. Tests read the data; never special-case a
+  board id.
 - `reference/*.cfg` are vendored Klipper or vendor configs; the parity tests
   compare every board and toolhead pin against them. An intentional difference
   belongs in `WIRING_VARIANTS` with its reason, not in a skipped assertion.
 - Workflows: `test.yml` (4 OS x 3 Python), `browser-tests.yml`,
-  `klipper-floor.yml` (loads against v0.14.0), `source-links.yml` weekly and
-  `source-links-pr.yml` on data pull requests, `live-smoke.yml`, `generate*.yml`.
+  `klipper-floor.yml` (loads against v0.14.0), `source-links.yml` weekly (it
+  writes `tools/source_status.json` and commits the new date into
+  `docs/HARDWARE.md`) and `source-links-pr.yml` on data pull requests,
+  `live-smoke.yml`, `generate*.yml`.
 - When editing `docs/app.js`, Pyodide code, Playwright tests, or GitHub Actions
   workflows, automatically use the context7 MCP tools to verify current APIs
   before writing code: `resolve-library-id` takes a required `query` (what you

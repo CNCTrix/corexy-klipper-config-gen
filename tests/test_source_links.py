@@ -31,6 +31,42 @@ def fake_fetcher(statuses: dict[str, int], default: tuple[int | None, str] = (No
     return fetch
 
 
+class WriteStatusTests(unittest.TestCase):
+    def test_status_records_the_date_and_counts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            write_catalog(
+                Path(tmp),
+                {"boards": [{"id": "a", "sources": ["https://example.test/ok"]}]},
+            )
+            status = Path(tmp) / "status.json"
+            code = check_sources.main(
+                ["--data-dir", tmp, "--write-status", str(status)],
+                fetcher=fake_fetcher({"https://example.test/ok": 200}),
+            )
+            document = json.loads(status.read_text(encoding="utf-8"))
+        self.assertEqual(code, 0)
+        self.assertRegex(document["checked"], r"^\d{4}-\d{2}-\d{2}$")
+        self.assertEqual(document["urls"], 1)
+        self.assertEqual(document["ok"], 1)
+        self.assertEqual(document["problems"], [])
+
+    def test_a_dead_link_is_written_and_still_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            write_catalog(
+                Path(tmp),
+                {"boards": [{"id": "a", "sources": ["https://example.test/gone"]}]},
+            )
+            status = Path(tmp) / "status.json"
+            code = check_sources.main(
+                ["--data-dir", tmp, "--write-status", str(status)],
+                fetcher=fake_fetcher({"https://example.test/gone": 404}),
+            )
+            document = json.loads(status.read_text(encoding="utf-8"))
+        self.assertEqual(code, 1)
+        self.assertEqual(document["dead"], 1)
+        self.assertEqual(len(document["problems"]), 1)
+
+
 class CollectSourcesTests(unittest.TestCase):
     def test_urls_and_reference_files_are_separated_and_deduplicated(self):
         with tempfile.TemporaryDirectory() as tmp:
