@@ -75,6 +75,12 @@ def board_source(board: dict) -> str:
     return "—"
 
 
+def bed_output_label(board: dict) -> str:
+    """The vendor's BED output rating, or a dash when none is published."""
+    amps = (board.get("supply") or {}).get("bed_output_amps")
+    return f"{amps:g} A" if amps else "—"
+
+
 def can_label(board: dict) -> str:
     state = can_state(board)
     if state is True:
@@ -323,15 +329,19 @@ def build() -> str:
         "take the E sockets, so AWD there requires a toolhead board that drives the "
         "extruder; a board without `x1`/`y1` roles cannot run AWD at all.",
         "",
+        "`BED output` is the vendor's documented rating for the heated-bed output "
+        "at 24 V; `—` means the vendor does not publish one, so the wiring plan "
+        "states 10 A as a planning threshold instead.",
+        "",
         source_status_line(),
         "",
-        "| Mainboard | Native CAN | USB-to-CAN adapter | AWD | Source |",
-        "| --- | --- | --- | --- | --- |",
+        "| Mainboard | Native CAN | USB-to-CAN adapter | AWD | BED output | Source |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
     for board in boards:
         lines.append(
             f"| {board_name(board)} | {can_label(board)} | {adapter_label(board)} | "
-            f"{awd_label(board)} | {board_source(board)} |"
+            f"{awd_label(board)} | {bed_output_label(board)} | {board_source(board)} |"
         )
 
     lines += [

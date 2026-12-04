@@ -273,6 +273,8 @@ class WiringPlanTests(unittest.TestCase):
         self.assertIn("not recorded; 10 A is used as the planning threshold", text)
         known = self.plan(board="mellow_super8", bed_power="dc")
         self.assertIn("BED output (15 A)", known)
+        small = self.plan(board="mellow_flyboard_407zg", bed_power="dc")
+        self.assertIn("BED output (6 A)", small)
 
     def test_bom_lists_per_motor_driver_types(self):
         text = self.plan(board="leviathan_v1_2")
