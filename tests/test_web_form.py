@@ -52,7 +52,7 @@ class WebFormTests(unittest.TestCase):
             "accelerometer", "pin_confidence", "draft_or_complete",
             "z_rotation_distance", "z_gear_ratio", "max_velocity", "max_accel",
             "max_z_velocity", "max_z_accel", "square_corner_velocity",
-            "z_endstop_position", "bed_soak",
+            "z_endstop_position", "bed_soak", "motion_motors",
         }
         self.assertTrue(expected.issubset(ids))
         for entry in entries:

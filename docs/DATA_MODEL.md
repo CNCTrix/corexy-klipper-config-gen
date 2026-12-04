@@ -157,6 +157,23 @@ Select with `--toolhead-design`, `--extruder`, `--hotend`, `--motor`, `--fans`,
 `--hotend-fan` and `--rgb`. Values are editable starting points; the generator
 warns that they must be calibrated and verified on the printer.
 
+## `data/motion_motors.json`
+
+```
+motors[]  id, name, rated_current, source, notes
+```
+
+The X, Y and Z stepper motors. `rated_current` is the vendor's rated current
+per phase (1.5 A for a generic NEMA 17, 1.68 A for the LDO 42STH40-1684AC, and
+so on). Select one per axis with `--x-motor`, `--y-motor` and `--z-motor`, or
+pass a custom rating from the motor label with `--x-rated-current`,
+`--y-rated-current` or `--z-rated-current`; a catalog id and a custom rating are
+mutually exclusive. The rating is a safety check only: when the board's
+`run_current` for that driver role is higher, `selection.compat_warnings` names
+the axis and the generator never changes `run_current`. Every listed motor is
+1.8° (200 steps per revolution), so a 0.9° motor also needs
+`full_steps_per_rotation: 400` added by hand.
+
 `data/motor_vendors.json` is a sourcing reference: each vendor's NEMA 17 and
 NEMA 14 lineups, their role (manufacturer, OEM, kit supplier) and any known kit
 models. It never feeds the generator; the extruder motor selector only offers
@@ -176,6 +193,7 @@ selection            printer, revision, bed/build area, board, variant, firmware
                      toolhead, wiring (direct, can or usb), connection, can_adapter,
                      homing, probe, components
                      (extruder, hotend, motor, fans, hotend_fan, rgb)
+                     motion_motors (per axis: a catalog id or custom rating)
                      probe_pins/probe_offsets, diag_pins, z_endstop, bed_soak
                      geometry (gantry_corners, z_positions or points overrides)
                      machine (z_rotation_distance, z_gear_ratio and motion limits)

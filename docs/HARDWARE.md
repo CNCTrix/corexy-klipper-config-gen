@@ -292,6 +292,17 @@ Starting values for 42 components. Run current, rotation distance and pressure a
 | NEMA 17 — 0.9° (`nema17_0_9`) | 400 | 0.8 | 1.5 | Typical 40 mm NEMA 17 rated 1.5 A per phase; check the label on your motor. |
 | Bondtech LGX Lite motor — NEMA 14 pancake, 1.8° (`lgx_lite_motor`) | 200 | 0.6 | 0.75 | Bondtech rates the supplied 36STH20 at 1.0 A peak and 750 mA continuous, and recommends 0.45–0.60 A. |
 
+### Motion motors (X, Y, Z)
+
+Rated currents for the X, Y and Z steppers. The form and the CLI use them to warn when a board's `run_current` is above the motor's rating; the generator never changes `run_current` itself. A custom rating covers a motor that is not listed.
+
+| Motor | Rated current | Note |
+| --- | --- | --- |
+| Generic NEMA 17 — 40 mm body, 1.8°, 1.5 A/phase (`nema17_1_5`) | 1.5 A | Typical 40 mm NEMA 17 on budget CoreXY printers; check the label on your motor. |
+| LDO 42STH40-1684AC — 40 mm body, 1.8°, 1.68 A/phase (`ldo_42sth40_1684ac`) | 1.68 A | Voron Switchwire X/Y/Z motor: 4.5 kgf-cm holding torque, 1.65 ohm, 3.6 mH. |
+| LDO 42STH48-2004AC — 48 mm body, 1.8°, 2.0 A/phase (`ldo_42sth48_2004ac`) | 2.0 A | Longer 48 mm body for a heavier gantry; it needs more current than the 40 mm motor. |
+| LDO 42STH48-2504AC — 48 mm body, 1.8°, 2.5 A/phase (`ldo_42sth48_2504ac`) | 2.5 A | Highest-torque NEMA 17 in this list (0.55 Nm); check the driver and its cooling before raising run_current. |
+
 ### Motor vendors
 
 Sourcing reference for the NEMA 17 and NEMA 14 motors these vendors are known for. Only models with a published rated current appear in the extruder motor selector; a vendor listing does not mean a specific motor is supported.

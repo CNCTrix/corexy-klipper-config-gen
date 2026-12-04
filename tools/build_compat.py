@@ -498,6 +498,25 @@ def build() -> str:
             f"{optional(motor.get('rated_current'))} | {optional(motor.get('notes'))} |"
         )
 
+    motion = load("motion_motors.json")
+    lines += [
+        "",
+        "### Motion motors (X, Y, Z)",
+        "",
+        "Rated currents for the X, Y and Z steppers. The form and the CLI use "
+        "them to warn when a board's `run_current` is above the motor's rating; "
+        "the generator never changes `run_current` itself. A custom rating covers "
+        "a motor that is not listed.",
+        "",
+        "| Motor | Rated current | Note |",
+        "| --- | --- | --- |",
+    ]
+    for motor in motion["motors"]:
+        lines.append(
+            f"| {escape(motor['name'])} (`{motor['id']}`) | "
+            f"{optional(motor.get('rated_current'))} A | {optional(motor.get('notes'))} |"
+        )
+
     vendor_doc = load("motor_vendors.json")
     lines += [
         "",

@@ -25,6 +25,11 @@ TMC_RUN_CURRENT_LIMIT = {
     "tmc5160": 3.0,
 }
 
+# Motion motors are NEMA 17/23 steppers; a much larger rating is almost always a
+# typo in the label, and it would silence the warning instead of raising it.
+MOTION_RATED_CURRENT_MAX = 10.0
+DEFAULT_MOTION_MOTOR = "nema17_1_5"
+
 
 def _current_amps(driver: dict[str, Any], role: str | None) -> float | None:
     """Read one driver's ``run_current``, or its only value for a toolhead."""
@@ -73,11 +78,12 @@ def motor_current_warning(
     role: str | None,
     current: str | float | None = None,
 ) -> str | None:
-    """Warn when the effective extruder current exceeds the motor's rating.
+    """Warn when the effective motor current exceeds the motor's rating.
 
-    ``rated_current`` is the vendor's continuous rating, not its peak. A motor's
-    own ``run_current`` overrides the driver default, and ``driver``/``role``
-    supply the fallback when it has none.
+    ``rated_current`` is the vendor's rating (continuous for an extruder motor,
+    per phase for a motion motor), not its peak. A motor's own ``run_current``
+    overrides the driver default, and ``driver``/``role`` supply the fallback
+    when it has none.
     """
     try:
         rated = float(motor.get("rated_current"))
@@ -92,7 +98,7 @@ def motor_current_warning(
         return None
     return (
         f"{motor.get('name', motor.get('id'))}: run_current {amps:g} A is above the "
-        f"motor's {rated:g} A continuous rating; lower run_current or fit the "
+        f"motor's {rated:g} A rated current; lower run_current or fit the "
         "motor the design expects."
     )
 
@@ -199,6 +205,8 @@ class Selection:
     extruder: dict[str, Any] | None = None
     hotend: dict[str, Any] | None = None
     motor: dict[str, Any] | None = None
+    motion_motors: dict[str, dict[str, Any]] | None = None
+    motion_ratings: dict[str, str] | None = None
     fans: dict[str, Any] | None = None
     hotend_fan: dict[str, Any] | None = None
     rgb: dict[str, Any] | None = None
@@ -320,6 +328,9 @@ class Catalog:
             _load("toolhead_designs.json")["designs"], "toolhead design"
         )
         self.components = _load("toolhead_components.json")
+        self.motion_motors = index_by_id(
+            _load("motion_motors.json")["motors"], "motion motor"
+        )
         self.probes = index_by_id(_load("probes.json")["probes"], "probe")
         self.can_adapters = index_by_id(
             _load("can_adapters.json")["adapters"], "CAN adapter"
@@ -358,6 +369,9 @@ class Catalog:
 
     def component_options(self, kind: str) -> list[str]:
         return [item["id"] for item in self.components[kind]]
+
+    def motion_motor_options(self) -> list[str]:
+        return list(self.motion_motors)
 
     def probe_options(self) -> list[str]:
         return list(self.probes)
@@ -412,6 +426,12 @@ class Catalog:
         max_z_velocity: str | None = None,
         max_z_accel: str | None = None,
         square_corner_velocity: str | None = None,
+        motor_x: str | None = None,
+        motor_y: str | None = None,
+        motor_z: str | None = None,
+        rated_x: str | None = None,
+        rated_y: str | None = None,
+        rated_z: str | None = None,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -943,6 +963,53 @@ class Catalog:
             {"pin": default_control}, {"pin": probe_control_pin} if probe_control_pin else {}
         )["pin"]
 
+        # X, Y and Z motors: a listed motor supplies its vendor rating, while a
+        # custom rating covers a motor that is not in the catalog. The rating is
+        # only used for the current-safety check; run_current stays the board's.
+        motion_motors: dict[str, dict[str, Any]] = {}
+        motion_ratings: dict[str, str] = {}
+        for axis, choice, custom in (
+            ("x", motor_x, rated_x),
+            ("y", motor_y, rated_y),
+            ("z", motor_z, rated_z),
+        ):
+            label = f"{axis.upper()} motor"
+            custom_text = "" if custom is None else str(custom).strip()
+            if choice and custom_text:
+                raise ConfigError(
+                    f"choose --{axis}-motor or --{axis}-rated-current for the "
+                    f"{label}, not both",
+                    reason="motion-motor",
+                    field="printer",
+                    details={"axis": axis},
+                )
+            if custom_text:
+                amps = _number(
+                    custom_text, f"{label} rated current", positive=True
+                )
+                if amps > MOTION_RATED_CURRENT_MAX:
+                    raise ConfigError(
+                        f"{label} rated current {amps:g} A is above "
+                        f"{MOTION_RATED_CURRENT_MAX:g} A; check the label on the motor"
+                    )
+                motion_motors[axis] = {
+                    "id": f"custom_{axis}",
+                    "name": f"Custom {label}",
+                    "rated_current": f"{amps:g}",
+                }
+                motion_ratings[axis] = f"{amps:g}"
+                continue
+            motor_choice = choice or DEFAULT_MOTION_MOTOR
+            if motor_choice not in self.motion_motors:
+                raise ConfigError(
+                    f"unknown {label.lower()} {motor_choice!r}; choose from "
+                    f"{', '.join(self.motion_motor_options())}",
+                    reason="motion-motor",
+                    field="printer",
+                    details={"axis": axis, "motor": motor_choice},
+                )
+            motion_motors[axis] = self.motion_motors[motor_choice]
+
         # A toolhead board drives the extruder itself, so with one fitted the
         # mainboard only needs X, Y and the printer's Z drivers. E is required
         # on the mainboard only when the extruder motor is wired there.
@@ -974,6 +1041,20 @@ class Catalog:
                 toolhead_driver or driver,
                 None if toolhead_driver is not None else "e",
                 motor_run,
+            )
+            if warning:
+                compat_warnings.append(warning)
+        for axis, role in (("x", "xy"), ("y", "xy"), ("z", "z")):
+            motor = motion_motors[axis]
+            per_motor = (driver.get("per_motor") or {}).get(axis) or {}
+            current = per_motor.get("run_current")
+            label = (
+                motor["name"]
+                if motor["id"].startswith("custom_")
+                else f"{axis.upper()} motor ({motor['name']})"
+            )
+            warning = motor_current_warning(
+                {**motor, "name": label}, driver, role, current
             )
             if warning:
                 compat_warnings.append(warning)
@@ -1074,6 +1155,8 @@ class Catalog:
             extruder=component_values.get("extruders"),
             hotend=component_values.get("hotends"),
             motor=component_values.get("motors"),
+            motion_motors=motion_motors,
+            motion_ratings=motion_ratings,
             fans=component_values.get("fans"),
             hotend_fan=component_values.get("hotend_fans"),
             rgb=component_values.get("rgb"),
