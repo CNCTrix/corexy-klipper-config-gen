@@ -172,7 +172,7 @@ class FromManifestTests(unittest.TestCase):
             self.assertEqual(regenerated["schema_version"], MANIFEST_SCHEMA_VERSION)
             self.assertTrue((target / "printer.cfg").exists())
             self.assertTrue((target / "FIRMWARE.md").exists())
-            self.assertTrue((target / "WIRING.md").exists())
+            self.assertTrue((target / "WIRING_AND_BOM.md").exists())
 
     def test_missing_manifest_is_reported(self):
         with tempfile.TemporaryDirectory() as tmp:

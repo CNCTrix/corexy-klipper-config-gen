@@ -1656,7 +1656,7 @@ def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str
 
 
 # ---------------------------------------------------------------------------
-# Wiring plan
+# Wiring and BOM
 
 # Conservative 24 V chassis-wiring gauges for a continuous current. They are a
 # starting point, not a substitute for the wire's own rating or local code.
@@ -2112,7 +2112,7 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
     th = sel.toolhead
     adapter = sel.can_adapter
     lines: list[str] = [
-        f"# Wiring plan: {sel.name}",
+        f"# Wiring and BOM: {sel.name}",
         "",
         f"Generated {generated_on} from the same selections as `printer.cfg`. "
         "It is a planning document: check the board silkscreen, the part "

@@ -543,7 +543,7 @@ test('a rejection reason opens the step that owns it', async ({ page }) => {
   await expect(page.locator('#step')).toContainText('Mainboard');
 });
 
-test('a 48 V build writes both supplies into WIRING.md', async ({ page }) => {
+test('a 48 V build writes both supplies into WIRING_AND_BOM.md', async ({ page }) => {
   generationOnly();
   test.setTimeout(240000);
   await page.goto('/index.html');
@@ -558,7 +558,7 @@ test('a 48 V build writes both supplies into WIRING.md', async ({ page }) => {
   await page.locator('#generate').click();
   await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 180000 });
 
-  const wiring = await downloadText(page, 'WIRING.md');
+  const wiring = await downloadText(page, 'WIRING_AND_BOM.md');
   expect(wiring).toContain('## 3. Power supplies');
   expect(wiring).toContain('### 24 V rail');
   expect(wiring).toContain('### 48 V driver rail');

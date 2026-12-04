@@ -1,4 +1,4 @@
-"""Toolhead wiring (cable bundle, CAN, USB) and the generated WIRING.md plan."""
+"""Toolhead wiring (cable bundle, CAN, USB) and the generated WIRING_AND_BOM.md plan."""
 
 from __future__ import annotations
 
@@ -195,8 +195,8 @@ class WiringPlanTests(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as tmp:
             generate.write_bundle(selection, Path(tmp) / "bundle", TODAY)
-            wiring = (Path(tmp) / "bundle" / "WIRING.md").read_text(encoding="utf-8")
-        self.assertIn("# Wiring plan:", wiring)
+            wiring = (Path(tmp) / "bundle" / "WIRING_AND_BOM.md").read_text(encoding="utf-8")
+        self.assertIn("# Wiring and BOM:", wiring)
         self.assertIn("## 4. Mainboard connections", wiring)
         self.assertIn("## 6. Bill of materials", wiring)
         self.assertIn("## 7. Before applying power", wiring)

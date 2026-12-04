@@ -20,7 +20,7 @@ printers[]
                                                 typical bed heater for the size
 ```
 
-`bed_heaters` supplies the planning wattage `WIRING.md` uses when
+`bed_heaters` supplies the planning wattage `WIRING_AND_BOM.md` uses when
 `--bed-watts` is left blank. They are typical, not a kit specification: a
 custom bed is estimated from its area instead (0.4 W/cm2 DC, 0.6 W/cm2 AC).
 
@@ -83,7 +83,7 @@ boards[]
 
 `supply.driver_hv` is what allows `--psu-voltage 48`: the 48 V rail feeds the
 driver sockets only, so the board input, bed, hotend and fans stay on 24 V and
-`WIRING.md` shows both supplies. `hv_drivers` records boards where only some
+`WIRING_AND_BOM.md` shows both supplies. `hv_drivers` records boards where only some
 sockets are high voltage (Leviathan's two TMC5160s, Spider v2.2's two 60 V
 sockets, Spider King's four), so the remaining motors stay on the 24 V budget.
 A board without the block, or with `driver_hv: null`, rejects 48 V. Only add a
@@ -126,7 +126,7 @@ adapters[]
 
 USB-to-CAN adapters used when a mainboard has no native CAN bus
 (`can.native` is `false` or `unknown`). They are host-side hardware: the
-renderer only documents them in `printer.cfg`, `FIRMWARE.md`, `VERIFY.md` and `WIRING.md`,
+renderer only documents them in `printer.cfg`, `FIRMWARE.md`, `VERIFY.md` and `WIRING_AND_BOM.md`,
 and never emits a Klipper section for them. Select with `--can-adapter`; it is
 rejected unless the toolhead uses `--connection can`.
 
