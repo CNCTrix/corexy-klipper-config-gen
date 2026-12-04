@@ -174,7 +174,7 @@ Rows are toolhead boards, columns are mainboards by id.
 | Isik's Tech PiCAN (`isiks_pican`) | STM32F072 | Candlelight (gs_usb), pre-flashed |
 | Isik's Tech ToqueCAN (`isiks_toquecan`) | STM32F072 | Candlelight (gs_usb) or Klipper USB-to-CAN bridge |
 
-All 20 CAN toolheads need one of these adapters on a mainboard without native CAN; the generator records the chosen adapter in `printer.cfg`, `FIRMWARE.md`, `VERIFY.md` and `manifest.json`.
+All 20 CAN toolheads need one of these adapters on a mainboard without native CAN; the generator records the chosen adapter in `printer.cfg`, `FIRMWARE.md`, `WIRING.md`, `VERIFY.md` and `manifest.json`.
 
 ## Probes and Z homing
 

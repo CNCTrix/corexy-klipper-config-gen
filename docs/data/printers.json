@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "CoreXY printer geometry and leveling tables derived from the official Voron Design templates. See docs/RESEARCH.md for provenance.",
+  "description": "CoreXY printer geometry and leveling tables derived from the official Voron Design templates. See docs/RESEARCH.md for provenance. Each bed size carries typical AC and DC bed heater wattages: planning defaults for the power budget, not a specification of any kit.",
   "printers": [
     {
       "id": "flying_gantry",
@@ -83,7 +83,11 @@
             "245"
           ],
           "x_max": "250",
-          "y_max": "250"
+          "y_max": "250",
+          "bed_heaters": {
+            "ac_watts": "300",
+            "dc_watts": "250"
+          }
         },
         "300": {
           "xy_max": "300",
@@ -103,7 +107,11 @@
             "295"
           ],
           "x_max": "300",
-          "y_max": "300"
+          "y_max": "300",
+          "bed_heaters": {
+            "ac_watts": "500",
+            "dc_watts": "360"
+          }
         },
         "350": {
           "xy_max": "350",
@@ -123,7 +131,11 @@
             "345"
           ],
           "x_max": "350",
-          "y_max": "350"
+          "y_max": "350",
+          "bed_heaters": {
+            "ac_watts": "750",
+            "dc_watts": "490"
+          }
         }
       },
       "xy_drives": [
@@ -212,7 +224,11 @@
             "245"
           ],
           "x_max": "250",
-          "y_max": "250"
+          "y_max": "250",
+          "bed_heaters": {
+            "ac_watts": "300",
+            "dc_watts": "250"
+          }
         },
         "300": {
           "xy_max": "300",
@@ -232,7 +248,11 @@
             "295"
           ],
           "x_max": "300",
-          "y_max": "300"
+          "y_max": "300",
+          "bed_heaters": {
+            "ac_watts": "500",
+            "dc_watts": "360"
+          }
         },
         "350": {
           "xy_max": "350",
@@ -252,7 +272,11 @@
             "345"
           ],
           "x_max": "350",
-          "y_max": "350"
+          "y_max": "350",
+          "bed_heaters": {
+            "ac_watts": "750",
+            "dc_watts": "490"
+          }
         }
       },
       "xy_drives": [

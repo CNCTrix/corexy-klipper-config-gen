@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from datetime import date
+from typing import Any
 
 from .model import Selection
 
@@ -1650,5 +1651,490 @@ def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str
         )
     if sel.printer["id"] == "moving_bed" and sel.bed == "350":
         lines.append("- 350mm moving-bed CoreXY: confirm the frame and bed support are actually suitable.")
+    lines.append("")
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# Wiring plan
+
+# Conservative 24 V chassis-wiring gauges for a continuous current. They are a
+# starting point, not a substitute for the wire's own rating or local code.
+WIRE_GAUGES = ((10, "18 AWG"), (15, "16 AWG"), (20, "14 AWG"), (30, "12 AWG"))
+STANDARD_PSU_WATTS = (350, 500, 600, 750, 1000)
+FUSE_SIZES = (5, 6, 10, 13, 15, 16, 20, 25, 30, 40)
+
+
+def _wire_for(amps: float) -> str:
+    for limit, gauge in WIRE_GAUGES:
+        if amps <= limit:
+            return gauge
+    return "10 AWG or larger"
+
+
+def _next_fuse(amps: float) -> str:
+    for size in FUSE_SIZES:
+        if amps <= size:
+            return str(size)
+    return "40 or larger"
+
+
+def _power_budget(sel: Selection) -> dict[str, Any]:
+    """Planning budget for the 24 V rail, from the selected hardware."""
+    bed = float(sel.bed_watts) if sel.bed_power == "dc" else 0.0
+    hotend = float(sel.hotend_watts)
+    motors = (2 if sel.xy_drive == "ab" else 4) + sel.z_motors + 1
+    motor_watts = motors * 7
+    pins = sel.pins or {}
+    fans = int((sel.fans or {}).get("count", 1)) * 5 + 5
+    if pins.get("controller_fan_pin"):
+        fans += 5
+    if pins.get("caselight_pin"):
+        fans += 5
+    electronics = 20
+    total = bed + hotend + motor_watts + fans + electronics
+    wanted = total * 1.25
+    recommended = next(
+        (size for size in STANDARD_PSU_WATTS if wanted <= size),
+        int((wanted + 99) // 100 * 100),
+    )
+    return {
+        "bed": bed,
+        "hotend": hotend,
+        "motors": motors,
+        "motor_watts": motor_watts,
+        "fans": fans,
+        "electronics": electronics,
+        "total": total,
+        "recommended": recommended,
+        "total_amps": total / 24.0,
+        "recommended_amps": recommended / 24.0,
+    }
+
+
+def _stepper_pins(motor: dict) -> str:
+    return " · ".join(
+        f"{key.replace('_pin', '')} `{motor[key]}`"
+        for key in ("step_pin", "dir_pin", "enable_pin")
+        if motor.get(key)
+    )
+
+
+def _mainboard_wiring_rows(sel: Selection) -> list[tuple[str, str, str]]:
+    pins = sel.pins or {}
+    rows: list[tuple[str, str, str]] = []
+    motors = [("x", "X motor"), ("y", "Y motor")]
+    if sel.xy_drive == "awd":
+        motors += [("x1", "X motor 2"), ("y1", "Y motor 2")]
+    motors += [(f"z{index}", f"Z motor {index + 1}") for index in range(sel.z_motors)]
+    if not sel.toolhead:
+        motors.append(("e", "Extruder motor"))
+    for role, label in motors:
+        motor = pins.get(role) or {}
+        if not motor:
+            continue
+        note = "4-wire cable to the driver socket"
+        if motor.get("driver_pin"):
+            note += f"; TMC signal `{motor['driver_pin']}`"
+        rows.append((label, _stepper_pins(motor), note))
+    for role, label in (("x", "X endstop"), ("y", "Y endstop")):
+        motor = pins.get(role) or {}
+        if motor.get("endstop_pin"):
+            rows.append((label, f"`{motor['endstop_pin']}`", "signal and ground to the switch"))
+    if sel.z_homing == "endstop" and (pins.get("z0") or {}).get("endstop_pin"):
+        rows.append(("Z endstop", f"`{pins['z0']['endstop_pin']}`", "physical Z switch"))
+    probe = sel.probe or {}
+    if sel.probe_pin and not sel.probe_on_toolhead:
+        rows.append(("Probe signal", f"`{sel.probe_pin}`", "probe output, 3.3/5 V logic"))
+        if probe.get("id") == "bltouch":
+            rows.append(
+                ("BLTouch control", f"`{sel.probe_control_pin}`", "servo control, 5 V logic")
+            )
+    extruder = pins.get("e") or {}
+    if not sel.toolhead:
+        rows.append(
+            ("Hotend heater", f"`{extruder.get('heater_pin')}`", "heater cartridge, observe the connector polarity")
+        )
+        rows.append(
+            ("Hotend thermistor", f"`{extruder.get('sensor_pin')}`", "no polarity; check the reading before heating")
+        )
+    tp = sel.toolhead_pins or {}
+    if pins.get("fan_pin") and not tp.get("fan_pin"):
+        rows.append(("Part-cooling fan", f"`{pins['fan_pin']}`", "24 V fan, PWM switched"))
+    if pins.get("hotend_fan_pin") and not tp.get("hotend_fan_pin"):
+        rows.append(("Hotend fan", f"`{pins['hotend_fan_pin']}`", "24 V fan, on with the heater"))
+    if pins.get("controller_fan_pin"):
+        rows.append(("Controller fan", f"`{pins['controller_fan_pin']}`", "24 V fan for the electronics bay"))
+    if pins.get("caselight_pin"):
+        rows.append(("Case light", f"`{pins['caselight_pin']}`", "LED strip or 24 V light"))
+    bed = pins.get("bed") or {}
+    bed_note = (
+        "BED output → SSR DC control input"
+        if sel.bed_power == "ac"
+        else "BED output switches the bed's negative lead"
+    )
+    rows.append(("Bed heater", f"`{bed.get('heater_pin')}`", bed_note))
+    rows.append(("Bed thermistor", f"`{bed.get('sensor_pin')}`", "no polarity; check the reading before heating"))
+    if (
+        sel.toolhead
+        and sel.connection == "can"
+        and (sel.board.get("can") or {}).get("native") is True
+    ):
+        rows.append(("Toolhead CAN", "CANH / CANL / GND", "native CAN header; keep the 120 Ω termination jumper"))
+    rows.append(("Host link", "USB", "Klipper host to mainboard; USB data only on most boards"))
+    return rows
+
+
+def _toolhead_wiring_rows(sel: Selection) -> list[tuple[str, str, str]]:
+    tp = sel.toolhead_pins or {}
+    extruder = tp.get("extruder") or {}
+    rows: list[tuple[str, str, str]] = []
+    if extruder:
+        note = "stepper motor cable"
+        if extruder.get("driver_pin"):
+            note += f"; TMC signal `{extruder['driver_pin']}`"
+        rows.append(("Extruder motor", _stepper_pins(extruder), note))
+        rows.append(("Extruder heater", f"`{extruder.get('heater_pin')}`", "heater cartridge"))
+        rows.append(("Extruder thermistor", f"`{extruder.get('sensor_pin')}`", "no polarity"))
+    for key, label in (
+        ("fan_pin", "Part-cooling fan"),
+        ("hotend_fan_pin", "Hotend fan"),
+        ("neopixel_pin", "RGB LEDs"),
+        ("probe_pin", "Probe signal"),
+        ("endstop_x", "X endstop"),
+        ("endstop_y", "Y endstop"),
+    ):
+        if tp.get(key):
+            rows.append((label, f"`{tp[key]}`", "toolhead MCU pin"))
+    adxl = tp.get("adxl") or {}
+    if adxl.get("cs_pin"):
+        rows.append((f"{adxl.get('chip')} CS", f"`{adxl['cs_pin']}`", "accelerometer"))
+        if adxl.get("spi_bus"):
+            rows.append((f"{adxl.get('chip')} SPI", f"`{adxl['spi_bus']}`", "accelerometer bus"))
+    rows.append(("Toolhead 24 V", "`+24 V / GND`", "power input for the heater, fans and motor"))
+    if sel.connection == "can":
+        can_pins = (sel.toolhead.get("firmware") or {}).get("can_pins")
+        rows.append(("CAN transceiver", f"`{can_pins}`" if can_pins else "CANH / CANL", "MCU CAN pins"))
+    else:
+        usb_pins = (sel.toolhead.get("firmware") or {}).get("usb_pins")
+        rows.append(("USB data", f"`{usb_pins}`" if usb_pins else "D+ / D−", "MCU USB pins"))
+    return rows
+
+
+def _direct_toolhead_rows(sel: Selection) -> list[tuple[str, str, str]]:
+    """Toolhead parts and the mainboard pins a cable bundle must carry."""
+    pins = sel.pins or {}
+    extruder = pins.get("e") or {}
+    rows = [
+        ("Extruder motor", _stepper_pins(extruder), "4-wire cable plus the TMC signal if used"),
+        ("Hotend heater", f"`{extruder.get('heater_pin')}`", "heater cartridge"),
+        ("Hotend thermistor", f"`{extruder.get('sensor_pin')}`", "temperature sensor"),
+    ]
+    if pins.get("fan_pin"):
+        rows.append(("Part-cooling fan", f"`{pins['fan_pin']}`", "24 V PWM fan"))
+    if pins.get("hotend_fan_pin"):
+        rows.append(("Hotend fan", f"`{pins['hotend_fan_pin']}`", "24 V fan"))
+    if sel.probe_pin:
+        rows.append(("Probe signal", f"`{sel.probe_pin}`", "probe output"))
+        if (sel.probe or {}).get("id") == "bltouch":
+            rows.append(("BLTouch control", f"`{sel.probe_control_pin}`", "servo control"))
+    for role, label in (("x", "X endstop"), ("y", "Y endstop")):
+        endstop = (pins.get(role) or {}).get("endstop_pin")
+        if endstop:
+            rows.append((label, f"`{endstop}`", "switch signal and ground"))
+    return rows
+
+
+def _bed_wiring_lines(sel: Selection) -> list[str]:
+    watts = float(sel.bed_watts)
+    bed_pin = (sel.pins.get("bed") or {}).get("heater_pin")
+    sensor_pin = (sel.pins.get("bed") or {}).get("sensor_pin")
+    if sel.bed_power == "ac":
+        amps_120 = watts / 120.0
+        amps_230 = watts / 230.0
+        fuse = _next_fuse(max(amps_120, amps_230) * 1.25)
+        # A zero-cross SSR is usually derated heavily by its heatsink, so a
+        # 25 A part is the sensible minimum even for a 300 W bed.
+        ssr = max(25, int(_next_fuse(max(amps_120, amps_230) * 1.25)))
+        return [
+            "### AC bed: mains silicone heater through an SSR",
+            "",
+            f"The bed is a {watts:g} W mains heater, so it is not connected to the "
+            "24 V rail. It draws "
+            f"{amps_120:.1f} A at 120 V and {amps_230:.1f} A at 230 V.",
+            "",
+            "| Part | Requirement |",
+            "| --- | --- |",
+            f"| SSR | At least {ssr} A at your mains voltage, zero-cross type, on a heatsink |",
+            f"| Fuse or breaker | At least {fuse} A on the live conductor, matched to the mains wire |",
+            "| Mains wire | Rated for the mains voltage and current, with a protective earth conductor |",
+            "| Earth | Bond the bed plate and the frame to protective earth |",
+            "| Thermal fuse | Fit one against the bed if the heater does not have one |",
+            "",
+            "**Wiring**",
+            "",
+            "1. Mains live → fuse or breaker → SSR load terminal 1.",
+            "2. SSR load terminal 2 → bed heater live.",
+            "3. Mains neutral → bed heater neutral.",
+            "4. Protective earth → bed plate and frame, on bare metal.",
+            f"5. Mainboard `{bed_pin}` (BED output) → SSR `DC+`; mainboard GND → SSR `DC-`.",
+            "   Check the SSR control range (3–32 V DC is typical).",
+            f"6. Bed thermistor → `{sensor_pin}` and GND; the thermistor has no polarity.",
+            "",
+            "`printer.cfg` keeps `max_power: 0.6`, which limits the bed to 60 % duty. "
+            "That is deliberate and does not change any of the wiring above.",
+        ]
+    amps = watts / 24.0
+    fuse = _next_fuse(amps * 1.25)
+    return [
+        "### DC bed: 24 V heater through the BED output",
+        "",
+        f"The bed is a {watts:g} W 24 V heater and draws {amps:.1f} A. It is the "
+        "largest load in the printer.",
+        "",
+        "| Part | Requirement |",
+        "| --- | --- |",
+        f"| Fuse | At least {fuse} A on the positive lead, close to the supply |",
+        f"| Wire | {_wire_for(amps)} minimum for {amps:.1f} A |",
+        f"| Connector | Rated for at least {amps:.1f} A (XT60, Anderson or a terminal block, not a JST) |",
+        "| Bed MOSFET | Only needed when the bed draws more than the mainboard's BED output rating |",
+        "",
+        "**Wiring**",
+        "",
+        f"1. 24 V supply + → fuse → bed heater +.",
+        f"2. Bed heater - → mainboard `{bed_pin}` (BED-, the output switches the low side).",
+        "3. If the mainboard's BED output is rated below the bed current, wire the bed "
+        "through an external MOSFET or SSR and drive that from the same BED output.",
+        f"4. Bed thermistor → `{sensor_pin}` and GND; the thermistor has no polarity.",
+        "",
+        "Keep the 24 V bed wiring short and separate from signal wiring; a loose "
+        "bed connection is a fire risk, so crimp and strain-relieve it properly.",
+    ]
+
+
+def _link_lines(sel: Selection) -> list[str]:
+    if not sel.toolhead:
+        return []
+    th = sel.toolhead
+    adapter = sel.can_adapter
+    native = (sel.board.get("can") or {}).get("native") is True
+    if sel.connection == "can":
+        firmware = th.get("firmware") or {}
+        can_pins = firmware.get("can_pins") or "CANH / CANL"
+        lines = ["### Toolhead link: CAN", ""]
+        if adapter and not native:
+            lines += [
+                f"The mainboard has no native CAN bus, so the host talks to the "
+                f"{adapter['manufacturer']} {adapter['name']} over USB and the adapter "
+                "bridges to CAN.",
+                "",
+                "1. USB: Klipper host → adapter.",
+                "2. CANH / CANL: adapter → toolhead board (twisted pair, GND alongside).",
+                "3. Power: 24 V supply → toolhead power input; CAN carries data only.",
+                "4. Fit a 120 Ω terminator at each end of the CAN bus (many boards have a jumper).",
+                "5. Flash the adapter and the toolhead, then read the UUID with `canbus_query.py can0`.",
+            ]
+        else:
+            lines += [
+                f"{sel.board['name']} has a native CAN bus, so no USB adapter is needed.",
+            ]
+            if adapter:
+                lines.append(
+                    f"The selected {adapter['manufacturer']} {adapter['name']} is "
+                    "optional here; leave it out unless you prefer it to the "
+                    "board's CAN header."
+                )
+            lines += [
+                "",
+                "1. CANH / CANL and GND: mainboard CAN header → toolhead board.",
+                "2. Power: 24 V supply → toolhead power input; CAN carries data only.",
+                "3. Keep the mainboard's 120 Ω termination jumper fitted and fit a "
+                "terminator at the toolhead end if the board has none.",
+                "4. Flash the toolhead, then read the UUID with `canbus_query.py can0`.",
+            ]
+        lines += [
+            "",
+            f"The toolhead firmware is built for {firmware.get('mcu', 'the toolhead MCU')} "
+            f"with CAN on `{can_pins}` at "
+            f"{firmware.get('can_speed', 1000000) // 1000} kbit/s.",
+        ]
+        return lines
+    usb_pins = (th.get("firmware") or {}).get("usb_pins") or "D+ / D-"
+    return [
+        "### Toolhead link: USB data plus a power harness", "",
+        "USB carries data and logic power only: the heater, fans and motor need 24 V, "
+        "so the toolhead also gets its own power harness from the supply.",
+        "",
+        "1. USB: Klipper host → toolhead USB port.",
+        "2. Power: 24 V supply → toolhead `+24 V / GND` input, fused or taken from a "
+        "fused distribution block.",
+        f"3. The toolhead firmware is built for {(th.get('firmware') or {}).get('mcu', 'the toolhead MCU')} with USB on `{usb_pins}`.",
+        "4. Find the serial with `ls /dev/serial/by-id/` and put it in `[mcu toolhead]`.",
+    ]
+
+
+def render_wiring_md(selection: Selection, generated_on: str | None = None) -> str:
+    """Render the wiring plan: power, bed, mainboard and toolhead connections."""
+    sel = selection
+    generated_on = generated_on or date.today().isoformat()
+    budget = _power_budget(sel)
+    watts = float(sel.bed_watts)
+    th = sel.toolhead
+    adapter = sel.can_adapter
+    lines: list[str] = [
+        f"# Wiring plan: {sel.name}",
+        "",
+        f"Generated {generated_on} from the same selections as `printer.cfg`. "
+        "It is a planning document: check the board silkscreen, the part "
+        "datasheets and your local electrical code before connecting anything.",
+        "",
+        "> **Mains voltage can kill and start fires.** Only a competent person",
+        "> should wire the mains side. Work with the printer unplugged and the",
+        "> supply discharged, bond the bed plate and frame to protective earth,",
+        "> fuse the live conductor, and keep mains wiring in its own",
+        "> strain-relieved compartment away from low-voltage wiring.",
+        "",
+        "## 1. How the parts connect",
+        "",
+        "```text",
+    ]
+    if sel.bed_power == "ac":
+        lines.append("mains ── fuse/breaker ── SSR ── bed heater")
+        lines.append(f"mainboard `{(sel.pins.get('bed') or {}).get('heater_pin')}` ── SSR DC control")
+    else:
+        lines.append("24 V supply ── fuse ── bed heater ── mainboard BED output")
+    lines += [
+        "24 V supply ── mainboard ── X/Y/Z motors, hotend, fans",
+    ]
+    if th is None:
+        lines.append("mainboard ── toolhead cable bundle ── extruder, hotend, fans, probe")
+    elif sel.connection == "can" and adapter and not (
+        (sel.board.get("can") or {}).get("native") is True
+    ):
+        lines.append(f"host ── USB ── {adapter['name']} ── CAN H/L ── toolhead board")
+        lines.append("24 V supply ── toolhead power harness")
+    elif sel.connection == "can":
+        lines.append("mainboard CAN header ── CAN H/L ── toolhead board")
+        lines.append("24 V supply ── toolhead power harness")
+    else:
+        lines.append("host ── USB ── toolhead board")
+        lines.append("24 V supply ── toolhead power harness")
+    lines += ["host ── USB ── mainboard", "```", "", "## 2. Bed heater", ""]
+    lines += _bed_wiring_lines(sel)
+    lines += [
+        "",
+        "## 3. 24 V power supply",
+        "",
+        "| 24 V load | Watts | Note |",
+        "| --- | --- | --- |",
+    ]
+    if sel.bed_power == "dc":
+        lines.append(f"| Bed heater | {budget['bed']:.0f} | {watts / 24.0:.1f} A at 24 V |")
+    else:
+        lines.append("| Bed heater | 0 | on mains, not on the 24 V supply |")
+    lines += [
+        f"| Hotend heater | {budget['hotend']:.0f} | cartridge |",
+        f"| {budget['motors']:.0f} stepper motors | {budget['motor_watts']:.0f} | 7 W each, planning allowance |",
+        f"| Fans and LEDs | {budget['fans']:.0f} | part, hotend, controller fans and lights |",
+        f"| Mainboard, toolhead, probe | {budget['electronics']:.0f} | electronics allowance |",
+        f"| **Total** | **{budget['total']:.0f}** | |",
+        f"| **With 25 % headroom** | **{budget['total'] * 1.25:.0f}** | **{budget['recommended']} W at 24 V ({budget['recommended_amps']:.1f} A)** |",
+        "",
+        f"Use a 24 V supply rated for at least {budget['recommended']} W "
+        f"({budget['recommended_amps']:.1f} A) continuous. The headroom covers "
+        "cold-start inrush and a hot enclosure; check that the nameplate rating is "
+        "continuous, not peak.",
+    ]
+    if sel.bed_power == "ac":
+        lines.append(
+            "The bed runs from mains through the SSR and does not load the 24 V "
+            "supply, so this budget is the whole 24 V side."
+        )
+    if sel.bed_power == "dc" and watts > 350:
+        lines.append(
+            f"The DC bed alone is {watts:g} W ({watts / 24.0:.1f} A). Give it its "
+            f"own supply of at least {watts * 1.25:.0f} W, or use an AC bed, rather "
+            "than sharing one supply with the motors and hotend."
+        )
+    lines += [
+        "",
+        "Budget assumptions: 7 W per stepper, 5 W per fan, 20 W for the boards and "
+        "probe, and 100 W for the hotend unless you set a rating. Replace them with "
+        "measured values when you have them.",
+        "",
+        "The Klipper host (Pi, CM4 or CB1) needs its own 5 V supply unless the "
+        "mainboard powers it; check your board's host notes.",
+        "",
+        "## 4. Mainboard connections",
+        "",
+        f"Mainboard: **{sel.board['name']}**. Pins are as printed on the board; "
+        "`!` reverses a signal, `^` enables a pull-up and `~` is an output.",
+        "",
+        "| Function | Pins | Note |",
+        "| --- | --- | --- |",
+    ]
+    for function, pins_text, note in _mainboard_wiring_rows(sel):
+        lines.append(f"| {function} | {pins_text} | {note} |")
+    lines += [
+        "",
+        f"Power the board from the 24 V supply through a fuse or breaker and a "
+        "strain-relieved terminal; keep the supply's earth connected.",
+        "",
+    ]
+    if th is None:
+        lines += [
+            "## 5. Toolhead wiring: direct to the mainboard",
+            "",
+            "No toolhead board is selected, so every toolhead part runs back to the "
+            "mainboard in one cable bundle.",
+            "",
+            "| Toolhead part | Mainboard connection | Note |",
+            "| --- | --- | --- |",
+        ]
+        for part, pins_text, note in _direct_toolhead_rows(sel):
+            lines.append(f"| {part} | {pins_text} | {note} |")
+        lines += [
+            "",
+            "Use a drag-chain-rated bundle, strain-relieve both ends and keep the "
+            "heater wiring separated from the thermistor and probe signals.",
+        ]
+    else:
+        lines += [
+            f"## 5. Toolhead board: {th['manufacturer']} {th['name']}",
+            "",
+            "| Function | Pin | Note |",
+            "| --- | --- | --- |",
+        ]
+        for function, pins_text, note in _toolhead_wiring_rows(sel):
+            lines.append(f"| {function} | {pins_text} | {note} |")
+        lines.append("")
+        lines += _link_lines(sel)
+    lines += [
+        "",
+        "## 6. Before applying power",
+        "",
+        "- [ ] Supply unplugged and mains isolated; no work on live wiring.",
+        "- [ ] Fuses fitted and rated for the wire and the load, not just the part.",
+        "- [ ] Mains earth bonded to the bed plate and frame (AC bed only).",
+        "- [ ] SSR on a heatsink, control polarity correct, load terminals tight.",
+        "- [ ] No stray strands at the PSU or board terminals; all connectors latched.",
+        "- [ ] Thermistor readings are plausible at room temperature before any heater is enabled.",
+        "- [ ] DC bed polarity and fuse checked; bed current within the output rating.",
+        "- [ ] First power-up with heaters off: `STATUS` shows no errors and the MCUs are found.",
+        "",
+        "Then follow `VERIFY.md` for the pin, endstop, heater and motion checks.",
+    ]
+    if sel.board["confidence"] != "verified":
+        lines += [
+            "",
+            f"> **{sel.board['confidence'].upper()} PIN DATA**: {sel.board['name']} "
+            "has no official upstream template; measure every pin before connecting.",
+        ]
+    if th is not None and th["confidence"] != "verified":
+        lines += [
+            "",
+            f"> **{th['confidence'].upper()} PIN DATA**: {th['name']} pin data is "
+            "not verified; confirm every connector against the board.",
+        ]
     lines.append("")
     return "\n".join(lines)

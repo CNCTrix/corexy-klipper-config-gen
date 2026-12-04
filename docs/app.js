@@ -30,6 +30,7 @@ const helpMap = {
   z_homing: 'z_homing',
   z_endstop_position: 'z_endstop_position', z_endstop_x: 'z_endstop_position',
   z_endstop_y: 'z_endstop_position',
+  bed_power: 'bed_power', bed_watts: 'bed_watts', hotend_watts: 'hotend_watts',
   z_rotation_distance: 'z_rotation_distance', z_gear_ratio: 'z_gear_ratio',
   max_velocity: 'max_velocity', max_accel: 'max_accel',
   max_z_velocity: 'max_z_velocity', max_z_accel: 'max_z_accel',
@@ -47,6 +48,8 @@ const numericFields = {
   z_endstop_x: { label: 'Z switch X' },
   z_endstop_y: { label: 'Z switch Y' },
   bed_soak: { label: 'Bed heat soak' },
+  bed_watts: { label: 'Bed heater rating', positive: true },
+  hotend_watts: { label: 'Hotend heater rating', positive: true },
   rated_x: { label: 'X motor rated current', positive: true },
   rated_y: { label: 'Y motor rated current', positive: true },
   rated_z: { label: 'Z motor rated current', positive: true },
@@ -252,6 +255,7 @@ const state = {
   xy_homing: 'endstop', z_homing: 'probe',
   xy_diag_x: '', xy_diag_y: '',
   z_endstop_position: 'center', z_endstop_x: '', z_endstop_y: '',
+  bed_power: 'dc', bed_watts: '', hotend_watts: '',
   starters: 'yes', output_name: 'configuration', bed_soak: '', advanced: false,
 };
 
@@ -443,6 +447,7 @@ function sanitizeState() {
     state.z_endstop_x = '';
     state.z_endstop_y = '';
   }
+  if (!['ac', 'dc'].includes(state.bed_power)) state.bed_power = 'dc';
   if (!['yes', 'no'].includes(state.starters)) state.starters = 'yes';
   if (!state.output_name) state.output_name = 'configuration';
   for (const key of ['build_x', 'build_y', 'build_z', 'probe_pin', 'probe_control_pin',
@@ -450,7 +455,7 @@ function sanitizeState() {
     'z_endstop_x', 'z_endstop_y', 'bed_soak',
     'z_rotation_distance', 'z_gear_ratio', 'max_velocity', 'max_accel',
     'max_z_velocity', 'max_z_accel', 'square_corner_velocity',
-    'rated_x', 'rated_y', 'rated_z',
+    'rated_x', 'rated_y', 'rated_z', 'bed_watts', 'hotend_watts',
     'gantry_corners', 'z_positions', 'level_points']) {
     if (typeof state[key] !== 'string') state[key] = '';
   }
@@ -581,6 +586,22 @@ function renderMachine() {
   const profileDefaults = profile.defaults || {};
   const zCount = Number(printerChoice(state.printer).z);
   const probeCount = profile.leveling === 'quad_gantry_level' ? 4 : zCount;
+  const bedHeaters = ((profile.sizes || {})[state.bed] || {}).bed_heaters || {};
+  const typicalBedWatts = bedHeaters[`${state.bed_power}_watts`];
+  const power = `
+    <h3>Bed and hotend power</h3>
+    ${select('bed_power', 'Bed heater power', [
+      ['dc', 'DC — 24 V, switched by the mainboard'],
+      ['ac', 'AC mains — switched by an SSR'],
+    ], state.bed_power, state.bed_power === 'ac'
+      ? 'The SSR control comes from the board bed output. WIRING.md has the mains parts list; mains wiring needs a competent person.'
+      : 'A DC bed runs from the 24 V supply through the board bed output. WIRING.md has the fuse, wire and PSU sizing.')}
+    ${text('bed_watts', 'Bed heater rating (W)', state.bed_watts,
+      typicalBedWatts
+        ? `Blank uses the typical ${typicalBedWatts} W for this bed size; check the heater label.`
+        : 'Check the heater label; the power budget needs the real rating.')}
+    ${text('hotend_watts', 'Hotend heater rating (W)', state.hotend_watts,
+      'Blank assumes 100 W; check the cartridge label.')}`;
   const motorOptions = (data.motionMotors || []).map((m) => [m.id, m.name])
     .concat([['custom', 'Custom — enter the rated current from the label']]);
   const motors = ['x', 'y', 'z'].map((axis) => select(
@@ -624,6 +645,7 @@ function renderMachine() {
       <p class="hint">Pick the motor on each axis, or enter its rated current from the label. The generator warns when the board's run_current is above the motor's rating; it never changes run_current itself.</p>
       ${motors}
       <p class="hint" id="awd-support">AWD runs four XY motors through Klipper's generic Cartesian kinematics and needs four XY driver slots. ${escapeHtml(awdHint)}</p>
+      ${power}
       ${state.advanced ? advanced : '<p class="hint">Need custom travel limits? Turn on Advanced mode above.</p>'}
     </div>`;
   bind('printer', 'printer');
@@ -636,6 +658,10 @@ function renderMachine() {
     .forEach((key) => bindNumeric(key, key));
   ['gantry_corners', 'z_positions', 'level_points', 'z_gear_ratio']
     .forEach((key) => { if ($(key)) bindText(key, key); });
+  bind('bed_power', 'bed_power');
+  ['bed_watts', 'hotend_watts'].forEach((key) => bindNumeric(key, key));
+  ['bed_watts', 'hotend_watts']
+    .forEach((key) => { if ($(key)) applyFieldError(key); });
   ['motor_x', 'motor_y', 'motor_z'].forEach((key) => bind(key, key, () => {
     if (state[key] !== 'custom') state[`rated_${key.slice(6)}`] = '';
   }));
@@ -862,6 +888,8 @@ function renderReview() {
       ? { 'Leveling geometry': geometryFields
         .filter(Boolean).join(' / ') } : {}),
     ...(motionMotorSummary() ? { 'Motors': motionMotorSummary() } : {}),
+    'Bed heater': `${state.bed_power.toUpperCase()}${state.bed_watts ? `, ${state.bed_watts} W` : ''}`
+      + (state.hotend_watts ? ` / hotend ${state.hotend_watts} W` : ''),
     'Mainboard': [state.board, state.variant, state.firmware].filter(Boolean).join(' / '),
     'Toolhead wiring': state.toolhead === 'none' ? 'Traditional cable bundle' : state.toolhead,
     'Connection': state.toolhead === 'none' ? 'n/a' : state.connection,
@@ -951,6 +979,9 @@ function buildArgs() {
     if (state[key] !== 'default') args.push(`--${key}`, state[key]);
   });
   if (state.hotend_fan !== 'default') args.push('--hotend-fan', state.hotend_fan);
+  if (state.bed_power !== 'dc') args.push('--bed-power', state.bed_power);
+  add('--bed-watts', state.bed_watts);
+  add('--hotend-watts', state.hotend_watts);
   ['x', 'y', 'z'].forEach((axis) => {
     const pick = state[`motor_${axis}`];
     if (pick === 'custom') add(`--${axis}-rated-current`, state[`rated_${axis}`]);
@@ -1040,7 +1071,7 @@ rc = generate.main(list(argv))
     }
 
     const folder = `/work/out/${safeName}`;
-    const files = ['printer.cfg', 'essential_macros.cfg', 'FIRMWARE.md', 'VERIFY.md', 'manifest.json']
+    const files = ['printer.cfg', 'essential_macros.cfg', 'FIRMWARE.md', 'VERIFY.md', 'WIRING.md', 'manifest.json']
       .filter((name) => pyodide.FS.analyzePath(`${folder}/${name}`).exists);
     const manifest = JSON.parse(new TextDecoder().decode(
       pyodide.FS.readFile(`${folder}/manifest.json`)

@@ -11,6 +11,15 @@ function generationOnly() {
   );
 }
 
+// Stubbed generator tests must not race the offline service worker: a worker's
+// own fetch handler is invisible to page.route, so it can serve the real
+// generate.py instead of the stub.
+async function withoutServiceWorker(page) {
+  await page.addInitScript(() => {
+    navigator.serviceWorker.register = () => Promise.reject(new Error('disabled'));
+  });
+}
+
 async function downloadText(page, name) {
   const link = page.locator(`#downloads a[download="${name}"]`);
   const href = await link.getAttribute('href');
@@ -126,7 +135,7 @@ test('custom machine and geometry overrides reach the generated config', async (
   await toReview(page);
   await expect(page.locator('#generate')).toBeEnabled();
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(5, { timeout: 120000 });
+  await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 120000 });
 
   const manifest = JSON.parse(await downloadText(page, 'manifest.json'));
   expect(manifest.selection.machine).toEqual({
@@ -212,7 +221,7 @@ test('moving bed generation uses the default revision', async ({ page }) => {
   await page.selectOption('#printer', 'moving_bed:ab:3');
   await toReview(page);
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(5, { timeout: 120000 });
+  await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 120000 });
   await expect(page.locator('#result')).toBeVisible();
 
   const manifest = JSON.parse(await downloadText(page, 'manifest.json'));
@@ -360,7 +369,7 @@ test('a CAN adapter is written to the generated printer.cfg', async ({ page }) =
   await toReview(page);
   await expect(page.locator('#step')).toContainText('CAN adapter: fysetc_ucan');
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(5, { timeout: 120000 });
+  await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 120000 });
   await expect(page.locator('#result')).toBeVisible();
 
   const printerCfg = await downloadText(page, 'printer.cfg');
@@ -385,7 +394,7 @@ test('the Z motor choice in step 1 changes the generated config', async ({ page 
   await toReview(page);
   await expect(page.locator('#step')).toContainText('Fixed gantry, moving bed — AB motors (2 XY drivers), 2 Z motors');
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(5, { timeout: 120000 });
+  await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 120000 });
 
   const printerCfg = await downloadText(page, 'printer.cfg');
   expect(printerCfg).toContain('   -66,150');
@@ -413,7 +422,7 @@ test('advanced mode sets the bed heat soak in the generated config', async ({ pa
   await toReview(page);
   await expect(page.locator('#step')).toContainText('Bed soak: 45 s');
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(5, { timeout: 120000 });
+  await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 120000 });
 
   const macros = await downloadText(page, 'essential_macros.cfg');
   expect(macros).toContain('variable_soak: 45');
@@ -431,7 +440,7 @@ test('sensorless bundle homes X/Y before the physical Z switch', async ({ page }
   await page.selectOption('#probe', 'sensorless');
   await toReview(page);
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(5, { timeout: 120000 });
+  await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 120000 });
 
   const printerCfg = await downloadText(page, 'printer.cfg');
   expect(printerCfg).toContain('\n[safe_z_home]\n');
@@ -482,6 +491,7 @@ test('generator errors are readable and point at the field', async ({ page }) =>
   test.setTimeout(180000);
   // Replace the generator with a stub so this exercises the error path without
   // depending on which inputs the real validator happens to reject.
+  await withoutServiceWorker(page);
   await page.route('**/generate.py', (route) => route.fulfill({
     contentType: 'text/plain',
     body: 'import sys\n\n\n'
@@ -511,6 +521,7 @@ test('a rejection reason opens the step that owns it', async ({ page }) => {
   test.setTimeout(180000);
   // The stub answers like the real CLI with --explain, so this checks the form's
   // reason parsing and step focus without depending on a real invalid selection.
+  await withoutServiceWorker(page);
   await page.route('**/generate.py', (route) => route.fulfill({
     contentType: 'text/plain',
     body: 'import json, sys\n\n\n'
@@ -547,7 +558,7 @@ test('generation produces four downloads', async ({ page }) => {
   }, null, { timeout: 120000 });
   await expect(page.locator('#error')).toBeHidden();
   await expect(page.locator('#result')).toBeVisible();
-  await expect(page.locator('#downloads a')).toHaveCount(5);
+  await expect(page.locator('#downloads a')).toHaveCount(6);
 });
 
 test('AWD is only offered on mainboards with second X and Y drivers', async ({ page }) => {

@@ -404,7 +404,7 @@ def build() -> str:
         "",
         f"All {len(can_toolheads)} CAN toolheads need one of these adapters on a mainboard "
         "without native CAN; the generator records the chosen adapter in `printer.cfg`, "
-        "`FIRMWARE.md`, `VERIFY.md` and `manifest.json`.",
+        "`FIRMWARE.md`, `WIRING.md`, `VERIFY.md` and `manifest.json`.",
         "",
         "## Probes and Z homing",
         "",
