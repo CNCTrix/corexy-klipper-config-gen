@@ -168,6 +168,22 @@ class ToolheadTests(unittest.TestCase):
                     self.assertTrue(option.get(field), f"{label} has no {field}")
                     self.assertNotIn("see board documentation", option[field], label)
 
+    def test_firmware_metadata_mismatches_are_rejected(self):
+        selection = self.select("mellow_sht36_v2", "can")
+        config = render_printer_cfg(selection)
+        firmware = selection.toolhead["firmware"]
+        try:
+            firmware["bootloader_offset_kib"] = 4
+            errors = validate_config(config, selection).errors
+            self.assertTrue(any("bootloader" in error for error in errors), errors)
+            firmware["bootloader_offset_kib"] = 8
+            firmware["can_pins"] = "PA11/PA12"
+            errors = validate_config(config, selection).errors
+            self.assertTrue(any("CAN pins" in error for error in errors), errors)
+        finally:
+            firmware["bootloader_offset_kib"] = 8
+            firmware["can_pins"] = "PB8/PB9"
+
     def test_vendor_specific_firmware_links_to_the_board_page(self):
         self.assertEqual(
             _firmware_field("see board documentation", ["https://example.com/board"]),
