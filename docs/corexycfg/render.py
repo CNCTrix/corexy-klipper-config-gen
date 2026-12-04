@@ -1173,6 +1173,83 @@ def _geometry_origin(sel: Selection) -> str:
     return "from the printer profile"
 
 
+def _pin_worksheet_lines(sel: Selection) -> list[str]:
+    """Every pin by function, so a meter can be used without reading printer.cfg."""
+    rows: list[tuple[str, str, str]] = []
+    pins = sel.pins
+    for role in ("x", "y", "x1", "y1", "z0", "z1", "z2", "z3", "e"):
+        motor = pins.get(role) or {}
+        if not motor:
+            continue
+        for key, label in (
+            ("step_pin", "step"),
+            ("dir_pin", "dir"),
+            ("enable_pin", "enable"),
+            ("driver_pin", "driver"),
+        ):
+            if motor.get(key):
+                rows.append(("mainboard", f"{role.upper()} {label}", str(motor[key])))
+        if motor.get("endstop_pin"):
+            rows.append(("mainboard", f"{role.upper()} endstop", str(motor["endstop_pin"])))
+    bed = pins.get("bed") or {}
+    if bed.get("heater_pin"):
+        rows.append(("mainboard", "Bed heater", str(bed["heater_pin"])))
+    if bed.get("sensor_pin"):
+        rows.append(("mainboard", "Bed thermistor", str(bed["sensor_pin"])))
+    for key, label in (
+        ("probe_pin", "Probe signal"),
+        ("fan_pin", "Part fan"),
+        ("hotend_fan_pin", "Hotend fan"),
+        ("controller_fan_pin", "Controller fan"),
+        ("caselight_pin", "Case light"),
+    ):
+        if pins.get(key):
+            rows.append(("mainboard", label, str(pins[key])))
+    toolhead = sel.toolhead or {}
+    tp = sel.toolhead_pins or toolhead.get("pins") or {}
+    extruder = tp.get("extruder") or {}
+    for key, label in (
+        ("step_pin", "Extruder step"),
+        ("dir_pin", "Extruder dir"),
+        ("enable_pin", "Extruder enable"),
+        ("driver_pin", "Extruder driver"),
+        ("heater_pin", "Extruder heater"),
+        ("sensor_pin", "Extruder thermistor"),
+    ):
+        if extruder.get(key):
+            rows.append(("toolhead", label, str(extruder[key])))
+    for key, label in (
+        ("fan_pin", "Part fan"),
+        ("hotend_fan_pin", "Hotend fan"),
+        ("neopixel_pin", "RGB"),
+        ("probe_pin", "Probe signal"),
+        ("endstop_x", "X endstop"),
+        ("endstop_y", "Y endstop"),
+    ):
+        if tp.get(key):
+            rows.append(("toolhead", label, str(tp[key])))
+    adxl = tp.get("adxl") or {}
+    if adxl.get("cs_pin"):
+        rows.append(("toolhead", f"{adxl.get('chip')} CS", str(adxl["cs_pin"])))
+    if adxl.get("spi_bus"):
+        rows.append(("toolhead", f"{adxl.get('chip')} SPI bus", str(adxl["spi_bus"])))
+    bltouch = tp.get("bltouch") or {}
+    for key, label in (("sensor_pin", "BLTouch signal"), ("control_pin", "BLTouch control")):
+        if bltouch.get(key):
+            rows.append(("toolhead", label, str(bltouch[key])))
+    if not rows:
+        return []
+    lines = [
+        "",
+        "### Pin map to measure",
+        "",
+        "| Where | Function | Pin |",
+        "| --- | --- | --- |",
+    ]
+    lines.extend(f"| {where} | {function} | `{pin}` |" for where, function, pin in rows)
+    return lines
+
+
 def _power_check_lines(sel: Selection) -> list[str]:
     """The powered-off checks that catch a wrong pin before anything burns."""
     return [
@@ -1192,7 +1269,7 @@ def _power_check_lines(sel: Selection) -> list[str]:
         "temperature and fall when warmed by hand; a shorted one reads near 0",
         "- [ ] 24 V input and heater polarity checked a second time, then power "
         "up with heaters off and confirm `STATUS` reports no errors",
-    ]
+    ] + _pin_worksheet_lines(sel)
 
 
 def _shaping_lines(sel: Selection) -> list[str]:

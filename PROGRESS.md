@@ -34,7 +34,7 @@ Updated: 2026-12-03
 - The validator rejects off-bed points, zero-area QGL corners and duplicate or
   collinear Z positions; `--strict` exits 1 while `REPLACE_WITH` values remain.
 - Every bundle's `VERIFY.md` lists the leveling coordinates, the powered-off pin
-  checks, `ACCELEROMETER_QUERY` before `SHAPER_CALIBRATE` (with
+  checks and a pin map to measure, `ACCELEROMETER_QUERY` before `SHAPER_CALIBRATE` (with
   `tools/accel_check.py`), and a `--from-manifest` command plus convergence checks.
 - `tests/test_variables.py` audits the wiring: every flag is consumed, documented and
   accepted by the form, Actions and `--from-manifest`; every `Selection` field and data

@@ -125,6 +125,13 @@ class ToolheadTests(unittest.TestCase):
         with self.assertRaises(ConfigError):
             self.select("btt_ebb_sb2240_2209_can", "can", variant="does_not_exist")
 
+    def test_verify_md_lists_the_pin_map_to_measure(self):
+        verify = render_verify_md(self.select("mellow_sht36_v2", "can"))
+        self.assertIn("### Pin map to measure", verify)
+        self.assertIn("| mainboard | X step | `PF13` |", verify)
+        self.assertIn("| toolhead | Extruder heater | `PA8` |", verify)
+        self.assertIn("| toolhead | adxl345 CS | `PA9` |", verify)
+
     def test_rp2040_toolheads_name_their_flashing_method(self):
         for toolhead_id, toolhead in self.catalog.toolheads.items():
             fw = toolhead.get("firmware") or {}
