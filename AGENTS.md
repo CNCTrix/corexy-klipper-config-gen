@@ -75,6 +75,9 @@ Codebuff). The repository is the only thing both can see, so:
 - Workflows: `test.yml` (4 OS x 3 Python), `browser-tests.yml`,
   `klipper-floor.yml` (loads against v0.14.0), `source-links.yml` weekly and
   `source-links-pr.yml` on data pull requests, `live-smoke.yml`, `generate*.yml`.
+- When editing `docs/app.js`, Pyodide code, Playwright tests, or GitHub Actions
+  workflows, automatically use the context7 MCP tools (`resolve-library-id` and
+  `query-docs`) to verify current APIs before writing code.
 - Tests: `python -m unittest discover -s tests` and
   `npx playwright test --reporter=line`. The Klipper parser tests need
   `KLIPPER_DIR` set to a Klipper checkout and skip without it.
