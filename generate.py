@@ -518,7 +518,7 @@ def matrix_selections(catalog: Catalog):
                                 )
                             except ConfigError:
                                 # A board can expose fewer Z sockets than the
-                                # printer's default (Manta M5P: 5 sockets, 3 Z).
+                                # printer's default (5 sockets, 3 Z requested).
                                 # Try the extruder on a toolhead, then skip the
                                 # combination rather than failing the whole matrix.
                                 if toolhead:

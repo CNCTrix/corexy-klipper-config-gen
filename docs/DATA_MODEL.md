@@ -49,7 +49,7 @@ generator requires a toolhead board that drives the extruder.
 boards[]
   id, name, confidence ("verified" | "derived"), sources[], notes[]
   host                        optional note for M8P CB1/CM4 setups
-  z_motors_max                optional, default 4; a 5-socket board such as the M5P uses 3
+  z_motors_max                optional, default 4; a 5-socket board can cap Z at 3
   shared_sockets[]            driver sockets reused by two roles, e.g. [{roles: [z2, e],
                               requires: toolhead}] - the model refuses the pair without one
   firmware_options[]

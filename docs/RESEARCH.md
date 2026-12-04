@@ -181,7 +181,7 @@ build.
 
 Both printer families drive eight stepper outputs (x, y, z0-z3 and e), so boards
 with five or six drivers (FYSETC S6/F6, MKS Robin/SGenL, Mellow Fly-Gemini/CDY,
-BTT SKR 3 and Manta M5P) cannot satisfy a four-Z flying gantry and were
+BTT SKR 3) cannot satisfy a four-Z flying gantry and were
 deliberately left out. Nine- and ten-driver boards are included because their
 spare sockets run AWD directly.
 

@@ -15,7 +15,7 @@ It asks a few simple questions and gives you four files to copy onto your printe
 
 - Two printer layouts: flying gantry with fixed bed, or fixed gantry with rising bed
 - 250/300/350 mm bed presets or any custom size
-- Nineteen mainboards, twenty-four toolhead electronics boards, 46 mechanical toolhead designs
+- Eighteen mainboards, twenty-four toolhead electronics boards, 46 mechanical toolhead designs
 - Eight probe types, including BLTouch, Beacon, Cartographer, no-probe and stall homing
 - Full details are in the sections below and in [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md)
 
@@ -134,7 +134,7 @@ Before anything is called ready, GitHub runs:
 - **Compatibility page drift check** — `tools/build_compat.py --check` fails when `docs/HARDWARE.md` falls behind `data/*.json`
 - **Source link check** — `tools/check_sources.py` fetches every `sources[]` URL in `data/*.json` and fails on 404/410 or a network error, and requires every reference file to exist; hosts that block automated requests need a reason in `tools/source_link_allowlist.json`. Runs weekly (Mondays) and on demand via [`.github/workflows/source-links.yml`](.github/workflows/source-links.yml)
 - **Klipper config parser** — parses every `--matrix` bundle plus every toolhead, connection, design, component, probe, homing and AWD choice (723 configs) with Klipper's own `ConfigFileReader` on Linux, and fails on repeated sections or options
-- **Klipper config loader** — builds a protocol dictionary for every mainboard MCU and every toolhead chip, then loads all 912 `--matrix` bundles and every toolhead board through `klippy` in batch mode, so requirements a syntax parse cannot see (such as `axis:` on a `generic_cartesian` carriage) fail CI
+- **Klipper config loader** — builds a protocol dictionary for every mainboard MCU and every toolhead chip, then loads all 900 `--matrix` bundles and every toolhead board through `klippy` in batch mode, so requirements a syntax parse cannot see (such as `axis:` on a `generic_cartesian` carriage) fail CI
 - **Browser tests** — the form served exactly like GitHub Pages, in desktop Chromium, iPhone/WebKit and Android/Pixel emulation
 - **Cross-platform tests** — Ubuntu, Ubuntu ARM, macOS and Windows
 - **Live smoke test** — checks every deployed file on the real Pages URL returns HTTP 200 after each deployment

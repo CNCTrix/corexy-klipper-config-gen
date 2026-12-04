@@ -11,15 +11,14 @@ Updated: 2026-12-04
   generator in the browser through Pyodide 0.27.7; hosted on GitHub Pages.
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`.
-- **Tests:** `unittest` (289 tests, 8 skipped without Klipper env vars) and
+- **Tests:** `unittest` (284 tests, 8 skipped without Klipper env vars) and
   Playwright (102 tests; 94 run, 8 Android generation tests skip).
 - **Agents:** `.agents/` holds the context7 MCP config (pinned 4.9.4, SDK-verified) and the skill.
 
 ## What works
 
-- 912-bundle `--matrix` generates with 0 errors, 270 AWD; 19 boards, 22 firmware
+- 900-bundle `--matrix` generates with 0 errors, 270 AWD; 18 boards, 21 firmware
   options, 24 toolhead boards, 46 designs, 8 probes, 6 adapters, four printers.
-- Manta M5P: AB + 3 Z (E0/E1 become Z1/Z2) with a toolhead extruder; 2 Z keeps E1.
 - CAN adapters only for CAN toolheads on boards without native CAN (11 native, 7
   need one), recorded in the bundle and rejected for USB/direct.
 - Mellow Super 8 HV uses verified Z=Drive2/E=Drive3 pins from Klipper and Mellow.
@@ -39,7 +38,7 @@ Updated: 2026-12-04
   accepted by the form, Actions and `--from-manifest`; every `Selection` field and data
   key round-trips; 6,000+ combinations render clean and `-60,-10` parses as a value.
 - Actions form: 25 inputs (GitHub's limit), one `XxYxZ` `build_area`, adapter, fan, RGB.
-- Klipper's `ConfigFileReader` parses every config, and `klippy` loads all 912
+- Klipper's `ConfigFileReader` parses every config, and `klippy` loads all 900
   bundles and all 24 toolhead boards with accelerometers and axes_map, per-chip
   dictionaries, on x86_64/arm64/armv7; `KLIPPER_REQUIRE_LOAD` fails skipped loads.
   Klipper is cloned at commit `e6c3e65`; v0.14.0 is the documented floor and a
@@ -75,4 +74,4 @@ Updated: 2026-12-04
   mainboard pins are parity-checked, with documented wiring variants exempt.
 ## Next step
 
-Next: measure one board, confirm a rotated `axes_map`, then run `VERIFY.md` leveling on a non-Voron build; M5P's socket split is source-verified only.
+Next: measure one board for `Measured`, confirm a rotated `axes_map`, then run `VERIFY.md` leveling on a non-Voron build.
