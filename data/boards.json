@@ -195,6 +195,12 @@
           "z": "0.8",
           "e": "0.5"
         },
+        "hv": {
+          "type": "tmc5160",
+          "mode": "spi_bus",
+          "spi_bus": "spi1_PA6_PA7_PA5",
+          "sense_resistor": "0.075"
+        },
         "extra": {
           "interpolate": "false",
           "stealthchop_threshold": "0"
@@ -325,6 +331,12 @@
           "xy": "0.8",
           "z": "0.8",
           "e": "0.5"
+        },
+        "hv": {
+          "type": "tmc5160",
+          "mode": "spi_bus",
+          "spi_bus": "spi1_PA6_PA7_PA5",
+          "sense_resistor": "0.075"
         },
         "extra": {
           "interpolate": "false",
@@ -596,6 +608,16 @@
           "z": "0.8",
           "e": "0.5"
         },
+        "hv": {
+          "type": "tmc5160",
+          "mode": "spi_software",
+          "spi": {
+            "miso": "PA6",
+            "mosi": "PA7",
+            "sclk": "PA5"
+          },
+          "sense_resistor": "0.075"
+        },
         "extra": {
           "interpolate": "false",
           "stealthchop_threshold": "0"
@@ -726,6 +748,16 @@
           "xy": "0.8",
           "z": "0.8",
           "e": "0.5"
+        },
+        "hv": {
+          "type": "tmc5160",
+          "mode": "spi_software",
+          "spi": {
+            "miso": "PA6",
+            "mosi": "PA7",
+            "sclk": "PA5"
+          },
+          "sense_resistor": "0.075"
         },
         "extra": {
           "interpolate": "false",
@@ -859,6 +891,12 @@
           "xy": "0.8",
           "z": "0.8",
           "e": "0.5"
+        },
+        "hv": {
+          "type": "tmc5160",
+          "mode": "spi_bus",
+          "spi_bus": "spi1_PA6_PA7_PA5",
+          "sense_resistor": "0.075"
         },
         "extra": {
           "interpolate": "false",
@@ -1127,6 +1165,20 @@
           "xy": "0.8",
           "z": "0.8",
           "e": "0.5"
+        },
+        "hv": {
+          "type": "tmc5160",
+          "mode": "spi_software",
+          "spi": {
+            "miso": "PE13",
+            "mosi": "PE14",
+            "sclk": "PE12"
+          },
+          "sense_resistor": "0.075",
+          "roles": [
+            "x",
+            "y"
+          ]
         },
         "extra": {
           "interpolate": "false",
@@ -1406,6 +1458,12 @@
           "xy": "0.8",
           "z": "0.8",
           "e": "0.5"
+        },
+        "hv": {
+          "type": "tmc5160",
+          "mode": "spi_bus",
+          "spi_bus": "spi4_PE13_PE14_PE12",
+          "sense_resistor": "0.075"
         },
         "extra": {
           "interpolate": "false",
@@ -1900,6 +1958,12 @@
           "z": "0.65",
           "e": "0.8"
         },
+        "hv": {
+          "type": "tmc5160",
+          "mode": "spi_bus",
+          "spi_bus": "spi3_PB5_PB4_PB3",
+          "sense_resistor": "0.075"
+        },
         "extra": {
           "interpolate": "false",
           "stealthchop_threshold": "0"
@@ -2019,6 +2083,12 @@
           "xy": "0.8",
           "z": "0.65",
           "e": "0.8"
+        },
+        "hv": {
+          "type": "tmc5160",
+          "mode": "spi_bus",
+          "spi_bus": "spi3_PB5_PB4_PB3",
+          "sense_resistor": "0.075"
         },
         "extra": {
           "interpolate": "false",

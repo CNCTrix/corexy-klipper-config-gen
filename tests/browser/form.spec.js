@@ -585,10 +585,10 @@ test('48 V is offered only when the board records HV drivers', async ({ page }) 
   await expect(page.locator('#wizard')).toBeVisible();
   await page.locator('#advanced-mode').check();
   await page.locator('#next').click();
-  await page.selectOption('#board', 'octopus_pro_v1_1');
+  await page.selectOption('#board', 'spider_king');
   await expect(page.locator('#psu_voltage')).toHaveCount(0);
-  await expect(page.locator('#step')).toContainText('recorded drivers are 24 V parts');
-  await page.selectOption('#board', 'leviathan_v1_2');
+  await expect(page.locator('#step')).toContainText('HV driver socket map is not recorded');
+  await page.selectOption('#board', 'octopus_pro_v1_1');
   await expect(page.locator('#psu_voltage')).toBeVisible();
 });
 

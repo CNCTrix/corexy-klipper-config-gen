@@ -301,7 +301,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     sel = selection
     defaults = sel.defaults
     pins = sel.pins
-    driver = sel.driver
+    driver = sel.hv_driver or sel.driver
     geometry = sel.geometry
     awd = sel.xy_drive == "awd"
     generated_on = generated_on or date.today().isoformat()
@@ -1028,7 +1028,7 @@ def render_firmware_md(selection: Selection) -> str:
         f"| MCU | {fw['mcu']} |",
         f"| Bootloader | {_firmware_field(fw['bootloader'], sel.board.get('sources'))} |",
         f"| Clock reference | {_firmware_field(fw['clock'], sel.board.get('sources'))} |",
-        f"| Driver | {_driver_summary(sel.driver)} |",
+        f"| Driver | {_driver_summary(sel.hv_driver or sel.driver)} |",
         f"| Pin data confidence | {sel.board['confidence']} |",
         f"| Bed | {sel.bed} mm |",
         f"| Build area (X x Y x Z) | {sel.build_x} x {sel.build_y} x {sel.build_z} mm |",
@@ -2124,11 +2124,12 @@ def _bom_rows(sel: Selection, budget: dict[str, Any]) -> list[tuple[str, str, st
         rows.append((item, qty, status, note))
 
     board = sel.board
+    driver = sel.hv_driver or board["driver"]
     driver_note = (
-        f"{board['driver']['type'].upper()} drivers, "
-        f"{board['driver']['mode'].upper()}"
+        f"{driver['type'].upper()} drivers, "
+        f"{driver['mode'].upper()}"
     )
-    per_motor = board["driver"].get("per_motor") or {}
+    per_motor = driver.get("per_motor") or {}
     changed = [
         f"{_role_label(role)}={str(config['type']).upper()}"
         for role, config in per_motor.items()
@@ -2448,11 +2449,12 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
     ]
     if budget["hv"]:
         supply = sel.board.get("supply") or {}
+        hv_driver = sel.hv_driver or sel.driver
         hv_types = sorted(
             {
                 str(
-                    ((sel.driver.get("per_motor") or {}).get(role) or {}).get(
-                        "type", sel.driver["type"]
+                    ((hv_driver.get("per_motor") or {}).get(role) or {}).get(
+                        "type", hv_driver["type"]
                     )
                 ).upper()
                 for role in budget["hv_roles"]
@@ -2461,6 +2463,7 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         hv_type_text = " or ".join(hv_types)
         onboard_hv = (
             str(sel.driver.get("type", "")).lower() in {"tmc5160", "tmc2160"}
+            and not sel.driver.get("hv")
             and not sel.driver.get("per_motor")
         )
         if onboard_hv:
@@ -2491,6 +2494,14 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
             f"{budget['hv_fuse']} A with {budget['hv_wire']} wire.",
             "",
             driver_bullet,
+            *(
+                [
+                    "- Most TMC5160 modules use a 0.075 Ω sense resistor; change "
+                    "`sense_resistor` to match yours (a TMC5160T PRO uses 0.022 Ω)."
+                ]
+                if not onboard_hv
+                else []
+            ),
             "- Set the board's driver voltage jumpers to HV. Never feed 48 V into VIN: "
             f"the {sel.board['name']} input, bed and fan outputs stay 12/24 V.",
             "- Keep each driver's `run_current` set for its motor; the higher voltage "

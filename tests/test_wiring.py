@@ -9,7 +9,12 @@ from pathlib import Path
 
 import generate
 from corexycfg.model import Catalog, ConfigError
-from corexycfg.render import render_firmware_md, render_verify_md, render_wiring_md
+from corexycfg.render import (
+    render_firmware_md,
+    render_printer_cfg,
+    render_verify_md,
+    render_wiring_md,
+)
 
 TODAY = "2026-12-04"
 
@@ -251,17 +256,56 @@ class WiringPlanTests(unittest.TestCase):
         self.assertIn("The bundle puts 48 V on the X, Y sockets only", text)
         self.assertIn("Board note: Only the two TMC5160 sockets take 48 V", text)
 
-    def test_48v_is_rejected_when_the_configured_drivers_are_not_hv_rated(self):
-        for board in ("octopus_pro_v1_1", "mellow_super8", "mellow_super8_pro", "spider_king"):
-            with self.assertRaises(ConfigError) as caught:
-                self.plan(board=board, psu_voltage="48")
-            self.assertIn("HV-rated drivers", str(caught.exception))
-        # The HV input alone is not enough: the config must already use HV parts.
-        with self.assertRaises(ConfigError):
-            self.plan(board="octopus_pro_v1_1", psu_voltage="48")
+    def test_48v_is_rejected_without_a_recorded_hv_driver_map(self):
+        # Spider King records four HV sockets but not which drivers fill them.
+        with self.assertRaises(ConfigError) as caught:
+            self.plan(board="spider_king", psu_voltage="48")
+        self.assertIn("HV-rated drivers", str(caught.exception))
         text = self.plan(board="kraken", psu_voltage="48")
         self.assertIn("The X, Y, Z1, Z2, Z3 and Z4 steppers run from a 48 V", text)
         self.assertIn("onboard 48 V drivers run from the HV rail", text)
+
+    def test_48v_maps_hv_driver_pins_per_board(self):
+        def config(board: str) -> str:
+            selection = self.catalog.resolve(
+                "flying_gantry", "r2_d", "350", board, None, None,
+                "btt_ebb36_gen2", None, "can", None, psu_voltage="48",
+            )
+            return render_printer_cfg(selection, TODAY)
+
+        octopus = config("octopus_pro_v1_1")
+        self.assertIn(
+            "[tmc5160 stepper_x]\nspi_bus: spi1_PA6_PA7_PA5\ncs_pin: PC4", octopus
+        )
+        self.assertIn(
+            "[tmc5160 stepper_z1]\nspi_bus: spi1_PA6_PA7_PA5\ncs_pin: PC7", octopus
+        )
+        manta = config("manta_m8p_v1_1")
+        self.assertIn(
+            "[tmc5160 stepper_x]\ncs_pin: PC10\nspi_software_miso_pin: PA6\n"
+            "spi_software_mosi_pin: PA7\nspi_software_sclk_pin: PA5",
+            manta,
+        )
+        manta_v2 = config("manta_m8p_v2_0")
+        self.assertIn(
+            "[tmc5160 stepper_y]\nspi_bus: spi1_PA6_PA7_PA5\ncs_pin: PE3", manta_v2
+        )
+        ez = config("octopus_max_ez")
+        self.assertIn(
+            "[tmc5160 stepper_x]\nspi_bus: spi4_PE13_PE14_PE12\ncs_pin: PG14", ez
+        )
+        super8 = config("mellow_super8")
+        self.assertIn(
+            "[tmc5160 stepper_z3]\nspi_bus: spi3_PB5_PB4_PB3\ncs_pin: PG2", super8
+        )
+        spider = config("spider")
+        self.assertIn(
+            "[tmc5160 stepper_y]\ncs_pin: PE15\nspi_software_miso_pin: PE13\n"
+            "spi_software_mosi_pin: PE14\nspi_software_sclk_pin: PE12",
+            spider,
+        )
+        # Only X and Y are 48 V sockets on the Spider; the rest keep 24 V drivers.
+        self.assertIn("[tmc2209 stepper_z]\nuart_pin: PD10", spider)
 
     def test_a_bed_within_the_board_rating_needs_no_mosfet(self):
         text = self.plan(board="octopus_pro_v1_1", bed_power="dc", bed_watts="200")
