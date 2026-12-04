@@ -63,7 +63,18 @@ Codebuff). The repository is the only thing both can see, so:
   `generate.py`; code lives in `corexycfg/`; all hardware data is JSON in
   `data/`.
 - After editing `generate.py`, `corexycfg/*.py` or `data/*.json`, run
-  `python tools/sync_docs.py` so `docs/` keeps its copies in step.
+  `python tools/sync_docs.py` so `docs/` keeps its copies in step. Then run
+  `python tools/build_compat.py` and `--check`; `docs/HARDWARE.md` is generated.
+- Keep `data/*.json` honest: firmware prose must agree with
+  `bootloader_offset_kib`/`clock_mhz`, and a board that reuses a driver socket
+  declares `z_motors_max`/`shared_sockets` instead of duplicating pins. Tests
+  read those fields; never special-case a board id in a test.
+- `reference/*.cfg` are vendored Klipper or vendor configs; the parity tests
+  compare every board and toolhead pin against them. An intentional difference
+  belongs in `WIRING_VARIANTS` with its reason, not in a skipped assertion.
+- Workflows: `test.yml` (4 OS x 3 Python), `browser-tests.yml`,
+  `klipper-floor.yml` (loads against v0.14.0), `source-links.yml` weekly and
+  `source-links-pr.yml` on data pull requests, `live-smoke.yml`, `generate*.yml`.
 - Tests: `python -m unittest discover -s tests` and
   `npx playwright test --reporter=line`. The Klipper parser tests need
   `KLIPPER_DIR` set to a Klipper checkout and skip without it.
