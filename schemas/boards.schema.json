@@ -627,6 +627,9 @@
               },
               "source": {
                 "type": "string"
+              },
+              "hv_drivers": {
+                "type": "integer"
               }
             },
             "required": [

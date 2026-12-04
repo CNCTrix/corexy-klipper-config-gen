@@ -428,7 +428,7 @@
       "psu",
       "power supply"
     ],
-    "answer": "24 V is the default: one supply runs the motors, board, bed, hotend and fans. --psu-voltage 48 is only accepted on mainboards whose data records an HV driver input (Octopus Pro, Manta M8P, Octopus Max EZ, Spider King, Super8 Pro and similar). On those boards the 48 V rail feeds the driver sockets only, so the board input, bed, hotend, fans and toolhead still need a 24 V supply; WIRING.md then sizes both rails, each with its own fuse and wire. A 48 V build also needs steppers rated for 48 V and the board's driver voltage jumpers set to HV. Never connect 48 V to VIN.",
+    "answer": "24 V is the default: one supply runs the motors, board, bed, hotend and fans. --psu-voltage 48 is only accepted on mainboards whose data records an HV driver input (Octopus Pro, Manta M8P, Octopus Max EZ, Spider King, Super8 Pro and similar). On those boards the 48 V rail feeds the driver sockets only, so the board input, bed, hotend, fans and toolhead still need a 24 V supply; WIRING.md then sizes both rails, each with its own fuse and wire. Some boards route only a few sockets to 48 V (Leviathan 2, Spider v2.2 2, Spider King 4), and then only those motors run at 48 V while the rest stay on the 24 V budget. A 48 V build also needs steppers rated for 48 V and the board's driver voltage jumpers set to HV. Never connect 48 V to VIN.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#motor-supply-voltage"
   },
   {
