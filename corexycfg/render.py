@@ -1467,6 +1467,17 @@ def _leveling_geometry_lines(sel: Selection, bundle_dir: str) -> list[str]:
     return lines
 
 
+def _motion_motor_summary(sel: Selection) -> str:
+    """One line naming the X, Y and Z motors and their rated currents."""
+    motors = sel.motion_motors or {}
+    parts = [
+        f"{axis.upper()} {motors[axis]['rated_current']} A"
+        for axis in ("x", "y", "z")
+        if axis in motors
+    ]
+    return ", ".join(parts)
+
+
 def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str:
     """Render the checklist. ``bundle_dir`` is where the bundle is written, so the
     regeneration and ``--from-manifest`` commands point at the real paths."""
@@ -1488,6 +1499,15 @@ def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str
         "- [ ] Thermistor types for hotend and bed match the installed sensors",
         "- [ ] Hotend and bed heaters are on the correct output; temperatures rise and fall correctly",
         "- [ ] Each X/Y/Z motor direction moves the toolhead the expected way (test one axis at a time, low current)",
+        *(
+            [
+                f"- [ ] Motor rated currents: {_motion_motor_summary(sel)}; check "
+                "each against the label on the motor and lower `run_current` if a "
+                "motor runs hot"
+            ]
+            if _motion_motor_summary(sel)
+            else []
+        ),
         "- [ ] X and Y endstops trigger when manually actuated (`QUERY_ENDSTOPS`)",
         "- [ ] Z endstop triggers at the expected height",
         *(

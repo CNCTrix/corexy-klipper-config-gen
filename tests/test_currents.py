@@ -6,6 +6,7 @@ import unittest
 
 from corexycfg.model import (
     Catalog,
+    ConfigError,
     TMC_RUN_CURRENT_LIMIT,
     driver_current_warning,
     motor_current_warning,
@@ -78,7 +79,7 @@ class DriverCurrentTests(unittest.TestCase):
             "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
             motor_id="ldo_36sth17",
         )
-        self.assertFalse([w for w in selection.compat_warnings if "continuous" in w])
+        self.assertFalse([w for w in selection.compat_warnings if "36STH17" in w])
         catalog.components["motors"] = [
             motor if motor["id"] != "ldo_36sth17" else {**motor, "rated_current": "0.4"}
             for motor in catalog.components["motors"]
@@ -87,7 +88,69 @@ class DriverCurrentTests(unittest.TestCase):
             "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
             motor_id="ldo_36sth17",
         )
-        self.assertTrue([w for w in selection.compat_warnings if "continuous" in w])
+        self.assertTrue([w for w in selection.compat_warnings if "36STH17" in w])
+
+    def test_every_motion_motor_records_a_rating_and_a_source(self):
+        catalog = Catalog()
+        self.assertIn("nema17_1_5", catalog.motion_motors)
+        for motor in catalog.motion_motors.values():
+            with self.subTest(motor=motor["id"]):
+                self.assertGreater(float(motor["rated_current"]), 0)
+                self.assertTrue(motor["source"].startswith("https://"))
+                self.assertIn("1.8", motor["name"])
+
+    def test_a_motion_motor_that_outruns_its_rating_warns_by_axis(self):
+        selection = Catalog().resolve(
+            "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
+            rated_x="0.5",
+        )
+        warnings = [w for w in selection.compat_warnings if "X motor" in w]
+        self.assertTrue(warnings, selection.compat_warnings)
+        self.assertIn("0.8 A", warnings[0])
+        self.assertIn("0.5 A", warnings[0])
+        self.assertEqual(selection.motion_ratings, {"x": "0.5"})
+        self.assertEqual(selection.motion_motors["x"]["name"], "Custom X motor")
+        # Y and Z keep the quiet default.
+        self.assertFalse([w for w in selection.compat_warnings if "Y motor" in w])
+
+    def test_a_listed_motion_motor_uses_its_vendor_rating(self):
+        selection = Catalog().resolve(
+            "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
+            motor_x="ldo_42sth48_2504ac", motor_z="ldo_42sth40_1684ac",
+        )
+        self.assertEqual(
+            selection.motion_motors["x"]["rated_current"], "2.5"
+        )
+        self.assertFalse([w for w in selection.compat_warnings if "motor" in w])
+
+    def test_an_unknown_motion_motor_is_rejected(self):
+        with self.assertRaises(ConfigError) as caught:
+            Catalog().resolve(
+                "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
+                motor_y="nema99",
+            )
+        self.assertEqual(caught.exception.reason, "motion-motor")
+        self.assertIn("nema17_1_5", str(caught.exception))
+
+    def test_a_motor_and_a_custom_rating_are_exclusive(self):
+        with self.assertRaises(ConfigError) as caught:
+            Catalog().resolve(
+                "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
+                motor_z="nema17_1_5", rated_z="1.2",
+            )
+        self.assertEqual(caught.exception.reason, "motion-motor")
+
+    def test_a_custom_rating_must_be_plausible(self):
+        with self.assertRaises(ConfigError):
+            Catalog().resolve(
+                "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
+                rated_x="0",
+            )
+        with self.assertRaises(ConfigError):
+            Catalog().resolve(
+                "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
+                rated_x="12",
+            )
 
     def test_the_catalog_boards_stay_under_their_limits(self):
         catalog = Catalog()

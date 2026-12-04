@@ -13,6 +13,8 @@ let pyodide = null;
 let pyStderr = [];
 let step = 0;
 
+const DEFAULT_MOTION_MOTOR = 'nema17_1_5';
+
 const helpMap = {
   printer: 'printer_family', bed: 'bed_size', custom_bed_size: 'bed_size',
   build_x: 'build_area', build_y: 'build_area', build_z: 'build_area',
@@ -20,6 +22,8 @@ const helpMap = {
   toolhead: 'toolhead_board', toolhead_variant: 'toolhead_variant', connection: 'connection',
   can_adapter: 'can_adapter',
   design: 'toolhead_design', extruder: 'extruder', hotend: 'hotend', motor: 'motor',
+  motor_x: 'motion_motors', motor_y: 'motion_motors', motor_z: 'motion_motors',
+  rated_x: 'motion_motors', rated_y: 'motion_motors', rated_z: 'motion_motors',
   fans: 'fans', hotend_fan: 'hotend_fan', rgb: 'rgb', probe: 'probe', probe_pin: 'probe_pins',
   probe_control_pin: 'probe_pins', probe_x_offset: 'probe_pins', probe_y_offset: 'probe_pins',
   xy_homing: 'xy_homing', xy_diag_x: 'xy_homing', xy_diag_y: 'xy_homing',
@@ -43,6 +47,9 @@ const numericFields = {
   z_endstop_x: { label: 'Z switch X' },
   z_endstop_y: { label: 'Z switch Y' },
   bed_soak: { label: 'Bed heat soak' },
+  rated_x: { label: 'X motor rated current', positive: true },
+  rated_y: { label: 'Y motor rated current', positive: true },
+  rated_z: { label: 'Z motor rated current', positive: true },
   z_rotation_distance: { label: 'Z rotation distance', positive: true },
   max_velocity: { label: 'Max velocity', positive: true },
   max_accel: { label: 'Max acceleration', positive: true },
@@ -94,6 +101,9 @@ function validateField(id, value) {
     && state.z_endstop_position === 'custom' && !text
   ) {
     return 'Enter both X and Y for a custom Z switch position.';
+  }
+  if (id.startsWith('rated_') && state[`motor_${id.slice(6)}`] === 'custom' && !text) {
+    return 'Enter the rated current from the motor label.';
   }
   if (!text) return '';
   const pairRule = pairFields[id];
@@ -235,6 +245,8 @@ const state = {
   toolhead: 'none', toolhead_variant: '', connection: 'auto', can_adapter: '',
   design: 'none', extruder: 'default', hotend: 'default',
   motor: 'default', fans: 'default', hotend_fan: 'default', rgb: 'default',
+  motor_x: DEFAULT_MOTION_MOTOR, motor_y: DEFAULT_MOTION_MOTOR, motor_z: DEFAULT_MOTION_MOTOR,
+  rated_x: '', rated_y: '', rated_z: '',
   probe: 'inductive', probe_pin: '', probe_control_pin: '',
   probe_x_offset: '', probe_y_offset: '',
   xy_homing: 'endstop', z_homing: 'probe',
@@ -242,6 +254,11 @@ const state = {
   z_endstop_position: 'center', z_endstop_x: '', z_endstop_y: '',
   starters: 'yes', output_name: 'configuration', bed_soak: '', advanced: false,
 };
+
+function defaultMotionMotorId() {
+  return (data.motionMotors && data.motionMotors[0])
+    ? data.motionMotors[0].id : DEFAULT_MOTION_MOTOR;
+}
 
 function currentBoard() {
   return data.boards.find((b) => b.id === state.board) || data.boards[0];
@@ -407,6 +424,13 @@ function sanitizeState() {
       state[key] = 'default';
     }
   }
+  for (const axis of ['x', 'y', 'z']) {
+    const pick = state[`motor_${axis}`];
+    if (pick !== 'custom' && !(data.motionMotors || []).some((m) => m.id === pick)) {
+      state[`motor_${axis}`] = defaultMotionMotorId();
+    }
+    if (state[`motor_${axis}`] !== 'custom') state[`rated_${axis}`] = '';
+  }
   state.probe = pick(data.probes, state.probe, data.probes[0].id);
   if (!['endstop', 'sensorless'].includes(state.xy_homing)) state.xy_homing = 'endstop';
   if (!['probe', 'endstop'].includes(state.z_homing)) state.z_homing = 'probe';
@@ -426,6 +450,7 @@ function sanitizeState() {
     'z_endstop_x', 'z_endstop_y', 'bed_soak',
     'z_rotation_distance', 'z_gear_ratio', 'max_velocity', 'max_accel',
     'max_z_velocity', 'max_z_accel', 'square_corner_velocity',
+    'rated_x', 'rated_y', 'rated_z',
     'gantry_corners', 'z_positions', 'level_points']) {
     if (typeof state[key] !== 'string') state[key] = '';
   }
@@ -458,6 +483,7 @@ async function boot() {
   try {
     const names = {
       printers: './data/printers.json',
+      motionMotors: './data/motion_motors.json',
       boards: './data/boards.json',
       toolheads: './data/toolheads.json',
       canAdapters: './data/can_adapters.json',
@@ -471,6 +497,7 @@ async function boot() {
     rawData = Object.fromEntries(entries);
     data = {
       printers: rawData.printers.printers,
+      motionMotors: rawData.motionMotors.motors,
       boards: rawData.boards.boards,
       toolheads: rawData.toolheads.toolheads,
       canAdapters: rawData.canAdapters.adapters,
@@ -554,6 +581,18 @@ function renderMachine() {
   const profileDefaults = profile.defaults || {};
   const zCount = Number(printerChoice(state.printer).z);
   const probeCount = profile.leveling === 'quad_gantry_level' ? 4 : zCount;
+  const motorOptions = (data.motionMotors || []).map((m) => [m.id, m.name])
+    .concat([['custom', 'Custom — enter the rated current from the label']]);
+  const motors = ['x', 'y', 'z'].map((axis) => select(
+    `motor_${axis}`, `${axis.toUpperCase()} motor`, motorOptions, state[`motor_${axis}`],
+    axis === 'z'
+      ? 'Every Z motor uses the same model and rating.'
+      : 'Both X or both Y motors of the selected drive.'
+  )).join('') + ['x', 'y', 'z'].map((axis) => (state[`motor_${axis}`] === 'custom'
+    ? text(`rated_${axis}`, `${axis.toUpperCase()} motor rated current (A)`,
+      state[`rated_${axis}`],
+      'Rated current per phase, from the motor label or its datasheet.')
+    : '')).join('');
   const advanced = `
     ${text('build_x', 'Build width X (mm)', state.build_x, 'Leave blank to use the bed size.')}
     ${text('build_y', 'Build depth Y (mm)', state.build_y, 'Leave blank to use the bed size.')}
@@ -581,6 +620,9 @@ function renderMachine() {
       <p class="hint">Flying gantry: the gantry moves up and down while the bed stays fixed (four Z motors, QGL). Fixed gantry, moving bed: the bed rises and falls (two, three or four Z motors, Z tilt). AWD uses four XY motors on either frame.</p>
       ${select('bed', 'How big is the bed?', bedOptions, isPreset ? state.bed : 'custom')}
       ${isPreset ? '' : text('custom_bed_size', 'Bed size in mm', state.bed || '', 'Enter the length of one side.')}
+      <h3>X, Y and Z motors</h3>
+      <p class="hint">Pick the motor on each axis, or enter its rated current from the label. The generator warns when the board's run_current is above the motor's rating; it never changes run_current itself.</p>
+      ${motors}
       <p class="hint" id="awd-support">AWD runs four XY motors through Klipper's generic Cartesian kinematics and needs four XY driver slots. ${escapeHtml(awdHint)}</p>
       ${state.advanced ? advanced : '<p class="hint">Need custom travel limits? Turn on Advanced mode above.</p>'}
     </div>`;
@@ -594,6 +636,12 @@ function renderMachine() {
     .forEach((key) => bindNumeric(key, key));
   ['gantry_corners', 'z_positions', 'level_points', 'z_gear_ratio']
     .forEach((key) => { if ($(key)) bindText(key, key); });
+  ['motor_x', 'motor_y', 'motor_z'].forEach((key) => bind(key, key, () => {
+    if (state[key] !== 'custom') state[`rated_${key.slice(6)}`] = '';
+  }));
+  ['rated_x', 'rated_y', 'rated_z'].forEach((key) => bindNumeric(key, key));
+  ['rated_x', 'rated_y', 'rated_z']
+    .forEach((key) => { if ($(key)) applyFieldError(key); });
   ['gantry_corners', 'z_positions', 'level_points', 'z_gear_ratio']
     .forEach((key) => { if ($(key)) applyFieldError(key); });
   if (!isPreset) {
@@ -777,6 +825,22 @@ function renderProbe() {
   }
 }
 
+function motionMotorSummary() {
+  const changed = ['x', 'y', 'z'].filter((axis) => {
+    const pick = state[`motor_${axis}`];
+    return pick === 'custom' || pick !== defaultMotionMotorId();
+  });
+  if (!changed.length) return '';
+  return changed.map((axis) => {
+    const pick = state[`motor_${axis}`];
+    if (pick === 'custom') {
+      return `${axis.toUpperCase()} custom ${state[`rated_${axis}`] || '?'} A`;
+    }
+    const motor = (data.motionMotors || []).find((m) => m.id === pick);
+    return `${axis.toUpperCase()} ${motor ? motor.rated_current : pick} A`;
+  }).join(', ');
+}
+
 function renderReview() {
   const profile = printerProfile();
   const geometryFields = profile.leveling === 'quad_gantry_level'
@@ -797,6 +861,7 @@ function renderReview() {
     ...(geometryFields.some(Boolean)
       ? { 'Leveling geometry': geometryFields
         .filter(Boolean).join(' / ') } : {}),
+    ...(motionMotorSummary() ? { 'Motors': motionMotorSummary() } : {}),
     'Mainboard': [state.board, state.variant, state.firmware].filter(Boolean).join(' / '),
     'Toolhead wiring': state.toolhead === 'none' ? 'Traditional cable bundle' : state.toolhead,
     'Connection': state.toolhead === 'none' ? 'n/a' : state.connection,
@@ -886,6 +951,11 @@ function buildArgs() {
     if (state[key] !== 'default') args.push(`--${key}`, state[key]);
   });
   if (state.hotend_fan !== 'default') args.push('--hotend-fan', state.hotend_fan);
+  ['x', 'y', 'z'].forEach((axis) => {
+    const pick = state[`motor_${axis}`];
+    if (pick === 'custom') add(`--${axis}-rated-current`, state[`rated_${axis}`]);
+    else if (pick !== defaultMotionMotorId()) args.push(`--${axis}-motor`, pick);
+  });
   args.push('--probe', state.probe);
   add('--probe-pin', state.probe_pin);
   add('--probe-control-pin', state.probe_control_pin);
@@ -932,7 +1002,7 @@ async function generate() {
         pyodide.FS.writeFile(`/generator/corexycfg/${name}`, encode(code[name]));
       }
       const dataFiles = {
-        printers: 'printers', boards: 'boards', toolheads: 'toolheads',
+        printers: 'printers', motionMotors: 'motion_motors', boards: 'boards', toolheads: 'toolheads',
         canAdapters: 'can_adapters',
         designs: 'toolhead_designs', components: 'toolhead_components', probes: 'probes',
       };

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "description": "X, Y and Z stepper motors with the vendor's rated current per phase. The generator compares the board's run_current with the rating and warns when it is higher; pick a listed motor or enter your own rating from the motor label. Every listed motor is 1.8 degrees (200 steps per revolution), so a 0.9 degree motor needs full_steps_per_rotation: 400 added to printer.cfg by hand.",
+  "motors": [
+    {
+      "id": "nema17_1_5",
+      "name": "Generic NEMA 17 — 40 mm body, 1.8°, 1.5 A/phase",
+      "rated_current": "1.5",
+      "source": "https://www.klipper3d.org/Config_Reference.html#stepper",
+      "notes": "Typical 40 mm NEMA 17 on budget CoreXY printers; check the label on your motor."
+    },
+    {
+      "id": "ldo_42sth40_1684ac",
+      "name": "LDO 42STH40-1684AC — 40 mm body, 1.8°, 1.68 A/phase",
+      "rated_current": "1.68",
+      "source": "https://raw.githubusercontent.com/andrewmcgr/klipper_tmc_autotune/main/motor_database.cfg",
+      "notes": "Voron Switchwire X/Y/Z motor: 4.5 kgf-cm holding torque, 1.65 ohm, 3.6 mH."
+    },
+    {
+      "id": "ldo_42sth48_2004ac",
+      "name": "LDO 42STH48-2004AC — 48 mm body, 1.8°, 2.0 A/phase",
+      "rated_current": "2.0",
+      "source": "https://raw.githubusercontent.com/andrewmcgr/klipper_tmc_autotune/main/motor_database.cfg",
+      "notes": "Longer 48 mm body for a heavier gantry; it needs more current than the 40 mm motor."
+    },
+    {
+      "id": "ldo_42sth48_2504ac",
+      "name": "LDO 42STH48-2504AC — 48 mm body, 1.8°, 2.5 A/phase",
+      "rated_current": "2.5",
+      "source": "https://raw.githubusercontent.com/andrewmcgr/klipper_tmc_autotune/main/motor_database.cfg",
+      "notes": "Highest-torque NEMA 17 in this list (0.55 Nm); check the driver and its cooling before raising run_current."
+    }
+  ]
+}

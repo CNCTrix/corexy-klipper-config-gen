@@ -101,6 +101,30 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--rgb", help="RGB/neopixel configuration id")
     parser.add_argument(
+        "--x-motor",
+        help="X motor id for the rated-current check (see --list; default nema17_1_5)",
+    )
+    parser.add_argument(
+        "--y-motor",
+        help="Y motor id for the rated-current check (see --list; default nema17_1_5)",
+    )
+    parser.add_argument(
+        "--z-motor",
+        help="Z motor id for the rated-current check (see --list; default nema17_1_5)",
+    )
+    parser.add_argument(
+        "--x-rated-current",
+        help="custom X motor rated current in A, from its label, instead of --x-motor",
+    )
+    parser.add_argument(
+        "--y-rated-current",
+        help="custom Y motor rated current in A, from its label, instead of --y-motor",
+    )
+    parser.add_argument(
+        "--z-rated-current",
+        help="custom Z motor rated current in A, from its label, instead of --z-motor",
+    )
+    parser.add_argument(
         "--xy-drive",
         choices=("ab", "awd"),
         help="XY motors: ab (two) or awd (four, generic_cartesian kinematics)",
@@ -208,6 +232,9 @@ def show_catalog(catalog: Catalog) -> None:
     print("\nComponents:")
     for kind in ("extruders", "hotends", "motors", "fans", "hotend_fans", "rgb"):
         print(f"  {kind:10}: {', '.join(catalog.component_options(kind))}")
+    print("\nMotion motors (X, Y, Z):")
+    for motor_id, motor in catalog.motion_motors.items():
+        print(f"  {motor_id:24} {motor['name']} | {motor['rated_current']} A")
     print("\nCAN adapters (USB-to-CAN, for mainboards without native CAN):")
     for adapter_id, adapter in catalog.can_adapters.items():
         print(f"  {adapter_id:22} {adapter['manufacturer']} {adapter['name']} ({adapter['mcu']})")
@@ -307,6 +334,14 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
             "bed_soak": selection.bed_soak,
             "geometry": selection.geometry_overrides,
             "machine": selection.defaults_overrides,
+            "motion_motors": {
+                axis: (
+                    {"id": "custom", "rated_current": selection.motion_ratings[axis]}
+                    if axis in selection.motion_ratings
+                    else {"id": selection.motion_motors[axis]["id"]}
+                )
+                for axis in ("x", "y", "z")
+            },
             "toolhead_design": selection.design["id"] if selection.design else None,
             "components": {
                 "extruder": selection.extruder["id"] if selection.extruder else None,
@@ -381,6 +416,12 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         max_z_velocity=args.max_z_velocity,
         max_z_accel=args.max_z_accel,
         square_corner_velocity=args.square_corner_velocity,
+        motor_x=args.x_motor,
+        motor_y=args.y_motor,
+        motor_z=args.z_motor,
+        rated_x=args.x_rated_current,
+        rated_y=args.y_rated_current,
+        rated_z=args.z_rated_current,
     )
 
 
@@ -409,6 +450,14 @@ def read_manifest(path: Path) -> dict:
         raise ConfigError(f"could not read {path}: {exc}") from exc
     except json.JSONDecodeError as exc:
         raise ConfigError(f"{path} is not valid JSON: {exc}") from exc
+
+
+def _motion_choice(block: dict, axis: str) -> tuple[str | None, str | None]:
+    """Read one axis's motor id or custom rating from a manifest block."""
+    entry = block.get(axis) or {}
+    if entry.get("id") == "custom":
+        return None, entry.get("rated_current")
+    return entry.get("id"), None
 
 
 def selection_from_manifest(
@@ -444,6 +493,10 @@ def selection_from_manifest(
     geometry = selection.get("geometry") or {}
     machine = selection.get("machine") or {}
     components = selection.get("components") or {}
+    motion = selection.get("motion_motors") or {}
+    motor_x, rated_x = _motion_choice(motion, "x")
+    motor_y, rated_y = _motion_choice(motion, "y")
+    motor_z, rated_z = _motion_choice(motion, "z")
     probe = catalog.probes.get(selection.get("probe")) or {}
     return catalog.resolve(
         selection.get("printer"),
@@ -493,6 +546,12 @@ def selection_from_manifest(
         max_z_velocity=_manifest_present(machine, "max_z_velocity"),
         max_z_accel=_manifest_present(machine, "max_z_accel"),
         square_corner_velocity=_manifest_present(machine, "square_corner_velocity"),
+        motor_x=motor_x,
+        motor_y=motor_y,
+        motor_z=motor_z,
+        rated_x=rated_x,
+        rated_y=rated_y,
+        rated_z=rated_z,
     )
 
 def matrix_selections(catalog: Catalog):
@@ -549,6 +608,12 @@ SELECTION_FLAGS = (
     ("extruder", "--extruder"),
     ("hotend", "--hotend"),
     ("motor", "--motor"),
+    ("x_motor", "--x-motor"),
+    ("y_motor", "--y-motor"),
+    ("z_motor", "--z-motor"),
+    ("x_rated_current", "--x-rated-current"),
+    ("y_rated_current", "--y-rated-current"),
+    ("z_rated_current", "--z-rated-current"),
     ("fans", "--fans"),
     ("hotend_fan", "--hotend-fan"),
     ("rgb", "--rgb"),

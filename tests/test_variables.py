@@ -81,6 +81,12 @@ RESOLVE_FLAGS = {
     "max_z_velocity": "--max-z-velocity",
     "max_z_accel": "--max-z-accel",
     "square_corner_velocity": "--square-corner-velocity",
+    "motor_x": "--x-motor",
+    "motor_y": "--y-motor",
+    "motor_z": "--z-motor",
+    "rated_x": "--x-rated-current",
+    "rated_y": "--y-rated-current",
+    "rated_z": "--z-rated-current",
 }
 
 REQUIRED_DATA_KEYS = {
@@ -494,6 +500,9 @@ class ManifestVariableTests(unittest.TestCase):
                 max_z_velocity="20",
                 max_z_accel="400",
                 square_corner_velocity="8",
+                motor_x="ldo_42sth40_1684ac",
+                motor_z="ldo_42sth48_2004ac",
+                rated_y="1.2",
             ),
             "awd": cls.catalog.resolve(
                 "flying_gantry", "r2_d", "300", awd_board, None, None,

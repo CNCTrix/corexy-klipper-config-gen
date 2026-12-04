@@ -224,14 +224,19 @@ Pages, Vercel, or a local `python -m http.server` for testing).
    the QGL or Z-tilt geometry from the dimensions you enter instead of a preset
    table, so the same two printer families cover non-Voron frames.
 3. Choose a mainboard, its variant and firmware option.
-4. Add a toolhead electronics board with `--toolhead`, `--toolhead-variant` and
+4. Choose the X, Y and Z motors with `--x-motor`, `--y-motor` and `--z-motor`
+   (`python generate.py --list` shows the ids), or pass the rated current from
+   the motor label with `--x-rated-current`, `--y-rated-current` or
+   `--z-rated-current`. The generator warns when a board's `run_current` is
+   above the motor's rating; it never changes `run_current` itself.
+5. Add a toolhead electronics board with `--toolhead`, `--toolhead-variant` and
    `--connection can|usb` if you have one on the print head. With CAN on a
    mainboard that has no native CAN bus, add `--can-adapter`.
-5. Add a mechanical toolhead design with `--toolhead-design` and, optionally,
+6. Add a mechanical toolhead design with `--toolhead-design` and, optionally,
    `--extruder`, `--hotend`, `--motor`, `--fans`, `--hotend-fan` and `--rgb`.
-6. Choose a probe with `--probe` and, if needed, override its pins and offsets.
-7. Generate the bundle with `--out <folder>`.
-8. Rebuild later with `python generate.py --from-manifest out/<name>/manifest.json`.
+7. Choose a probe with `--probe` and, if needed, override its pins and offsets.
+8. Generate the bundle with `--out <folder>`.
+9. Rebuild later with `python generate.py --from-manifest out/<name>/manifest.json`.
    Add `--explain` to a rejected run to print a JSON `reason:` line naming the
    step and values that did not fit.
    if the pin data or firmware notes change; the manifest records what was chosen.
@@ -327,6 +332,7 @@ Requires Python 3.10+. No third-party packages.
 | --- | --- |
 | Machine | `--printer`, `--revision`, `--bed`, `--build-x`, `--build-y`, `--build-z`, `--gantry-corners`, `--z-positions`, `--level-points` |
 | Motion | `--z-rotation-distance`, `--z-gear-ratio`, `--max-velocity`, `--max-accel`, `--max-z-velocity`, `--max-z-accel`, `--square-corner-velocity` |
+| Motion motors | `--x-motor`, `--y-motor`, `--z-motor`, `--x-rated-current`, `--y-rated-current`, `--z-rated-current` |
 | Mainboard | `--board`, `--variant`, `--firmware` |
 | Toolhead electronics | `--toolhead`, `--toolhead-variant`, `--connection`, `--can-adapter` |
 | Mechanical toolhead | `--toolhead-design`, `--extruder`, `--hotend`, `--motor`, `--fans`, `--hotend-fan`, `--rgb` |
@@ -530,6 +536,7 @@ data/
   toolheads.json         toolhead electronics boards
   toolhead_designs.json  mechanical designs and designer credits
   toolhead_components.json  extruders, hotends, motors, fans, RGB
+  motion_motors.json     X/Y/Z stepper motors and their rated currents
   motor_vendors.json     motor manufacturers and their NEMA lineups (reference)
   probes.json            probe/sensor definitions
 reference/               downloaded upstream configs (provenance only)

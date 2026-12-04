@@ -35,6 +35,10 @@ Klipper has one velocity and acceleration limit for X and Y moves, so the form g
 
 Z has its own limits because a moving bed limits speed and a leadscrew limits acceleration. `--max-z-velocity` is Z speed in mm/s (8–15 on a moving bed, faster on a flying gantry) and `--max-z-accel` is Z acceleration in mm/s² (200–500 is typical). Blank keeps the profile value. All motion fields have a **?** button explaining the choice and the effect of getting it wrong.
 
+### X, Y and Z motors
+
+The motors on X, Y and Z do not change the generated motion settings: `run_current` stays whatever the mainboard data sets. What this choice adds is a safety check. Pick the motor fitted to each axis (the listed LDO models use the vendor's rated current per phase) or choose Custom and enter the rated current printed on the motor label or datasheet. If the board's `run_current` is above that rating, the bundle's warnings name the axis and both values, so you can lower `run_current` or fit the motor the design expects. Every listed motor is 1.8° (200 steps per revolution); a 0.9° motor also needs `full_steps_per_rotation: 400` added to `printer.cfg`. The choice is recorded under `motion_motors` in `manifest.json`, and `VERIFY.md` repeats the ratings so you can check them against the labels.
+
 ### Measured leveling geometry
 
 Advanced mode shows the fields that apply to the selected printer: two gantry corners for QGL, one X,Y position per Z motor for Z tilt, and one probe point per leveling point. Enter them as `x,y` pairs separated by semicolons, for example `0,0;150,352;300,0`. Leaving the fields blank keeps the derived geometry.

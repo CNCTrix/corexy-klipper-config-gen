@@ -8,7 +8,7 @@
  * cache-first because the pinned version never changes.
  */
 
-const CACHE = 'corexy-form-v1';
+const CACHE = 'corexy-form-v2';
 
 const SHELL = [
   './index.html',
@@ -16,6 +16,7 @@ const SHELL = [
   './app.js',
   './chat-knowledge.json',
   './data/printers.json',
+  './data/motion_motors.json',
   './data/boards.json',
   './data/toolheads.json',
   './data/can_adapters.json',
