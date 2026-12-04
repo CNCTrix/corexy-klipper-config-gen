@@ -65,6 +65,11 @@ Codebuff). The repository is the only thing both can see, so:
 - After editing `generate.py`, `corexycfg/*.py` or `data/*.json`, run
   `python tools/sync_docs.py` so `docs/` keeps its copies in step. Then run
   `python tools/build_compat.py` and `--check`; `docs/HARDWARE.md` is generated.
+- After editing `data/*.json`, also run `python tools/gen_schemas.py` and commit
+  `schemas/*.schema.json`; `tools/gen_schemas.py --check` fails when a catalog's
+  schema is stale, and `tests/test_data_schema.py` validates every catalog. The
+  schemas are inferred (types, required keys, no unknown keys), so review the
+  diff rather than assuming a new field is required.
 - Keep `data/*.json` honest: firmware prose must agree with
   `bootloader_offset_kib`/`clock_mhz`, and every motor role the renderer reads
   must have its own pin. Tests read the data; never special-case a board id.
@@ -83,9 +88,13 @@ Codebuff). The repository is the only thing both can see, so:
   check the installed package types before relying on a detail.
 - Tests: `python -m unittest discover -s tests` and
   `npx playwright test --reporter=line`. The Klipper parser tests need
-  `KLIPPER_DIR` set to a Klipper checkout and skip without it.
+  `KLIPPER_DIR` set to a Klipper checkout and skip without it. `a11y.spec.js`
+  asserts labels and names on every wizard step; `offline.spec.js` (desktop
+  Chromium) proves the form opens and generates offline after one cached run.
 - Run `python generate.py --matrix --out out/matrix --fail-on-errors` when a
   change can affect rendering.
 - The guided form (`docs/`) runs the same generator through Pyodide; keep
   `docs/app.js` and the data files working with the Python side, and keep the
-  browser tests passing.
+  browser tests passing. `docs/sw.js` caches the shell and the Pyodide runtime;
+  when its `SHELL` list or the app's asset paths change, add the files and bump
+  `CACHE` so returning visitors are not left with a stale copy.
