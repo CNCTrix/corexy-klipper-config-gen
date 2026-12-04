@@ -18,7 +18,9 @@
           "mcu": "STM32F446",
           "bootloader": "32KiB",
           "clock": "12MHz",
-          "note": "Some Octopus V1.1 boards ship an STM32F429 instead. Check the chip marking; F429 needs an 8MHz clock reference."
+          "note": "Some Octopus V1.1 boards ship an STM32F429 instead. Check the chip marking; F429 needs an 8MHz clock reference.",
+          "bootloader_offset_kib": 32,
+          "clock_mhz": 12
         },
         {
           "id": "f429_8mhz",
@@ -26,7 +28,9 @@
           "mcu": "STM32F429",
           "bootloader": "32KiB",
           "clock": "8MHz",
-          "note": "Only if the MCU marking actually says STM32F429."
+          "note": "Only if the MCU marking actually says STM32F429.",
+          "bootloader_offset_kib": 32,
+          "clock_mhz": 8
         }
       ],
       "driver": {
@@ -148,7 +152,9 @@
           "mcu": "STM32F446",
           "bootloader": "32KiB",
           "clock": "12MHz",
-          "note": ""
+          "note": "",
+          "bootloader_offset_kib": 32,
+          "clock_mhz": 12
         },
         {
           "id": "f429_8mhz",
@@ -156,7 +162,9 @@
           "mcu": "STM32F429",
           "bootloader": "32KiB",
           "clock": "8MHz",
-          "note": ""
+          "note": "",
+          "bootloader_offset_kib": 32,
+          "clock_mhz": 8
         },
         {
           "id": "h723_25mhz",
@@ -164,7 +172,9 @@
           "mcu": "STM32H723",
           "bootloader": "128KiB",
           "clock": "25MHz",
-          "note": ""
+          "note": "",
+          "bootloader_offset_kib": 128,
+          "clock_mhz": 25
         }
       ],
       "driver": {
@@ -286,7 +296,9 @@
           "mcu": "STM32H723",
           "bootloader": "128KiB",
           "clock": "25MHz",
-          "note": ""
+          "note": "",
+          "bootloader_offset_kib": 128,
+          "clock_mhz": 25
         }
       ],
       "driver": {
@@ -408,7 +420,9 @@
           "mcu": "STM32F446",
           "bootloader": "32KiB",
           "clock": "12MHz",
-          "note": ""
+          "note": "",
+          "bootloader_offset_kib": 32,
+          "clock_mhz": 12
         }
       ],
       "driver": {
@@ -537,7 +551,9 @@
           "mcu": "STM32G0B1",
           "bootloader": "8KiB",
           "clock": "8MHz",
-          "note": ""
+          "note": "",
+          "bootloader_offset_kib": 8,
+          "clock_mhz": 8
         }
       ],
       "driver": {
@@ -659,7 +675,9 @@
           "mcu": "STM32G0B1",
           "bootloader": "8KiB",
           "clock": "8MHz",
-          "note": ""
+          "note": "",
+          "bootloader_offset_kib": 8,
+          "clock_mhz": 8
         }
       ],
       "driver": {
@@ -783,7 +801,9 @@
           "mcu": "STM32H723",
           "bootloader": "128KiB",
           "clock": "25MHz crystal",
-          "note": "BTT ships a 128KiB bootloader; dfu-util writes it at 0x08000000."
+          "note": "BTT ships a 128KiB bootloader; dfu-util writes it at 0x08000000.",
+          "bootloader_offset_kib": 128,
+          "clock_mhz": 25
         }
       ],
       "driver": {
@@ -905,7 +925,9 @@
           "mcu": "STM32H723Z6",
           "bootloader": "128KiB",
           "clock": "25MHz",
-          "note": ""
+          "note": "",
+          "bootloader_offset_kib": 128,
+          "clock_mhz": 25
         }
       ],
       "driver": {
@@ -1033,7 +1055,9 @@
           "mcu": "STM32F446",
           "bootloader": "32KiB",
           "clock": "12MHz",
-          "note": ""
+          "note": "",
+          "bootloader_offset_kib": 32,
+          "clock_mhz": 12
         }
       ],
       "driver": {
@@ -1171,7 +1195,9 @@
           "mcu": "STM32F407",
           "bootloader": "32KiB",
           "clock": "8MHz",
-          "note": "Stock King-407 core. USB on PA11/PA12 or CAN on PB8/PB9; the core is replaceable (F446, H7 or RP2040)."
+          "note": "Stock King-407 core. USB on PA11/PA12 or CAN on PB8/PB9; the core is replaceable (F446, H7 or RP2040).",
+          "bootloader_offset_kib": 32,
+          "clock_mhz": 8
         }
       ],
       "driver": {
@@ -1294,7 +1320,9 @@
           "mcu": "STM32H723",
           "bootloader": "128KiB",
           "clock": "25MHz",
-          "note": "USB on PA11/PA12 or CAN on PD0/PD1."
+          "note": "USB on PA11/PA12 or CAN on PD0/PD1.",
+          "bootloader_offset_kib": 128,
+          "clock_mhz": 25
         }
       ],
       "driver": {
@@ -1416,7 +1444,9 @@
           "mcu": "STM32F407",
           "bootloader": "48KiB",
           "clock": "8MHz",
-          "note": "Flash by copying klipper.bin as mks_monster8.bin to an SD card or USB drive; make flash does not work."
+          "note": "Flash by copying klipper.bin as mks_monster8.bin to an SD card or USB drive; make flash does not work.",
+          "bootloader_offset_kib": 48,
+          "clock_mhz": 8
         }
       ],
       "driver": {
@@ -1527,7 +1557,9 @@
           "mcu": "STM32F407",
           "bootloader": "32KiB",
           "clock": "8MHz",
-          "note": "Klipper's generic file states the 32KiB bootloader; the 8MHz crystal follows Mellow's Fly-Super8 Klipper guide."
+          "note": "Klipper's generic file states the 32KiB bootloader; the 8MHz crystal follows Mellow's Fly-Super8 Klipper guide.",
+          "bootloader_offset_kib": 32,
+          "clock_mhz": 8
         }
       ],
       "driver": {
@@ -1637,7 +1669,9 @@
           "mcu": "STM32F407",
           "bootloader": "32KiB",
           "clock": "8MHz",
-          "note": "Confirm the crystal marking; flash klipper.bin from the SD card."
+          "note": "Confirm the crystal marking; flash klipper.bin from the SD card.",
+          "bootloader_offset_kib": 32,
+          "clock_mhz": 8
         }
       ],
       "driver": {
@@ -1759,7 +1793,9 @@
           "mcu": "STM32F407",
           "bootloader": "32KiB",
           "clock": "8MHz",
-          "note": "Klipper's generic file states the 32KiB bootloader; the 8MHz crystal follows Mellow's Fly-Super8 Klipper guide."
+          "note": "Klipper's generic file states the 32KiB bootloader; the 8MHz crystal follows Mellow's Fly-Super8 Klipper guide.",
+          "bootloader_offset_kib": 32,
+          "clock_mhz": 8
         }
       ],
       "driver": {
@@ -1870,7 +1906,9 @@
           "mcu": "STM32H723",
           "bootloader": "128KiB",
           "clock": "25MHz",
-          "note": "USB on PA11/PA12 or CAN on PB8/PB9. The H743 version shares this pin map but needs its own firmware."
+          "note": "USB on PA11/PA12 or CAN on PB8/PB9. The H743 version shares this pin map but needs its own firmware.",
+          "bootloader_offset_kib": 128,
+          "clock_mhz": 25
         }
       ],
       "driver": {
@@ -1980,7 +2018,9 @@
           "mcu": "STM32F446",
           "bootloader": "32KiB",
           "clock": "12MHz",
-          "note": ""
+          "note": "",
+          "bootloader_offset_kib": 32,
+          "clock_mhz": 12
         }
       ],
       "driver": {
@@ -2103,7 +2143,9 @@
           "mcu": "STM32F407",
           "bootloader": "48KiB",
           "clock": "8MHz",
-          "note": "Flash by copying klipper.bin as mks_monster8.bin to an SD card or USB drive; make flash does not work."
+          "note": "Flash by copying klipper.bin as mks_monster8.bin to an SD card or USB drive; make flash does not work.",
+          "bootloader_offset_kib": 48,
+          "clock_mhz": 8
         }
       ],
       "driver": {

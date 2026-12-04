@@ -77,6 +77,43 @@ def _parse_sections(text: str) -> tuple[dict[str, list[tuple[str, str]]], list[s
     return sections, errors
 
 
+CAN_PIN_LAYOUTS = {
+    "STM32F072": {"PB8/PB9"},
+    "STM32G431": {"PA11/PA12"},
+    "RP2040": {"gpio4/gpio5"},
+}
+
+
+def _check_firmware_metadata(report: ValidationReport, label: str, firmware: dict) -> None:
+    """The prose fields and the numbers they describe must agree."""
+    offset = firmware.get("bootloader_offset_kib")
+    bootloader = str(firmware.get("bootloader") or "")
+    match = re.search(r"(\d+)\s*KiB", bootloader, re.I)
+    if offset is not None and match and int(match.group(1)) != offset:
+        report.errors.append(
+            f"{label}: bootloader says {match.group(0)} but the offset is {offset}KiB"
+        )
+    if offset and not match:
+        report.errors.append(
+            f"{label}: bootloader offset is {offset}KiB but the text does not name it"
+        )
+    clock = firmware.get("clock_mhz")
+    match = re.search(r"(\d+(?:\.\d+)?)\s*MHz", str(firmware.get("clock") or ""), re.I)
+    if clock is not None and match and abs(float(match.group(1)) - float(clock)) > 1e-9:
+        report.errors.append(
+            f"{label}: clock says {match.group(0)} but the value is {clock}MHz"
+        )
+    if clock and not match:
+        report.errors.append(f"{label}: clock value is {clock}MHz but the text does not name it")
+    mcu = str(firmware.get("mcu") or "")
+    allowed = next(
+        (pins for prefix, pins in CAN_PIN_LAYOUTS.items() if mcu.startswith(prefix)), None
+    )
+    can_pins = str(firmware.get("can_pins") or "").replace(" ", "")
+    if allowed and re.match(r"[A-Za-z]{1,4}\d", can_pins) and can_pins not in allowed:
+        report.errors.append(f"{label}: CAN pins {can_pins} are not available on {mcu}")
+
+
 def validate_config(text: str, selection: Selection | None = None) -> ValidationReport:
     report = ValidationReport()
     sections, errors = _parse_sections(text)
@@ -239,6 +276,13 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
                     report.warnings.append(
                         f"CAN support on {selection.board['name']} is undocumented; verify the board"
                     )
+        _check_firmware_metadata(report, f"board {selection.board['id']}", selection.firmware)
+        if selection.toolhead:
+            _check_firmware_metadata(
+                report,
+                f"toolhead {selection.toolhead['id']}",
+                selection.toolhead.get("firmware") or {},
+            )
         # Bed-size consistency checks.
         if selection.xy_drive == "awd":
             x_name, y_name, z_name = (

@@ -21,7 +21,9 @@
         "clock": "8MHz",
         "can_pins": "PB8/PB9",
         "usb_pins": "PA11/PA12",
-        "can_speed": 1000000
+        "can_speed": 1000000,
+        "bootloader_offset_kib": 8,
+        "clock_mhz": 8
       },
       "driver": {
         "type": "tmc2209",
@@ -73,7 +75,9 @@
         "clock": "8MHz",
         "can_pins": "PB0/PB1",
         "usb_pins": "PA11/PA12",
-        "can_speed": 1000000
+        "can_speed": 1000000,
+        "bootloader_offset_kib": 8,
+        "clock_mhz": 8
       },
       "driver": {
         "type": "tmc2209",
@@ -126,7 +130,9 @@
         "clock": "8MHz",
         "can_pins": "PB0/PB1",
         "usb_pins": "PA11/PA12",
-        "can_speed": 1000000
+        "can_speed": 1000000,
+        "bootloader_offset_kib": 8,
+        "clock_mhz": 8
       },
       "driver": {
         "type": "tmc2209",
@@ -177,7 +183,9 @@
         "clock": "not applicable",
         "can_pins": "gpio4/gpio5",
         "usb_pins": "USB",
-        "can_speed": 1000000
+        "can_speed": 1000000,
+        "bootloader_offset_kib": 0,
+        "clock_mhz": 0
       },
       "driver": {
         "type": "tmc2209",
@@ -265,7 +273,9 @@
         "clock": "8MHz",
         "can_pins": "PB0/PB1",
         "usb_pins": "PA11/PA12",
-        "can_speed": 1000000
+        "can_speed": 1000000,
+        "bootloader_offset_kib": 8,
+        "clock_mhz": 8
       },
       "driver": {
         "type": "tmc2209",
@@ -317,7 +327,9 @@
         "clock": "8MHz",
         "can_pins": "PB12/PB13",
         "usb_pins": "PA11/PA12",
-        "can_speed": 1000000
+        "can_speed": 1000000,
+        "bootloader_offset_kib": 8,
+        "clock_mhz": 8
       },
       "driver": {
         "type": "tmc2209",
@@ -366,7 +378,9 @@
         "clock": "8MHz",
         "can_pins": "PB12/PB13",
         "usb_pins": "PA11/PA12",
-        "can_speed": 1000000
+        "can_speed": 1000000,
+        "bootloader_offset_kib": 8,
+        "clock_mhz": 8
       },
       "driver": {
         "type": "tmc2209",
@@ -414,7 +428,9 @@
         "clock": "not applicable",
         "can_pins": null,
         "usb_pins": "USB",
-        "can_speed": null
+        "can_speed": null,
+        "bootloader_offset_kib": 0,
+        "clock_mhz": 0
       },
       "driver": {
         "type": "tmc2209",
@@ -466,7 +482,9 @@
         "clock": "8MHz",
         "can_pins": "PB8/PB9",
         "usb_pins": "PA11/PA12",
-        "can_speed": 1000000
+        "can_speed": 1000000,
+        "bootloader_offset_kib": 8,
+        "clock_mhz": 8
       },
       "driver": {
         "type": "tmc2209",
@@ -517,7 +535,9 @@
         "clock": "not applicable",
         "can_pins": "gpio4/gpio5",
         "usb_pins": "USB",
-        "can_speed": 1000000
+        "can_speed": 1000000,
+        "bootloader_offset_kib": 0,
+        "clock_mhz": 0
       },
       "driver": {
         "type": "tmc2209",
@@ -578,7 +598,9 @@
         "clock": "not applicable",
         "can_pins": "gpio4/gpio5",
         "usb_pins": "USB",
-        "can_speed": 1000000
+        "can_speed": 1000000,
+        "bootloader_offset_kib": 0,
+        "clock_mhz": 0
       },
       "driver": {
         "type": "tmc2240",
@@ -648,7 +670,9 @@
         "clock": "not applicable",
         "can_pins": "CAN or RS232",
         "usb_pins": "USB",
-        "can_speed": 1000000
+        "can_speed": 1000000,
+        "bootloader_offset_kib": 0,
+        "clock_mhz": 0
       },
       "driver": {
         "type": "tmc2240",
@@ -704,7 +728,9 @@
         "clock": "not applicable",
         "can_pins": "CAN or RS232",
         "usb_pins": "USB",
-        "can_speed": 1000000
+        "can_speed": 1000000,
+        "bootloader_offset_kib": 0,
+        "clock_mhz": 0
       },
       "driver": {
         "type": "tmc2209",
@@ -761,7 +787,9 @@
         "clock": "not applicable",
         "can_pins": "gpio4/gpio5",
         "usb_pins": "USB",
-        "can_speed": 1000000
+        "can_speed": 1000000,
+        "bootloader_offset_kib": 0,
+        "clock_mhz": 0
       },
       "driver": {
         "type": "tmc5160",
@@ -828,7 +856,9 @@
         "clock": "not applicable",
         "can_pins": "PB8/PB9",
         "usb_pins": "USB",
-        "can_speed": 1000000
+        "can_speed": 1000000,
+        "bootloader_offset_kib": 8,
+        "clock_mhz": 0
       },
       "driver": {
         "type": "tmc2209",
@@ -886,7 +916,9 @@
         "clock": "not applicable",
         "can_pins": "gpio4/gpio5",
         "usb_pins": "USB",
-        "can_speed": 1000000
+        "can_speed": 1000000,
+        "bootloader_offset_kib": 0,
+        "clock_mhz": 0
       },
       "driver": {
         "type": "tmc2209",
@@ -948,7 +980,8 @@
         "clock": "not applicable",
         "can_pins": null,
         "usb_pins": "USB",
-        "can_speed": null
+        "can_speed": null,
+        "clock_mhz": 0
       },
       "driver": {
         "type": "tmc2209",
@@ -1004,7 +1037,8 @@
         "clock": "not applicable",
         "can_pins": null,
         "usb_pins": "USB",
-        "can_speed": null
+        "can_speed": null,
+        "clock_mhz": 0
       },
       "driver": {
         "type": "tmc2209",
@@ -1059,7 +1093,9 @@
         "clock": "8MHz",
         "can_pins": "PB8/PB9",
         "usb_pins": null,
-        "can_speed": 1000000
+        "can_speed": 1000000,
+        "bootloader_offset_kib": 0,
+        "clock_mhz": 8
       },
       "driver": {
         "type": "tmc2209",
@@ -1114,7 +1150,9 @@
         "clock": "8MHz",
         "can_pins": "PB8/PB9",
         "usb_pins": "USB",
-        "can_speed": 1000000
+        "can_speed": 1000000,
+        "bootloader_offset_kib": 8,
+        "clock_mhz": 8
       },
       "driver": {
         "type": "tmc2209",
@@ -1172,7 +1210,9 @@
         "clock": "8MHz",
         "can_pins": "PB8/PB9",
         "usb_pins": "USB",
-        "can_speed": 1000000
+        "can_speed": 1000000,
+        "bootloader_offset_kib": 8,
+        "clock_mhz": 8
       },
       "driver": {
         "type": "tmc2209",
@@ -1230,7 +1270,9 @@
         "clock": "12MHz crystal",
         "can_pins": "PA11/PA12",
         "usb_pins": "USB",
-        "can_speed": 1000000
+        "can_speed": 1000000,
+        "bootloader_offset_kib": 8,
+        "clock_mhz": 12
       },
       "driver": {
         "type": "tmc2209",
@@ -1290,7 +1332,9 @@
         "clock": "12MHz crystal",
         "can_pins": "PA11/PA12",
         "usb_pins": "USB",
-        "can_speed": 1000000
+        "can_speed": 1000000,
+        "bootloader_offset_kib": 8,
+        "clock_mhz": 12
       },
       "driver": {
         "type": "tmc2209",
@@ -1348,7 +1392,9 @@
         "clock": "12MHz crystal",
         "can_pins": null,
         "usb_pins": "PA11/PA12",
-        "can_speed": null
+        "can_speed": null,
+        "bootloader_offset_kib": 8,
+        "clock_mhz": 12
       },
       "driver": {
         "type": "tmc2209",
