@@ -6,7 +6,12 @@ import unittest
 
 from generate import build_parser, resolve_args
 from corexycfg.model import Catalog, ConfigError
-from corexycfg.render import render_firmware_md, render_printer_cfg, render_verify_md
+from corexycfg.render import (
+    _firmware_field,
+    render_firmware_md,
+    render_printer_cfg,
+    render_verify_md,
+)
 from corexycfg.validate import validate_config
 
 
@@ -145,11 +150,9 @@ class ToolheadTests(unittest.TestCase):
                 f"{toolhead_id} must say how an RP2040 is flashed",
             )
 
-    def test_stm32_toolhead_firmware_is_complete(self):
+    def test_toolhead_firmware_is_complete(self):
         for toolhead_id, toolhead in self.catalog.toolheads.items():
             fw = toolhead.get("firmware") or {}
-            if not str(fw.get("mcu", "")).startswith("STM32"):
-                continue
             for field in ("bootloader", "clock"):
                 self.assertTrue(fw.get(field), f"{toolhead_id} has no {field}")
                 self.assertNotIn("see board documentation", fw[field], toolhead_id)
@@ -157,10 +160,20 @@ class ToolheadTests(unittest.TestCase):
                 self.assertTrue(fw.get("can_pins"), f"{toolhead_id} has no CAN pins")
                 self.assertNotIn("see board documentation", fw["can_pins"], toolhead_id)
 
+    def test_board_firmware_is_complete(self):
+        for board_id, board in self.catalog.boards.items():
+            for option in board.get("firmware_options") or []:
+                label = f"{board_id} {option.get('id')}"
+                for field in ("bootloader", "clock"):
+                    self.assertTrue(option.get(field), f"{label} has no {field}")
+                    self.assertNotIn("see board documentation", option[field], label)
+
     def test_vendor_specific_firmware_links_to_the_board_page(self):
-        firmware = render_firmware_md(self.select("mellow_sb2040_v1_v2", "can"))
-        self.assertIn("see the [board documentation](", firmware)
-        self.assertIn("https://", firmware)
+        self.assertEqual(
+            _firmware_field("see board documentation", ["https://example.com/board"]),
+            "see the [board documentation](https://example.com/board)",
+        )
+        self.assertEqual(_firmware_field("8KiB", ["https://example.com/board"]), "8KiB")
 
     def test_verify_md_lists_the_powered_off_pin_checks(self):
         verify = render_verify_md(self.select("mellow_sht36_lis3dh", "usb"))

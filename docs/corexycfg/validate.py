@@ -239,10 +239,6 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
                     report.warnings.append(
                         f"CAN support on {selection.board['name']} is undocumented; verify the board"
                     )
-        if selection.firmware["id"].startswith("h723_8k"):
-            report.warnings.append(
-                "M8P V2.0 clock source is not documented in the upstream template; confirm against the board"
-            )
         # Bed-size consistency checks.
         if selection.xy_drive == "awd":
             x_name, y_name, z_name = (

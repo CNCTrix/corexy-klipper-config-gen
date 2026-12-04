@@ -772,17 +772,18 @@
       "sources": [
         "reference/klipper-m8p-v2.0.cfg",
         "reference/flying-gantry-m8p-v2.0.cfg",
-        "reference/moving-bed-m8p-v2.0.cfg"
+        "reference/moving-bed-m8p-v2.0.cfg",
+        "https://github.com/bigtreetech/Manta-M8P/blob/master/V2.0/Firmware/generic-bigtreetech-manta-m8p-V2_0.cfg"
       ],
       "host": "CB1 / CM4 module runs Klipper host; STM32 is the secondary MCU",
       "firmware_options": [
         {
-          "id": "h723_8k",
-          "label": "STM32H723, 8KiB bootloader",
+          "id": "h723_128k",
+          "label": "STM32H723, 128KiB bootloader",
           "mcu": "STM32H723",
-          "bootloader": "8KiB",
-          "clock": "see board documentation",
-          "note": "Confirm the crystal setting against your specific board revision."
+          "bootloader": "128KiB",
+          "clock": "25MHz crystal",
+          "note": "BTT ships a 128KiB bootloader; dfu-util writes it at 0x08000000."
         }
       ],
       "driver": {
@@ -875,7 +876,7 @@
         {
           "id": "default",
           "label": "V2.0",
-          "firmware": "h723_8k",
+          "firmware": "h723_128k",
           "override": {}
         }
       ],
