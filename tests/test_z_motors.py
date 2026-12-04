@@ -9,7 +9,7 @@ from pathlib import Path
 
 import generate
 from corexycfg.model import Catalog, ConfigError
-from corexycfg.render import render_firmware_md, render_printer_cfg
+from corexycfg.render import render_firmware_md, render_macros_cfg, render_printer_cfg
 
 
 class ZMotorCountTests(unittest.TestCase):
@@ -36,6 +36,7 @@ class ZMotorCountTests(unittest.TestCase):
         self.four_driver_board()
         selection = self.resolve(z_motors=2, toolhead_id="btt_ebb36_gen2", connection="usb")
         config = render_printer_cfg(selection, "2026-12-03")
+        macros = render_macros_cfg(selection, "2026-12-03")
         self.assertEqual(selection.z_motors, 2)
         self.assertIn("[stepper_z1]", config)
         self.assertNotIn("[stepper_z2]", config)
@@ -46,10 +47,10 @@ class ZMotorCountTests(unittest.TestCase):
         self.assertIn("30,150", config)
         self.assertIn("270,150", config)
         self.assertNotIn("150,245", config)
-        # Bed leveling stays: Z tilt first, then a full mesh before the first move.
-        self.assertIn("[bed_mesh]", config)
-        self.assertIn("BED_MESH_CALIBRATE", config)
-        self.assertLess(config.index("Z_TILT_ADJUST"), config.index("BED_MESH_CALIBRATE"))
+        # Bed leveling stays: Z tilt first, then a full mesh in PRINT_START.
+        self.assertIn("[bed_mesh]", macros)
+        self.assertIn("BED_MESH_CALIBRATE", macros)
+        self.assertLess(macros.index("Z_TILT_ADJUST"), macros.index("BED_MESH_CALIBRATE"))
         self.assertIn("2 Z motors", render_firmware_md(selection))
 
     def test_without_a_toolhead_the_four_driver_board_needs_its_own_e_driver(self):

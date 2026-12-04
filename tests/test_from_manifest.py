@@ -72,8 +72,8 @@ class FromManifestTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             manifest = self.write_bundle(
                 Path(tmp),
-                printer_id="custom_moving",
-                revision_id="custom",
+                printer_id="moving_bed",
+                revision_id="r2",
                 bed="350",
                 board_id="octopus_v1_1",
                 build_x="420",

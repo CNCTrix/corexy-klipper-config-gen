@@ -1,13 +1,15 @@
-"""Tests for starter macros/calibration sections and the host setup guide."""
+"""Tests for the essential start macros and calibration starters."""
 
 from __future__ import annotations
 
+import tempfile
 import unittest
 from pathlib import Path
 
 from corexycfg.model import Catalog, ConfigError
-from corexycfg.render import render_printer_cfg
+from corexycfg.render import render_macros_cfg, render_printer_cfg
 from corexycfg.validate import validate_config
+from generate import write_bundle
 
 
 class StarterTests(unittest.TestCase):
@@ -22,18 +24,22 @@ class StarterTests(unittest.TestCase):
             "f446_12mhz", starters=starters, **kwargs
         )
         config = render_printer_cfg(selection, self.today)
-        return selection, config, validate_config(config, selection)
+        macros = render_macros_cfg(selection, self.today)
+        report = validate_config(config + ("\n" + macros if macros else ""), selection)
+        return selection, config, macros, report
 
     def test_starters_included_by_default(self):
-        selection, config, report = self.render()
+        selection, config, macros, report = self.render()
         self.assertTrue(selection.starters)
+        self.assertIn("[include essential_macros.cfg]", config)
+        self.assertNotIn("[gcode_macro PRINT_START]", config)
         for section in ("[gcode_macro PRINT_START]", "[gcode_macro PRINT_END]",
                         "[bed_mesh]", "[input_shaper]"):
-            self.assertIn(section, config)
-        self.assertIn("mesh_min: 10,35", config)
-        self.assertIn("mesh_max: 290,290", config)
-        self.assertIn("probe_count: 5,5", config)
-        start = config.split("[gcode_macro PRINT_START]")[1].split("[gcode_macro PRINT_END]")[0]
+            self.assertIn(section, macros)
+        self.assertIn("mesh_min: 10,35", macros)
+        self.assertIn("mesh_max: 290,290", macros)
+        self.assertIn("probe_count: 5,5", macros)
+        start = macros.split("[gcode_macro PRINT_START]")[1].split("[gcode_macro PRINT_END]")[0]
         self.assertIn("BED_MESH_CALIBRATE", start)
         self.assertLess(start.index("G28 Z0"), start.index("BED_MESH_CALIBRATE"))
         self.assertIn("variable_soak: 120", start)
@@ -42,13 +48,13 @@ class StarterTests(unittest.TestCase):
         self.assertLess(start.index("G4 P{SOAK * 1000}"), start.index("G28"))
         self.assertLess(start.index("M190 S{BED}"), start.index("BED_MESH_CALIBRATE"))
         self.assertLess(start.index("BED_MESH_CALIBRATE"), start.index("M109 S{EXTRUDER}"))
-        self.assertIn("# [include mainsail.cfg]", config)
-        self.assertIn("Starter PRINT_START/PRINT_END", config)
+        self.assertIn("# [include mainsail.cfg]", macros)
+        self.assertIn("Essential start macros", config)
         self.assertEqual(report.errors, [])
 
     def test_bed_soak_is_settable_at_generation(self):
-        _, config, report = self.render(bed_soak="0")
-        start = config.split("[gcode_macro PRINT_START]")[1].split("[gcode_macro PRINT_END]")[0]
+        _, _, macros, report = self.render(bed_soak="0")
+        start = macros.split("[gcode_macro PRINT_START]")[1].split("[gcode_macro PRINT_END]")[0]
         self.assertIn("variable_soak: 0", start)
         self.assertEqual(report.errors, [])
 
@@ -58,18 +64,35 @@ class StarterTests(unittest.TestCase):
                 self.render(bed_soak=value)
 
     def test_starters_can_be_disabled(self):
-        selection, config, report = self.render(starters=False)
+        selection, config, macros, report = self.render(starters=False)
         self.assertFalse(selection.starters)
+        self.assertEqual(macros, "")
+        self.assertNotIn("[include essential_macros.cfg]", config)
         self.assertNotIn("[gcode_macro PRINT_START]", config)
+        self.assertNotIn("[gcode_macro PRINT_START]", macros)
         self.assertNotIn("[bed_mesh]", config)
-        self.assertNotIn("Starter PRINT_START/PRINT_END", config)
+        self.assertNotIn("Essential start macros", config)
         self.assertEqual(report.errors, [])
 
     def test_starters_use_build_area(self):
-        _, config, report = self.render(build_x="420", build_y="400")
+        _, _, macros, report = self.render(build_x="420", build_y="400")
         # Mesh bounds stay on the 300 mm bed even when travel limits are larger.
-        self.assertIn("mesh_min: 10,35", config)
-        self.assertIn("mesh_max: 290,290", config)
+        self.assertIn("mesh_min: 10,35", macros)
+        self.assertIn("mesh_max: 290,290", macros)
+        self.assertEqual(report.errors, [])
+
+    def test_bundle_writes_the_macros_as_a_separate_file(self):
+        selection, _, configured, report = self.render()
+        with tempfile.TemporaryDirectory() as tmp:
+            write_bundle(selection, Path(tmp), self.today)
+            files = sorted(path.name for path in Path(tmp).iterdir())
+            printer = (Path(tmp) / "printer.cfg").read_text(encoding="utf-8")
+            macros = (Path(tmp) / "essential_macros.cfg").read_text(encoding="utf-8")
+        self.assertIn("essential_macros.cfg", files)
+        self.assertIn("[include essential_macros.cfg]", printer)
+        self.assertNotIn("[gcode_macro PRINT_START]", printer)
+        self.assertIn("[gcode_macro PRINT_START]", macros)
+        self.assertEqual(configured, render_macros_cfg(selection, self.today))
         self.assertEqual(report.errors, [])
 
     def test_host_guide_and_credits_exist(self):

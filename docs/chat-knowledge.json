@@ -12,7 +12,7 @@
       "corexy",
       "Frame"
     ],
-    "answer": "flying_gantry: the gantry moves up/down, bed stays fixed, 4 Z motors, QUAD_GANTRY_LEVEL. moving_bed: gantry fixed height, bed rises, 3 Z motors, Z_TILT_ADJUST. Choose by how your machine is built, not by brand.",
+    "answer": "flying_gantry: the gantry moves up and down while the bed stays fixed; four Z motors and QUAD_GANTRY_LEVEL. moving_bed: the gantry stays at one height and the bed rises and falls; two, three or four Z motors and Z_TILT_ADJUST. AWD (four XY motors) is available on both frames. Choose by how your machine is built, not by brand. Any bed size other than the 250/300/350 presets derives the leveling geometry from your dimensions.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#printer-family"
   },
   {
@@ -28,7 +28,7 @@
       "millimeter",
       "mm"
     ],
-    "answer": "250/300/350 mm use documented geometry tables. Any other number is a custom bed: the generator scales the nearest preset's QGL/Z-tilt points to the new bed and warns you to review them for your frame.",
+    "answer": "250/300/350 mm use the documented preset geometry tables. Any other number is a custom bed: the generator derives the QGL/Z-tilt corners, positions and points from the build dimensions and warns you to measure them on your frame.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#bed-size"
   },
   {
@@ -309,7 +309,7 @@
       "endstop",
       "probe"
     ],
-    "answer": "Default: Z homes with the selected probe via probe:z_virtual_endstop, with a bed-center safe_z_home. Choose endstop only if you actually have a physical Z endstop wired; none/sensorless forces the endstop and omits [safe_z_home]. G32/PRINT_START home X/Y, move to the bed centre, home Z, level the bed, then home Z again; PRINT_START heats and soaks the bed first (--bed-soak at generation time, variable_soak in [gcode_macro PRINT_START], 120 s default, or SOAK= from the slicer) and meshes while it is still hot. With a physical switch, pass --z-endstop-x/--z-endstop-y with the measured switch position and [safe_z_home] homes there, so the final Z re-home is a plain G28 Z0. Without them Z homes at the XY home corner, not mid-bed, and the final re-home repeats the XY home; add your own [safe_z_home] if the switch is elsewhere.",
+    "answer": "Default: Z homes with the selected probe through probe:z_virtual_endstop, and [safe_z_home] moves to the bed centre first. Choose endstop only if a physical Z switch is wired. The switch position defaults to the bed centre; enter a custom X/Y only if yours is elsewhere. G32 and PRINT_START home X/Y, move to the safe position, home Z, level the bed, then run G28 Z0 so the final home returns to the same place. PRINT_START also heats and soaks the bed before homing.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#z-homing"
   },
   {
@@ -324,7 +324,7 @@
       "input shaper",
       "calibration"
     ],
-    "answer": "Generated PRINT_START/PRINT_END macros, bed mesh and input-shaper placeholders are starting points. Tune them after basic checks pass.",
+    "answer": "Adds essential_macros.cfg next to printer.cfg, which printer.cfg includes. It contains PRINT_START (bed heat and soak, home, level, bed mesh, heat the hotend), PRINT_END (retract, park, heaters and motors off), a calculated [bed_mesh] and commented [input_shaper] values. Tune them for your slicer; choose No for only the machine configuration.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#starter-sections"
   },
   {
@@ -350,7 +350,7 @@
       "manifest",
       "download"
     ],
-    "answer": "printer.cfg is the config to copy into ~/printer_data/config/. FIRMWARE.md, VERIFY.md and manifest.json are references for setup, safety checks and remaining placeholders.",
+    "answer": "printer.cfg is the machine configuration to copy into ~/printer_data/config/. essential_macros.cfg (when enabled) holds the start/end macros, bed mesh and input shaper and must sit next to printer.cfg. FIRMWARE.md, VERIFY.md and manifest.json are references for setup, commissioning and rebuilds.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#generated-files"
   },
   {
@@ -413,5 +413,130 @@
     ],
     "answer": "A bundle still containing REPLACE_WITH values is a draft: the default run exits 0 and lists them under required input, while --strict exits 1 and names them. Use --strict in any script that must not ship a half-filled config; --matrix refuses --strict because matrix bundles are drafts.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/README.md"
+  },
+  {
+    "id": "z_rotation_distance",
+    "title": "Z rotation distance",
+    "keywords": [
+      "z",
+      "rotation",
+      "distance",
+      "leadscrew",
+      "tr8x8",
+      "belt",
+      "mm per revolution"
+    ],
+    "answer": "How far Z moves in one motor revolution: 8 mm for a TR8x8 leadscrew, 4 for TR8x4, 2 for TR8x2, and 40 for the Voron 2.4 Z belts. Blank keeps the printer profile. A wrong value scales every Z move and ruins the first layer.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#z-rotation-distance"
+  },
+  {
+    "id": "z_gear_ratio",
+    "title": "Z gear ratio",
+    "keywords": [
+      "z",
+      "gear",
+      "ratio",
+      "belt",
+      "reduction",
+      "80:16"
+    ],
+    "answer": "The belt or gear reduction between the Z motor and the screw or belt, written like 80:16 (80 teeth driven by a 16-tooth pulley). The Voron 2.4 uses 80:16; a directly coupled leadscrew has none. Blank keeps the profile and none removes it.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#z-gear-ratio"
+  },
+  {
+    "id": "max_velocity",
+    "title": "X/Y max velocity",
+    "keywords": [
+      "velocity",
+      "speed",
+      "xy",
+      "x",
+      "y",
+      "mm/s"
+    ],
+    "answer": "The ceiling for X and Y move speed in mm/s. Klipper applies one value to both axes. A CoreXY frame usually runs 300-500 mm/s, but rigidity and hotend flow set the real limit. Blank keeps the printer profile.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#xy-motion-limits"
+  },
+  {
+    "id": "max_accel",
+    "title": "X/Y max acceleration",
+    "keywords": [
+      "acceleration",
+      "accel",
+      "xy",
+      "x",
+      "y",
+      "mm/s2"
+    ],
+    "answer": "X and Y acceleration in mm/s^2. Higher values print faster but cause ringing and skipped steps; 3000-8000 is typical once input shaping is tuned. Blank keeps the printer profile.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#xy-motion-limits"
+  },
+  {
+    "id": "max_z_velocity",
+    "title": "Z max velocity",
+    "keywords": [
+      "z",
+      "velocity",
+      "speed",
+      "bed",
+      "mm/s"
+    ],
+    "answer": "Top Z speed in mm/s. Keep it low (8-15 mm/s) on a moving bed so the bed does not shift; a flying gantry can go faster. Blank keeps the printer profile.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#z-motion-limits"
+  },
+  {
+    "id": "max_z_accel",
+    "title": "Z max acceleration",
+    "keywords": [
+      "z",
+      "acceleration",
+      "accel",
+      "bed",
+      "mm/s2"
+    ],
+    "answer": "Z acceleration in mm/s^2. 200-500 is typical; too high can drop a leadscrew-driven bed or make the gantry shudder. Blank keeps the printer profile.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#z-motion-limits"
+  },
+  {
+    "id": "square_corner_velocity",
+    "title": "Square corner velocity",
+    "keywords": [
+      "square",
+      "corner",
+      "junction",
+      "velocity",
+      "speed",
+      "mm/s"
+    ],
+    "answer": "How much speed Klipper keeps through a corner, in mm/s. Lower values square the corners but slow the print; 5-10 is typical for CoreXY. Blank keeps the profile.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#xy-motion-limits"
+  },
+  {
+    "id": "z_endstop_position",
+    "title": "Z switch position",
+    "keywords": [
+      "z",
+      "switch",
+      "endstop",
+      "position",
+      "bed centre",
+      "safe_z_home"
+    ],
+    "answer": "Where the toolhead goes before Z homes on a physical switch. Bed centre is the default and suits a switch under the bed; choose Custom and enter the measured X/Y only when the switch is elsewhere. With probe homing, [safe_z_home] uses the probe position instead.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#z-switch-position"
+  },
+  {
+    "id": "bed_soak",
+    "title": "Bed heat soak",
+    "keywords": [
+      "bed",
+      "soak",
+      "heat",
+      "wait",
+      "print_start",
+      "seconds"
+    ],
+    "answer": "Seconds PRINT_START waits after the bed reaches temperature before homing and meshing, so the frame and bed settle. 120 s is the default and 0 skips it. The value lives in essential_macros.cfg as variable_soak and can be overridden per print with SOAK= from the slicer.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#bed-heat-soak"
   }
 ]

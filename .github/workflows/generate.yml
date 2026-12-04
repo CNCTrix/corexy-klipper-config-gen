@@ -10,10 +10,8 @@ on:
         options:
           - 'flying_gantry'
           - 'moving_bed'
-          - 'custom_flying'
-          - 'custom_moving'
       revision:
-        description: 'Revision (use custom for custom_flying/custom_moving, otherwise a revision for that printer)'
+        description: 'Revision for the selected printer family'
         type: choice
         default: 'r2_d'
         options:
@@ -25,7 +23,6 @@ on:
           - 'original'
           - 'r1'
           - 'r2'
-          - 'custom'
       bed:
         description: 'Bed size in mm (250/300/350 preset or any custom value)'
         type: string
@@ -267,7 +264,7 @@ on:
         type: string
         default: ''
       starters:
-        description: 'Include starter macros and calibration sections'
+        description: 'Include Essential Start Macros (essential_macros.cfg)'
         type: choice
         default: 'yes'
         options:
@@ -301,7 +298,6 @@ jobs:
           case "$PRINTER:$REVISION" in
             flying_gantry:r2_a|flying_gantry:r2_b|flying_gantry:r2_c|flying_gantry:r2_d|flying_gantry:r2_d_plus) ;;
             moving_bed:original|moving_bed:r1|moving_bed:r2) ;;
-            custom_flying:custom|custom_moving:custom) ;;
             *) echo "::error::Revision '$REVISION' is not valid for printer family '$PRINTER'. Use the guided form or Advanced workflow."; exit 1 ;;
           esac
 

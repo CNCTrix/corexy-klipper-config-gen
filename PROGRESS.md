@@ -12,13 +12,13 @@ Updated: 2026-12-04
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`;
   every action is pinned by commit SHA and Dependabot proposes weekly bumps.
-- **Tests:** `unittest` (316 tests, 8 skipped without Klipper env vars) and
-  Playwright (119 tests; 108 run, 11 Android generation/offline tests skip).
+- **Tests:** `unittest` (317 tests, 8 skipped without Klipper env vars) and
+  Playwright (126 tests; 115 run, 11 Android generation/offline tests skip).
 
 ## What works
 
-- 900-bundle `--matrix` generates with 0 errors, 270 AWD; 18 boards, 21 firmware
-  options, 24 toolhead boards, 46 designs, 8 probes, 6 adapters, four printers.
+- 864-bundle `--matrix` generates with 0 errors, 360 AWD; 18 boards, 21 firmware
+  options, 24 toolhead boards, 46 designs, 8 probes, 6 adapters, two printers.
 - `tests/golden/` pins four full configs byte-for-byte (CAN, BLTouch, AWD, sensorless).
 - `--explain` prints a JSON reason; the form uses it to open the step that rejected the build.
 - `schemas/` holds a generated schema per catalog (types, required keys, no unknown
@@ -27,7 +27,6 @@ Updated: 2026-12-04
   vendor ratings are 36STH20 0.75 A, 36STH17 0.55 A and NEMA 17 1.5 A.
 - CAN adapters only for CAN toolheads on boards without native CAN (11 native, 7
   need one), recorded in the bundle and rejected for USB/direct.
-- Mellow Super 8 HV uses verified Z=Drive2/E=Drive3 pins from Klipper and Mellow.
 - Hotend fan per design; boards from BTT, FYSETC, MKS, Mellow, LDO and Isik's Tech;
   every STM32 toolhead names its bootloader, clock and CAN pins from vendor docs.
 - Guided form saves selections in the URL (`#s=…`) and `localStorage`, restores
@@ -45,7 +44,7 @@ Updated: 2026-12-04
   accepted by the form, Actions and `--from-manifest`; every `Selection` field and data
   key round-trips; 6,000+ combinations render clean and `-60,-10` parses as a value.
 - Actions form: 25 inputs (GitHub's limit), one `XxYxZ` `build_area`, adapter, fan, RGB.
-- Klipper parses every config and `klippy` loads all 900 bundles and 24 toolhead
+- Klipper parses every config and `klippy` loads all 864 bundles and 24 toolhead
   boards with accelerometers, axes_map and per-chip dictionaries on x86_64/arm64/armv7;
   `KLIPPER_REQUIRE_LOAD` fails skipped loads. Cloned at `e6c3e65`, with v0.14.0 as the
   floor job and a weekly master watch; `test_reference_parity.py` holds every other pin.
@@ -53,10 +52,11 @@ Updated: 2026-12-04
   unknown `schema_version` and retired ids; it restores pins, offsets, DIAG pins, Z
   endstop, bed soak, geometry and overrides, writes to `out/<config-name>` without
   `--out`, and skips restored defaults so later data still reaches rebuilt bundles.
-- Step 1 covers AB/AWD and fixed-gantry 2/3/4 Z; custom builds derive QGL/Z-tilt
-  corners, points and Z positions from the dimensions, and the geometry and machine
-  flags replace them and round-trip. AWD emits `generic_cartesian` carriages with
-  `axis:` on twelve boards; eight-driver boards reuse E0, so they need a toolhead.
+- Step 1 offers AB/AWD on flying-gantry and fixed-bed profiles, with fixed-gantry
+  2/3/4 Z; other bed sizes derive QGL/Z-tilt corners. AWD emits `generic_cartesian`
+  carriages with `axis:` on twelve boards; eight-driver boards reuse E0 and need a
+  toolhead. Start macros, mesh and bed soak live in `essential_macros.cfg`; a physical
+  Z switch homes at the bed centre (`[safe_z_home]`) unless custom X/Y is chosen.
 - Toolhead wiring: traditional cable, CAN (native or U2C + power feed) or USB + power harness; `wiring` in `manifest.json`.
 - `manifest.json` carries `schema_version` (currently 1), the accelerometer
   assumption and the Klipper commit plus data hash, documented in `docs/DATA_MODEL.md`.

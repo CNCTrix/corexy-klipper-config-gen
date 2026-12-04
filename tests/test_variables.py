@@ -157,7 +157,7 @@ class CliWiringTests(unittest.TestCase):
         """Measured corners and Z positions often start below zero."""
         args = build_parser().parse_args(
             [
-                "--printer", "custom_moving", "--bed", "350",
+                "--printer", "moving_bed", "--bed", "350",
                 "--board", "octopus_v1_1", "--z-motors", "2",
                 "--z-positions", "-66,190;486,190",
                 "--level-points", "30,190;320,190",
@@ -502,7 +502,7 @@ class ManifestVariableTests(unittest.TestCase):
                 level_points="60,30;60,260;240,260;240,30",
             ),
             "custom": cls.catalog.resolve(
-                "custom_flying", "custom", "400", "spider", None, None,
+                "flying_gantry", "r2_d", "400", "spider", None, None,
                 build_x="420", build_y="380", build_z="350",
             ),
         }
@@ -641,7 +641,7 @@ class SelectionSweepTests(unittest.TestCase):
 
     def test_every_z_motor_option_renders_on_every_capable_board(self):
         rendered: dict[int, int] = {}
-        for printer_id in ("moving_bed", "custom_moving"):
+        for printer_id in ("moving_bed",):
             printer = self.catalog.printers[printer_id]
             revision = printer["revisions"][0]["id"]
             for z_motors in printer["z_motor_options"]:
@@ -789,7 +789,7 @@ class ManifestFlagGuardTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.catalog = Catalog()
         cls.selection = cls.catalog.resolve(
-            "custom_moving", "custom", "350", "octopus_v1_1", None, None,
+            "moving_bed", "r2", "350", "octopus_v1_1", None, None,
             build_x="420", build_y="380", z_motors=2,
         )
 

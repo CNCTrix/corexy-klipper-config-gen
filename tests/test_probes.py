@@ -6,7 +6,12 @@ import unittest
 
 from generate import build_parser, resolve_args
 from corexycfg.model import Catalog, ConfigError
-from corexycfg.render import render_firmware_md, render_printer_cfg, render_verify_md
+from corexycfg.render import (
+    render_firmware_md,
+    render_macros_cfg,
+    render_printer_cfg,
+    render_verify_md,
+)
 from corexycfg.validate import validate_config
 
 
@@ -78,27 +83,29 @@ class ProbeTests(unittest.TestCase):
         selection = self.select("sensorless")
         self.assertEqual(selection.z_homing, "endstop")
         config = render_printer_cfg(selection, self.today)
+        macros = render_macros_cfg(selection, self.today)
         self.assertIn("No Z probe is fitted", config)
         self.assertNotIn("[probe]", config)
         self.assertNotIn("probe:z_virtual_endstop", config)
         z_section = config.split("[stepper_z]")[1].split("[")[0]
         self.assertIn("endstop_pin: PG10", z_section)
-        self.assertNotIn("\n[bed_mesh]\n", config)
-        self.assertNotIn("BED_MESH_CALIBRATE", config)
-        self.assertNotIn("\n[safe_z_home]\n", config)
-        self.assertEqual(validate_config(config, selection).errors, [])
+        self.assertNotIn("\n[bed_mesh]\n", macros)
+        self.assertNotIn("BED_MESH_CALIBRATE", macros)
+        self.assertIn("\n[safe_z_home]\n", config)
+        self.assertEqual(validate_config(config + "\n" + macros, selection).errors, [])
 
     def test_no_probe_option(self):
         selection = self.select("none")
         self.assertEqual(selection.z_homing, "endstop")
         self.assertEqual(selection.xy_homing, "endstop")
         config = render_printer_cfg(selection, self.today)
+        macros = render_macros_cfg(selection, self.today)
         self.assertIn("No Z probe is fitted", config)
         self.assertNotIn("[probe]", config)
-        self.assertNotIn("\n[bed_mesh]\n", config)
+        self.assertNotIn("\n[bed_mesh]\n", macros)
         self.assertNotIn("[gcode_macro HOME_SEQ]", config)
-        self.assertNotIn("\n[safe_z_home]\n", config)
-        self.assertEqual(validate_config(config, selection).errors, [])
+        self.assertIn("\n[safe_z_home]\n", config)
+        self.assertEqual(validate_config(config + "\n" + macros, selection).errors, [])
         verify = render_verify_md(selection)
         self.assertIn("No Z probe fitted", verify)
 

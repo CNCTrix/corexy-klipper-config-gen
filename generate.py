@@ -25,6 +25,7 @@ from corexycfg.model import Catalog, ConfigError, awd_needs_toolhead
 MANIFEST_SCHEMA_VERSION = 1
 from corexycfg.render import (
     render_firmware_md,
+    render_macros_cfg,
     render_printer_cfg,
     render_verify_md,
 )
@@ -244,10 +245,19 @@ def data_digest() -> str:
 
 def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
     config = render_printer_cfg(selection, generated_on)
-    report = validate_config(config, selection)
+    macros = render_macros_cfg(selection, generated_on)
+    # Validate both files together: bed mesh and the starter macros moved out of
+    # printer.cfg, but Klipper still loads them through the include.
+    report = validate_config(config + ("\n" + macros if macros else ""), selection)
 
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "printer.cfg").write_text(config, encoding="utf-8")
+    macros_path = out_dir / "essential_macros.cfg"
+    if macros:
+        macros_path.write_text(macros, encoding="utf-8")
+    elif macros_path.exists():
+        # Regenerating with --no-starters must not leave a stale include target.
+        macros_path.unlink()
     (out_dir / "FIRMWARE.md").write_text(render_firmware_md(selection), encoding="utf-8")
     (out_dir / "VERIFY.md").write_text(
         render_verify_md(selection, str(out_dir)), encoding="utf-8"

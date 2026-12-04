@@ -70,12 +70,13 @@ class GitHubTests(unittest.TestCase):
         self.assertLessEqual(len(inputs), 25)
         self.assertIn("probe:", workflow)
 
-    def test_workflow_offers_generic_printer_profiles(self):
+    def test_workflow_offers_both_printer_families(self):
         workflow = (self.root / ".github/workflows/generate.yml").read_text(encoding="utf-8")
-        for printer in ("custom_flying", "custom_moving"):
+        for printer in ("flying_gantry", "moving_bed"):
             self.assertIn(f"- '{printer}'", workflow)
-        self.assertIn("- 'custom'", workflow)
-        self.assertIn("custom_flying:custom|custom_moving:custom", workflow)
+        self.assertNotIn("custom_flying", workflow)
+        self.assertNotIn("custom_moving", workflow)
+        self.assertNotIn("- 'custom'", workflow)
 
     def test_workflow_validates_build_area_before_generating(self):
         workflow = (self.root / ".github/workflows/generate.yml").read_text(encoding="utf-8")

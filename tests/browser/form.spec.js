@@ -29,8 +29,7 @@ test('the printer dropdown covers every gantry, drive and Z combination', async 
   expect(values).toEqual([
     'flying_gantry:ab:4', 'flying_gantry:awd:4',
     'moving_bed:ab:2', 'moving_bed:ab:3', 'moving_bed:ab:4',
-    'custom_flying:ab:4', 'custom_flying:awd:4',
-    'custom_moving:ab:2', 'custom_moving:ab:3', 'custom_moving:ab:4',
+    'moving_bed:awd:2', 'moving_bed:awd:3', 'moving_bed:awd:4',
   ]);
 });
 
@@ -73,7 +72,7 @@ test('advanced mode validates measured geometry and Z drive overrides', async ({
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
   await page.locator('#advanced-mode').check();
-  await page.selectOption('#printer', 'custom_moving:ab:3');
+  await page.selectOption('#printer', 'moving_bed:ab:3');
   await expect(page.locator('#z_positions')).toBeVisible();
   await expect(page.locator('#gantry_corners')).toHaveCount(0);
 
@@ -94,14 +93,14 @@ test('switching leveling styles drops stale geometry from the review', async ({ 
   await page.locator('#advanced-mode').check();
   await page.fill('#gantry_corners', '0,0');
   await expect(page.locator('#error-gantry_corners')).toContainText('needs 2');
-  await page.selectOption('#printer', 'custom_moving:ab:3');
+  await page.selectOption('#printer', 'moving_bed:ab:3');
   await expect(page.locator('#gantry_corners')).toHaveCount(0);
   await expect(page.locator('#error-gantry_corners')).toHaveCount(0);
   await page.fill('#level_points', '0,0;1,1;2,2');
   await expect(page.locator('#error-level_points')).toBeHidden();
-  await page.selectOption('#printer', 'custom_flying:ab:4');
+  await page.selectOption('#printer', 'flying_gantry:ab:4');
   await expect(page.locator('#error-level_points')).toContainText('needs 4');
-  await page.selectOption('#printer', 'custom_moving:ab:3');
+  await page.selectOption('#printer', 'moving_bed:ab:3');
   await page.fill('#level_points', '');
   await toReview(page);
   await expect(page.locator('#generate')).toBeEnabled();
@@ -114,7 +113,7 @@ test('custom machine and geometry overrides reach the generated config', async (
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
   await page.locator('#advanced-mode').check();
-  await page.selectOption('#printer', 'custom_moving:ab:3');
+  await page.selectOption('#printer', 'moving_bed:ab:3');
   await page.fill('#z_rotation_distance', '4');
   await page.fill('#z_gear_ratio', '2:1');
   await page.fill('#max_velocity', '500');
@@ -127,7 +126,7 @@ test('custom machine and geometry overrides reach the generated config', async (
   await toReview(page);
   await expect(page.locator('#generate')).toBeEnabled();
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(4, { timeout: 120000 });
+  await expect(page.locator('#downloads a')).toHaveCount(5, { timeout: 120000 });
 
   const manifest = JSON.parse(await downloadText(page, 'manifest.json'));
   expect(manifest.selection.machine).toEqual({
@@ -213,7 +212,7 @@ test('moving bed generation uses the default revision', async ({ page }) => {
   await page.selectOption('#printer', 'moving_bed:ab:3');
   await toReview(page);
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(4, { timeout: 120000 });
+  await expect(page.locator('#downloads a')).toHaveCount(5, { timeout: 120000 });
   await expect(page.locator('#result')).toBeVisible();
 
   const manifest = JSON.parse(await downloadText(page, 'manifest.json'));
@@ -361,7 +360,7 @@ test('a CAN adapter is written to the generated printer.cfg', async ({ page }) =
   await toReview(page);
   await expect(page.locator('#step')).toContainText('CAN adapter: fysetc_ucan');
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(4, { timeout: 120000 });
+  await expect(page.locator('#downloads a')).toHaveCount(5, { timeout: 120000 });
   await expect(page.locator('#result')).toBeVisible();
 
   const printerCfg = await downloadText(page, 'printer.cfg');
@@ -384,17 +383,19 @@ test('the Z motor choice in step 1 changes the generated config', async ({ page 
   await page.selectOption('#toolhead', 'btt_ebb36_gen2');
   await page.selectOption('#connection', 'usb');
   await toReview(page);
-  await expect(page.locator('#step')).toContainText('Fixed gantry, moving bed - AB, 2 Z motors');
+  await expect(page.locator('#step')).toContainText('Fixed gantry, moving bed — AB motors (2 XY drivers), 2 Z motors');
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(4, { timeout: 120000 });
+  await expect(page.locator('#downloads a')).toHaveCount(5, { timeout: 120000 });
 
   const printerCfg = await downloadText(page, 'printer.cfg');
   expect(printerCfg).toContain('   -66,150');
   expect(printerCfg).toContain('   366,150');
   expect(printerCfg).toContain('[z_tilt]');
-  expect(printerCfg).toContain('[bed_mesh]');
-  expect(printerCfg).toContain('BED_MESH_CALIBRATE');
+  expect(printerCfg).toContain('[include essential_macros.cfg]');
   expect(printerCfg).not.toContain('[stepper_z2]');
+  const macros = await downloadText(page, 'essential_macros.cfg');
+  expect(macros).toContain('[bed_mesh]');
+  expect(macros).toContain('BED_MESH_CALIBRATE');
 });
 
 test('advanced mode sets the bed heat soak in the generated config', async ({ page }) => {
@@ -412,11 +413,11 @@ test('advanced mode sets the bed heat soak in the generated config', async ({ pa
   await toReview(page);
   await expect(page.locator('#step')).toContainText('Bed soak: 45 s');
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(4, { timeout: 120000 });
+  await expect(page.locator('#downloads a')).toHaveCount(5, { timeout: 120000 });
 
-  const printerCfg = await downloadText(page, 'printer.cfg');
-  expect(printerCfg).toContain('variable_soak: 45');
-  expect(printerCfg).toContain('G4 P{SOAK * 1000}');
+  const macros = await downloadText(page, 'essential_macros.cfg');
+  expect(macros).toContain('variable_soak: 45');
+  expect(macros).toContain('G4 P{SOAK * 1000}');
 });
 
 test('sensorless bundle homes X/Y before the physical Z switch', async ({ page }) => {
@@ -430,14 +431,50 @@ test('sensorless bundle homes X/Y before the physical Z switch', async ({ page }
   await page.selectOption('#probe', 'sensorless');
   await toReview(page);
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(4, { timeout: 120000 });
+  await expect(page.locator('#downloads a')).toHaveCount(5, { timeout: 120000 });
 
   const printerCfg = await downloadText(page, 'printer.cfg');
-  expect(printerCfg).not.toContain('\n[safe_z_home]\n');
+  expect(printerCfg).toContain('\n[safe_z_home]\n');
+  expect(printerCfg).toContain('home_xy_position: 150,150');
   const sequence = printerCfg.split('[gcode_macro HOME_SEQ]')[1].split('\n[')[0];
   expect(sequence).toContain('G28 Z0');
   expect(sequence.indexOf('G28 Y0')).toBeLessThan(sequence.indexOf('G28 Z0'));
   expect(sequence.indexOf('G28 X0')).toBeLessThan(sequence.indexOf('G28 Z0'));
+});
+
+test('the physical Z switch defaults to the bed centre and offers custom X/Y', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('#advanced-mode').check();
+  for (let step = 0; step < 6 && !(await page.locator('#z_endstop_position').isVisible()); step += 1) {
+    await page.locator('#next').click();
+  }
+  await expect(page.locator('#z_endstop_position')).toHaveValue('center');
+  await expect(page.locator('#z_endstop_x')).toHaveCount(0);
+  await page.selectOption('#z_endstop_position', 'custom');
+  await expect(page.locator('#z_endstop_x')).toBeVisible();
+  await expect(page.locator('#z_endstop_y')).toBeVisible();
+  await expect(page.locator('#error-z_endstop_x')).toContainText('both X and Y');
+  await expect(page.locator('#next')).toBeDisabled();
+  await page.fill('#z_endstop_x', '150');
+  await page.fill('#z_endstop_y', '150');
+  await expect(page.locator('#next')).toBeEnabled();
+});
+
+test('motion and start-macro fields have explanations', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('#advanced-mode').check();
+  for (const id of ['z_rotation_distance', 'z_gear_ratio', 'max_velocity', 'max_accel',
+    'max_z_velocity', 'max_z_accel', 'square_corner_velocity']) {
+    await expect(page.locator(`label[for="${id}"] .help`)).toHaveCount(1);
+  }
+  for (let step = 0; step < 6 && !(await page.locator('#starters').isVisible()); step += 1) {
+    await page.locator('#next').click();
+  }
+  await expect(page.locator('label[for="starters"] .help')).toHaveCount(1);
+  await expect(page.locator('label[for="bed_soak"] .help')).toHaveCount(1);
+  await expect(page.locator('#starters')).toHaveValue('yes');
 });
 
 test('generator errors are readable and point at the field', async ({ page }) => {
@@ -510,7 +547,7 @@ test('generation produces four downloads', async ({ page }) => {
   }, null, { timeout: 120000 });
   await expect(page.locator('#error')).toBeHidden();
   await expect(page.locator('#result')).toBeVisible();
-  await expect(page.locator('#downloads a')).toHaveCount(4);
+  await expect(page.locator('#downloads a')).toHaveCount(5);
 });
 
 test('AWD is only offered on mainboards with second X and Y drivers', async ({ page }) => {

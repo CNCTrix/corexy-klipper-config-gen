@@ -102,14 +102,14 @@ class DataIntegrityTests(unittest.TestCase):
                     else:
                         seen[key] = role
 
-    def test_generic_profiles_are_dimension_driven(self):
-        for printer_id in ("custom_flying", "custom_moving"):
-            printer = self.catalog.printers[printer_id]
-            self.assertTrue(printer["derive_geometry"])
+    def test_every_profile_offers_ab_and_awd(self):
+        # Custom bed sizes derive their leveling geometry in the resolver, so the
+        # catalogue needs one profile per gantry type, not duplicate custom ones.
+        for printer_id, printer in self.catalog.printers.items():
+            drives = {entry["id"] for entry in printer["xy_drives"]}
+            self.assertEqual(drives, {"ab", "awd"}, printer_id)
             self.assertTrue(printer["short_label"])
-            self.assertEqual(printer["revisions"][0]["id"], "custom")
-        for printer_id in ("flying_gantry", "moving_bed"):
-            self.assertFalse(self.catalog.printers[printer_id].get("derive_geometry"))
+            self.assertFalse(printer.get("derive_geometry"), printer_id)
 
     def test_awd_roles_come_in_pairs(self):
         for board_id, board in self.catalog.boards.items():

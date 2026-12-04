@@ -25,7 +25,7 @@ if str(ROOT) not in sys.path:
 
 from generate import matrix_selections
 from corexycfg.model import Catalog, awd_needs_toolhead
-from corexycfg.render import render_printer_cfg
+from corexycfg.render import render_macros_cfg, render_printer_cfg
 
 KLIPPER_DIR = os.environ.get("KLIPPER_DIR")
 
@@ -53,6 +53,10 @@ class KlipperParseTests(unittest.TestCase):
 
     def parse(self, selection):
         text = render_printer_cfg(selection, "2026-01-01")
+        # Klipper follows the include; inline the macros so the parse covers them.
+        macros = render_macros_cfg(selection, "2026-01-01")
+        if macros:
+            text = text.replace("[include essential_macros.cfg]", macros.rstrip())
         path = self.tmp / f"{selection.slug}.cfg"
         path.write_text(text, encoding="utf-8")
         reader = self.reader_class()
