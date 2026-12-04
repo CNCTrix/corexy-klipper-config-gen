@@ -469,6 +469,32 @@ test('generator errors are readable and point at the field', async ({ page }) =>
   await expect(page.locator('#custom_bed_size')).toBeFocused();
 });
 
+test('a rejection reason opens the step that owns it', async ({ page }) => {
+  generationOnly();
+  test.setTimeout(180000);
+  // The stub answers like the real CLI with --explain, so this checks the form's
+  // reason parsing and step focus without depending on a real invalid selection.
+  await page.route('**/generate.py', (route) => route.fulfill({
+    contentType: 'text/plain',
+    body: 'import json, sys\n\n\n'
+      + 'def main(argv=None):\n'
+      + '    print("error: board test_board exposes 3 Z driver(s); printer needs 4", file=sys.stderr)\n'
+      + '    print("reason: " + json.dumps({"reason": "z-drivers", "field": "board", "details": {"board": "test_board", "available": 3, "needed": 4}}, sort_keys=True), file=sys.stderr)\n'
+      + '    return 2\n',
+  }));
+
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await toReview(page);
+  await page.locator('#generate').click();
+
+  await expect(page.locator('#error')).toBeVisible({ timeout: 120000 });
+  await expect(page.locator('#error')).toContainText('fewer Z drivers than the printer needs');
+  await expect(page.locator('#error')).toContainText('needs 4');
+  // The reason code sends the user to the mainboard step, not the review page.
+  await expect(page.locator('#step')).toContainText('Mainboard');
+});
+
 test('generation produces four downloads', async ({ page }) => {
   generationOnly();
   test.setTimeout(180000);
