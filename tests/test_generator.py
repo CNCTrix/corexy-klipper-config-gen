@@ -559,14 +559,32 @@ class GeneratorTests(unittest.TestCase):
                 for bed in printer["sizes"]:
                     for board_id, board in self.catalog.boards.items():
                         for firmware in board["firmware_options"]:
-                            selection = self.catalog.resolve(
-                                printer_id,
-                                revision["id"],
-                                bed,
-                                board_id,
-                                board["variants"][0]["id"],
-                                firmware["id"],
-                            )
+                            max_z = int(board.get("z_motors_max", 4))
+                            if max_z < int(printer["z_motors"]) or board.get("shared_sockets"):
+                                # A 5-socket board such as the M5P cannot serve a
+                                # 4-Z printer; only test the printers it fits.
+                                if max_z not in [int(z) for z in printer.get("z_motor_options", [])]:
+                                    continue
+                                selection = self.catalog.resolve(
+                                    printer_id,
+                                    revision["id"],
+                                    bed,
+                                    board_id,
+                                    board["variants"][0]["id"],
+                                    firmware["id"],
+                                    z_motors=max_z,
+                                    toolhead_id="btt_ebb_sb2209_usb",
+                                    connection="usb",
+                                )
+                            else:
+                                selection = self.catalog.resolve(
+                                    printer_id,
+                                    revision["id"],
+                                    bed,
+                                    board_id,
+                                    board["variants"][0]["id"],
+                                    firmware["id"],
+                                )
                             config = render_printer_cfg(selection, self.today)
                             report = validate_config(config, selection)
                             self.assertEqual(
