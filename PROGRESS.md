@@ -11,15 +11,17 @@ Updated: 2026-12-03
   catalogs in `data/` (printers, boards, toolheads, designs, components, probes, adapters).
 - **Guided form:** static `docs/` (vanilla JS, no build step) running the same
   generator in the browser through Pyodide 0.27.7; hosted on GitHub Pages.
+- The Manta M5P runs 3 Z motors with the extruder on a toolhead board; its E0/E1
+  sockets become Z1/Z2, and the model refuses the shared socket instead of emitting it twice.
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`.
-- **Tests:** `unittest` (282 tests, 8 skipped without Klipper env vars) and
+- **Tests:** `unittest` (289 tests, 8 skipped without Klipper env vars) and
   Playwright (102 tests; 94 run, 8 Android generation tests skip).
 
 ## What works
 
-- 900-bundle `--matrix` generates with 0 errors, 270 of them AWD; 18 boards,
-  21 firmware options, 24 toolhead boards, 46 designs, 8 probes, 6 adapters,
+- 912-bundle `--matrix` generates with 0 errors, 270 of them AWD; 19 boards,
+  22 firmware options, 24 toolhead boards, 46 designs, 8 probes, 6 adapters,
   and four printer profiles (two Voron presets plus two generic CoreXY).
 - CAN adapters only for CAN toolheads on boards without native CAN (11 native, 7
   need one), recorded in the bundle and rejected for USB/direct.
@@ -40,7 +42,7 @@ Updated: 2026-12-03
   accepted by the form, Actions and `--from-manifest`; every `Selection` field and data
   key round-trips; 6,000+ combinations render clean and `-60,-10` parses as a value.
 - Actions form: 25 inputs (GitHub's limit), one `XxYxZ` `build_area`, adapter, fan, RGB.
-- Klipper's `ConfigFileReader` parses every config, and `klippy` loads all 900
+- Klipper's `ConfigFileReader` parses every config, and `klippy` loads all 912
   bundles and all 24 toolhead boards with accelerometers and axes_map, per-chip
   dictionaries, on x86_64/arm64/armv7; `KLIPPER_REQUIRE_LOAD` fails skipped loads.
   Klipper is cloned at commit `e6c3e65`; v0.14.0 is the documented floor and a

@@ -505,16 +505,39 @@ def matrix_selections(catalog: Catalog):
                                     "toolhead_id": "btt_ebb_sb2209_usb",
                                     "connection": "usb",
                                 }
-                            yield catalog.resolve(
-                                printer_id,
-                                revision["id"],
-                                bed,
-                                board_id,
-                                board["variants"][0]["id"],
-                                firmware["id"],
-                                xy_drive=drive,
-                                **toolhead,
-                            )
+                            try:
+                                selection = catalog.resolve(
+                                    printer_id,
+                                    revision["id"],
+                                    bed,
+                                    board_id,
+                                    board["variants"][0]["id"],
+                                    firmware["id"],
+                                    xy_drive=drive,
+                                    **toolhead,
+                                )
+                            except ConfigError:
+                                # A board can expose fewer Z sockets than the
+                                # printer's default (Manta M5P: 5 sockets, 3 Z).
+                                # Try the extruder on a toolhead, then skip the
+                                # combination rather than failing the whole matrix.
+                                if toolhead:
+                                    continue
+                                try:
+                                    selection = catalog.resolve(
+                                        printer_id,
+                                        revision["id"],
+                                        bed,
+                                        board_id,
+                                        board["variants"][0]["id"],
+                                        firmware["id"],
+                                        xy_drive=drive,
+                                        toolhead_id="btt_ebb_sb2209_usb",
+                                        connection="usb",
+                                    )
+                                except ConfigError:
+                                    continue
+                            yield selection
 
 
 # Flags that describe the selection. With --from-manifest the manifest owns

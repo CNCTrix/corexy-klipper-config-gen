@@ -723,10 +723,24 @@ class CombinationSweepTests(unittest.TestCase):
         for board_id, board in self.catalog.boards.items():
             for variant in board["variants"]:
                 for firmware in board["firmware_options"]:
+                    max_z = int(board.get("z_motors_max", 4))
+                    shared = bool(board.get("shared_sockets"))
                     for printer_id in ("flying_gantry", "moving_bed"):
+                        printer = self.catalog.printers[printer_id]
+                        if shared or max_z < int(printer["z_motors"]):
+                            options = [int(z) for z in printer.get("z_motor_options", [])]
+                            if max_z not in options:
+                                continue
+                        extra = {}
+                        if shared or max_z < int(printer["z_motors"]):
+                            extra = {
+                                "z_motors": max_z,
+                                "toolhead_id": "btt_ebb_sb2209_usb",
+                                "connection": "usb",
+                            }
                         selection = self.catalog.resolve(
                             printer_id, None, "300", board_id,
-                            variant["id"], firmware["id"],
+                            variant["id"], firmware["id"], **extra,
                         )
                         config = render_printer_cfg(selection, TODAY)
                         report = validate_config(config, selection)
@@ -763,13 +777,20 @@ class CombinationSweepTests(unittest.TestCase):
             for toolhead_id, toolhead in self.catalog.toolheads.items():
                 for connection in toolhead["connections"]:
                     for probe_id in self.catalog.probes:
+                        max_z = int(board.get("z_motors_max", 4))
+                        shared = bool(board.get("shared_sockets"))
+                        limited = shared or max_z < 4
                         selection = self.catalog.resolve(
-                            "flying_gantry", "r2_d", "300", board_id,
+                            "moving_bed" if limited else "flying_gantry",
+                            None if limited else "r2_d",
+                            "300",
+                            board_id,
                             board["variants"][0]["id"],
                             board["firmware_options"][0]["id"],
                             toolhead_id=toolhead_id,
                             connection=connection,
                             probe_id=probe_id,
+                            **({"z_motors": max_z} if limited else {}),
                         )
                         config = render_printer_cfg(selection, TODAY)
                         render_firmware_md(selection)

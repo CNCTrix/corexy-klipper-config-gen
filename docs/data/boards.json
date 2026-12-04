@@ -2240,6 +2240,124 @@
         "native": true,
         "note": "Built-in CAN transceiver and header (MKS documentation)."
       }
+    },
+    {
+      "id": "manta_m5p",
+      "name": "BigTreeTech Manta M5P",
+      "confidence": "verified",
+      "sources": [
+        "reference/klipper-manta-m5p.cfg",
+        "https://github.com/Klipper3d/klipper/blob/master/config/generic-bigtreetech-manta-m5p.cfg"
+      ],
+      "firmware_options": [
+        {
+          "id": "g0b1_8mhz",
+          "label": "STM32G0B1, 8KiB bootloader, 8MHz crystal",
+          "mcu": "STM32G0B1",
+          "bootloader": "8KiB",
+          "clock": "8MHz crystal",
+          "note": "USB on PA11/PA12 or CAN on PD0/PD1.",
+          "bootloader_offset_kib": 8,
+          "clock_mhz": 8
+        }
+      ],
+      "driver": {
+        "type": "tmc2209",
+        "mode": "uart",
+        "sense_resistor": {
+          "default": "0.110"
+        },
+        "run_current": {
+          "xy": "0.8",
+          "z": "0.8",
+          "e": "0.5"
+        },
+        "extra": {
+          "interpolate": "false",
+          "stealthchop_threshold": "0"
+        }
+      },
+      "pins": {
+        "x": {
+          "step_pin": "PC8",
+          "dir_pin": "!PC9",
+          "enable_pin": "!PA15",
+          "endstop_pin": "^PD3",
+          "driver_pin": "PD9"
+        },
+        "y": {
+          "step_pin": "PA10",
+          "dir_pin": "!PA14",
+          "enable_pin": "!PA13",
+          "endstop_pin": "^PD2",
+          "driver_pin": "PD8"
+        },
+        "z0": {
+          "step_pin": "PC6",
+          "dir_pin": "PC7",
+          "enable_pin": "!PA9",
+          "endstop_pin": "^PC3",
+          "driver_pin": "PB10"
+        },
+        "z1": {
+          "step_pin": "PB12",
+          "dir_pin": "!PB11",
+          "enable_pin": "!PA8",
+          "driver_pin": "PB2"
+        },
+        "z2": {
+          "step_pin": "PB0",
+          "dir_pin": "PB1",
+          "enable_pin": "!PC4",
+          "driver_pin": "PA6"
+        },
+        "e": {
+          "step_pin": "PB0",
+          "dir_pin": "PB1",
+          "enable_pin": "!PC4",
+          "driver_pin": "PA6",
+          "heater_pin": "PA7",
+          "sensor_pin": "PA2"
+        },
+        "bed": {
+          "heater_pin": "PA5",
+          "sensor_pin": "PA0"
+        },
+        "probe_pin": "PC15",
+        "fan_pin": "PA4",
+        "hotend_fan_pin": "PA3",
+        "caselight_pin": "PC11"
+      },
+      "variants": [
+        {
+          "id": "default",
+          "label": "M5P",
+          "firmware": "g0b1_8mhz",
+          "override": {}
+        }
+      ],
+      "notes": [
+        "Five driver sockets (X, Y, Z, E0, E1). Three Z motors use all of them, so the extruder must run on a toolhead board; with two Z motors the extruder uses the E1 socket.",
+        "AWD is not available: there are no second X/Y sockets.",
+        "The E1 driver shares its socket with the extruder, so the generator refuses three Z motors without a toolhead instead of emitting the same pins twice.",
+        "CAN is on PD0/PD1; USB on PA11/PA12. The CB1/CM4 socket runs the Klipper host."
+      ],
+      "can": {
+        "native": true,
+        "note": "CAN bus on PD0/PD1 (Klipper generic config)."
+      },
+      "host": "CB1 / CM4 module runs the Klipper host; STM32G0B1 is the secondary MCU",
+      "z_motors_max": 3,
+      "shared_sockets": [
+        {
+          "roles": [
+            "z2",
+            "e"
+          ],
+          "requires": "toolhead",
+          "note": "E1 socket"
+        }
+      ]
     }
   ]
 }

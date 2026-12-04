@@ -178,6 +178,9 @@ WIRING_VARIANTS = {
     ("spider_v3_0", "bed.sensor_pin"): "v3.0 uses the 2.2 thermistor PB0; reference is 1.0/1.1",
     ("spider_v3_0", "fan_pin"): "v3.0 uses the 2.2 fans; reference is 1.0/1.1",
     ("spider", "hotend_fan_pin"): "hotend fan on FAN1 (PB1); the Voron template uses FAN2 (PB2)",
+    ("manta_m5p", "e.step_pin"): "extruder on E1 because E0 drives Z1 on a 2-Z build",
+    ("manta_m5p", "e.dir_pin"): "extruder on E1 because E0 drives Z1 on a 2-Z build",
+    ("manta_m5p", "e.enable_pin"): "extruder on E1 because E0 drives Z1 on a 2-Z build",
 }
 
 
@@ -243,7 +246,7 @@ class MainboardReferenceParityTests(unittest.TestCase):
                     {
                         identity(v.get(key))
                         for name, v in found
-                        if name == "extruder"
+                        if name in ("extruder", "extruder1")
                     }
                     - {None},
                     extruder.get(key),
