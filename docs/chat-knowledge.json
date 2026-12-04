@@ -384,7 +384,7 @@
       "110v",
       "mosfet"
     ],
-    "answer": "DC is a 24 V bed pad switched by the mainboard bed output; AC is a mains silicone heater switched by an SSR that the same bed output drives. printer.cfg is identical either way, because Klipper still switches the bed pin. WIRING_AND_BOM.md lists what changes: for AC, a fuse or breaker, a 25 A class zero-cross SSR on a heatsink, mains-rated wire, a thermal fuse and protective earth bonding, plus the live/neutral/earth order. For DC it sizes the fuse, wire gauge and connector, and warns above roughly 10 A to use an external MOSFET.",
+    "answer": "DC is a 24 V bed pad switched by the mainboard bed output; AC is a mains silicone heater switched by an SSR that the same bed output drives. printer.cfg is identical either way, because Klipper still switches the bed pin. WIRING_AND_BOM.md lists what changes: for AC, a fuse or breaker, a 25 A class zero-cross SSR on a heatsink, mains-rated wire, a thermal fuse and protective earth bonding, plus the live/neutral/earth order. For DC it sizes the fuse, wire gauge and connector and states when the bed exceeds the board's BED output (10 A on most boards) and needs an external MOSFET.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#bed-heater-power"
   },
   {
@@ -428,7 +428,7 @@
       "psu",
       "power supply"
     ],
-    "answer": "24 V is the default: one supply runs the motors, board, bed, hotend and fans. --psu-voltage 48 is only accepted on mainboards whose data records an HV driver input (Octopus Pro, Manta M8P, Octopus Max EZ, Spider King, Super8 Pro and similar). On those boards the 48 V rail feeds the driver sockets only, so the board input, bed, hotend, fans and toolhead still need a 24 V supply; WIRING_AND_BOM.md then sizes both rails, each with its own fuse and wire. Some boards route only a few sockets to 48 V (Leviathan 2, Spider v2.2 2, Spider King 4), and then only those motors run at 48 V while the rest stay on the 24 V budget. A 48 V build also needs steppers rated for 48 V and the board's driver voltage jumpers set to HV. Never connect 48 V to VIN.",
+    "answer": "24 V is the default: one supply runs the motors, board, bed, hotend and fans. --psu-voltage 48 is only accepted on mainboards whose data records an HV driver input (Octopus Pro, Manta M8P, Octopus Max EZ, Spider King, Super8 Pro and similar). On those boards the 48 V rail feeds the driver sockets only, so the board input, bed, hotend, fans and toolhead still need a 24 V supply; WIRING_AND_BOM.md then sizes both rails, each with its own fuse and wire. Some boards route only a few sockets to 48 V (Leviathan 2, Spider v2.2 2, Spider King 4), and then only those motors run at 48 V while the rest stay on the 24 V budget. A 48 V build needs 48 V-rated drivers (TMC5160 or TMC2160) in the HV sockets; the TMC2209 is a 29 V part, so the generated printer.cfg's default driver section must be changed to match the modules you fit, and the board's driver voltage jumpers set to HV. Bond the 48 V supply's 0 V to the 24 V rail's 0 V. Never connect 48 V to VIN.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#motor-supply-voltage"
   },
   {
@@ -445,7 +445,7 @@
       "fuse",
       "toolhead wiring"
     ],
-    "answer": "WIRING_AND_BOM.md is generated from the same selections as printer.cfg. It covers the bed heater and its supporting parts (AC SSR, fuse, earth and thermal fuse, or DC fuse, wire and connector), the 24 V supply budget (7 W per stepper, 5 W per part/hotend/controller fan, lights, 20 W electronics plus the toolhead, 25% headroom, rounded up to 350/500/600/750/1000 W) with the output fuse, feed wire gauge and the PSU's own mains input, plus a separate 48 V driver rail when the board supports it. It then lists every mainboard connection and the toolhead: each component's pins on the toolhead board, and the link as native CAN, a USB-to-CAN adapter, USB data plus a 24 V power harness, or direct wiring back to the mainboard. It ends with a bill of materials (chosen parts plus the supporting hardware), a before-power checklist and any pin-data warnings.",
+    "answer": "WIRING_AND_BOM.md is generated from the same selections as printer.cfg. It covers the bed heater and its supporting parts (AC SSR, fuse, earth and thermal fuse, or DC fuse, wire and connector), the 24 V supply budget (7 W per stepper, 5 W per part/hotend/controller fan, lights, 20 W electronics plus the toolhead, 25% headroom, rounded up to 350/500/600/750/1000 W) with the branch fuses (bed, mainboard, toolhead), feed wire gauge, distribution block and the PSU's own mains input, plus a separate 48 V driver rail when the board supports it. It then lists every mainboard connection and the toolhead: each component's pins on the toolhead board, and the link as native CAN, a USB-to-CAN adapter, USB data plus a 24 V power harness, or direct wiring back to the mainboard. It ends with a bill of materials (chosen parts plus the supporting hardware), a before-power checklist and any pin-data warnings.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#wiring-and-bom"
   },
   {

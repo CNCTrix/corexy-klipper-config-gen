@@ -140,7 +140,7 @@
         "board_input": "12/24 V",
         "driver_hv": null,
         "note": "VIN, bed and fan outputs are 12/24 V; there is no high-voltage driver input.",
-        "source": "https://github.com/bigtreetech/docs"
+        "source": "https://github.com/bigtreetech/docs/blob/master/docs/Octopus.md"
       }
     },
     {
@@ -288,8 +288,9 @@
       "supply": {
         "board_input": "12/24 V",
         "driver_hv": "48 V (HV input)",
-        "note": "The HV input feeds the eight driver sockets only; VIN, bed and fans stay 12/24 V.",
-        "source": "https://github.com/bigtreetech/docs"
+        "bed_output_amps": 10,
+        "note": "The HV input (MOTOR_POWER, up to 56 V) feeds the eight driver sockets only; VIN (28 V max), bed and fans stay 12/24 V. The BED output is rated 10 A, so a bed above 300 W needs an external MOSFET.",
+        "source": "https://github.com/bigtreetech/docs/blob/master/docs/Octopus%20Pro.md"
       }
     },
     {
@@ -418,8 +419,9 @@
       "supply": {
         "board_input": "12/24 V",
         "driver_hv": "48 V (HV input)",
-        "note": "The HV input feeds the eight driver sockets only; VIN, bed and fans stay 12/24 V.",
-        "source": "https://github.com/bigtreetech/docs"
+        "bed_output_amps": 10,
+        "note": "The HV input (MOTOR_POWER, up to 56 V) feeds the eight driver sockets only; VIN (28 V max), bed and fans stay 12/24 V. The BED output is rated 10 A, so a bed above 300 W needs an external MOSFET.",
+        "source": "https://github.com/bigtreetech/docs/blob/master/docs/Octopus%20Pro.md"
       }
     },
     {

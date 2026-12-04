@@ -1658,22 +1658,30 @@ def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str
 # ---------------------------------------------------------------------------
 # Wiring and BOM
 
-# Conservative 24 V chassis-wiring gauges for a continuous current. They are a
-# starting point, not a substitute for the wire's own rating or local code.
+# Conservative continuous ampacity for copper in a bundled harness (the NEC
+# 60-75 °C column), not the higher free-air chassis ratings. A load at or below
+# the number may use that gauge, and a fuse may never exceed it.
 WIRE_GAUGES = (
-    (10, "18 AWG"), (15, "16 AWG"), (20, "14 AWG"), (30, "12 AWG"),
-    (40, "10 AWG"), (55, "8 AWG"), (70, "6 AWG"), (95, "4 AWG"),
+    (7, "18 AWG"), (10, "16 AWG"), (15, "14 AWG"), (20, "12 AWG"),
+    (30, "10 AWG"), (40, "8 AWG"), (55, "6 AWG"), (70, "4 AWG"),
 )
 STANDARD_PSU_WATTS = (350, 500, 600, 750, 1000)
 HV_PSU_WATTS = (200, 350, 500)
 FUSE_SIZES = (5, 6, 10, 13, 15, 16, 20, 25, 30, 40, 50, 60, 80, 100, 125, 150, 200)
+# Most boards switch the bed through a 10 A (12 A peak) MOSFET even when the
+# supply behind it is larger. `supply.bed_output_amps` overrides this.
+DEFAULT_BED_OUTPUT_AMPS = 10.0
+WIRE_BASIS = (
+    "Wire gauges are conservative bundled-harness ampacities (60-75 °C "
+    "insulation), not free-air chassis ratings."
+)
 
 
 def _wire_for(amps: float) -> str:
     for limit, gauge in WIRE_GAUGES:
         if amps <= limit:
             return gauge
-    return "10 AWG or larger"
+    return "larger than 4 AWG"
 
 
 def _next_fuse(amps: float) -> str:
@@ -1683,11 +1691,20 @@ def _next_fuse(amps: float) -> str:
     return str(FUSE_SIZES[-1])
 
 
+def _fuse_and_wire(amps: float, headroom: float = 1.25) -> tuple[str, str]:
+    """A fuse just above the load and wire that the fuse cannot overheat."""
+    fuse = _next_fuse(max(amps, 0.1) * headroom)
+    return fuse, _wire_for(float(fuse))
+
+
 def _power_budget(sel: Selection) -> dict[str, Any]:
     """Planning budget for the 24 V rail, from the selected hardware."""
     bed = float(sel.bed_watts) if sel.bed_power == "dc" else 0.0
     hotend = float(sel.hotend_watts)
+    # The extruder driver lives on the toolhead board when one is selected, so
+    # that motor never draws from the mainboard's driver sockets.
     motors = (2 if sel.xy_drive == "ab" else 4) + sel.z_motors + 1
+    board_motors = motors - (1 if sel.toolhead else 0)
     motor_watts = motors * 7
     pins = sel.pins or {}
     part_fans = int((sel.fans or {}).get("count", 1)) * 5
@@ -1708,11 +1725,11 @@ def _power_budget(sel: Selection) -> dict[str, Any]:
 
     hv = sel.psu_voltage == "48"
     supply = sel.board.get("supply") or {}
-    hv_motors = motors
+    hv_motors = board_motors if hv else 0
     if hv and supply.get("hv_drivers"):
         # Some boards only route their high-voltage sockets to a few drivers.
-        hv_motors = min(int(supply["hv_drivers"]), motors)
-    hv_watts = hv_motors * 7 if hv else 0
+        hv_motors = min(int(supply["hv_drivers"]), board_motors)
+    hv_watts = hv_motors * 7
     lv_motor_watts = motor_watts - hv_watts
     low_voltage_total = bed + hotend + fans + electronics + lv_motor_watts
     recommended = size_for(low_voltage_total)
@@ -1721,25 +1738,64 @@ def _power_budget(sel: Selection) -> dict[str, Any]:
     hv_recommended = 0
     if hv:
         hv_recommended = next(
-            (size for size in HV_PSU_WATTS if hv_watts * 1.5 <= size),
-            int((hv_watts * 1.5 + 49) // 50 * 50),
+            (size for size in HV_PSU_WATTS if hv_watts * 1.25 <= size),
+            int((hv_watts * 1.25 + 49) // 50 * 50),
         )
+    bed_amps = bed / 24.0
+    bed_fuse, bed_wire = _fuse_and_wire(bed_amps) if bed else ("", "")
+    board_branch_watts = (
+        electronics
+        + controller_fan
+        + lv_motor_watts
+        + (0 if sel.toolhead else hotend + part_fans + hotend_fan + rgb)
+    )
+    # A mainboard branch never needs less than a 10 A fuse in practice.
+    board_fuse, board_wire = _fuse_and_wire(max(board_branch_watts / 24.0, 8.0))
+    toolhead_amps = 0.0
+    if sel.toolhead:
+        toolhead_amps = (
+            hotend + part_fans + hotend_fan + rgb
+        ) / 24.0 + 1.5
+    toolhead_fuse, toolhead_wire = (
+        _fuse_and_wire(toolhead_amps) if sel.toolhead else ("", "")
+    )
+    psu_fuse, psu_wire = _fuse_and_wire(recommended / 24.0, 1.2)
+    aux_fuse, aux_wire = _fuse_and_wire(aux_recommended / 24.0)
+    hv_fuse, hv_wire = _fuse_and_wire(hv_watts / 48.0) if hv else ("", "")
+    bed_output_amps = float(supply.get("bed_output_amps", DEFAULT_BED_OUTPUT_AMPS))
     return {
         "bed": bed,
+        "bed_amps": bed_amps,
+        "bed_fuse": bed_fuse,
+        "bed_wire": bed_wire,
+        "bed_output_amps": bed_output_amps,
+        "needs_bed_mosfet": sel.bed_power == "dc" and bed_amps > bed_output_amps,
         "hotend": hotend,
         "motors": motors,
+        "board_motors": board_motors,
         "motor_watts": motor_watts,
         "fans": fans,
         "part_fans": part_fans,
         "electronics": electronics,
         "total": low_voltage_total,
         "recommended": recommended,
+        "psu_fuse": psu_fuse,
+        "psu_wire": psu_wire,
+        "board_fuse": board_fuse,
+        "board_wire": board_wire,
+        "toolhead_amps": toolhead_amps,
+        "toolhead_fuse": toolhead_fuse,
+        "toolhead_wire": toolhead_wire,
         "aux_total": aux_total,
         "aux_recommended": aux_recommended,
+        "aux_fuse": aux_fuse,
+        "aux_wire": aux_wire,
         "hv": hv,
-        "hv_motors": hv_motors if hv else 0,
+        "hv_motors": hv_motors,
         "lv_motor_watts": lv_motor_watts,
         "hv_watts": hv_watts,
+        "hv_fuse": hv_fuse,
+        "hv_wire": hv_wire,
         "hv_recommended": hv_recommended,
         "total_amps": low_voltage_total / 24.0,
         "recommended_amps": recommended / 24.0,
@@ -1888,10 +1944,10 @@ def _bed_wiring_lines(sel: Selection) -> list[str]:
     if sel.bed_power == "ac":
         amps_120 = watts / 120.0
         amps_230 = watts / 230.0
-        fuse = _next_fuse(max(amps_120, amps_230) * 1.25)
+        fuse, _ = _fuse_and_wire(max(amps_120, amps_230))
         # A zero-cross SSR is usually derated heavily by its heatsink, so a
         # 25 A part is the sensible minimum even for a 300 W bed.
-        ssr = max(25, int(_next_fuse(max(amps_120, amps_230) * 1.25)))
+        ssr = max(25, int(fuse))
         return [
             "### AC bed: mains silicone heater through an SSR",
             "",
@@ -1902,8 +1958,8 @@ def _bed_wiring_lines(sel: Selection) -> list[str]:
             "| Part | Requirement |",
             "| --- | --- |",
             f"| SSR | At least {ssr} A at your mains voltage, zero-cross type, on a heatsink |",
-            f"| Fuse or breaker | At least {fuse} A on the live conductor, matched to the mains wire |",
-            "| Mains wire | Rated for the mains voltage and current, with a protective earth conductor |",
+            f"| Fuse or breaker | {fuse} A on the live conductor, matched to the mains wire |",
+            "| Mains wire | 14 AWG minimum (or the local code minimum), with a protective earth conductor |",
             "| Earth | Bond the bed plate and the frame to protective earth |",
             "| Thermal fuse | Fit one against the bed if the heater does not have one |",
             "",
@@ -1921,8 +1977,23 @@ def _bed_wiring_lines(sel: Selection) -> list[str]:
             "That is deliberate and does not change any of the wiring above.",
         ]
     amps = watts / 24.0
-    fuse = _next_fuse(amps * 1.25)
-    return [
+    fuse, wire = _fuse_and_wire(amps)
+    supply = sel.board.get("supply") or {}
+    bed_output = float(supply.get("bed_output_amps", DEFAULT_BED_OUTPUT_AMPS))
+    if "bed_output_amps" in supply:
+        bed_output_text = f"{bed_output:g} A"
+    else:
+        bed_output_text = f"assumed {bed_output:g} A; check the manual"
+    mosfet = amps > bed_output
+    mosfet_row = (
+        f"| Bed MOSFET | Required: {amps:.1f} A exceeds the {sel.board['name']} "
+        f"BED output ({bed_output_text}). Fit an external MOSFET or SSR rated for at "
+        f"least {fuse} A |"
+        if mosfet
+        else f"| Bed MOSFET | Not needed: the bed is within the {bed_output_text} "
+        "BED output |"
+    )
+    lines = [
         "### DC bed: 24 V heater through the BED output",
         "",
         f"The bed is a {watts:g} W 24 V heater and draws {amps:.1f} A. It is the "
@@ -1930,22 +2001,39 @@ def _bed_wiring_lines(sel: Selection) -> list[str]:
         "",
         "| Part | Requirement |",
         "| --- | --- |",
-        f"| Fuse | At least {fuse} A on the positive lead, close to the supply |",
-        f"| Wire | {_wire_for(amps)} minimum for {amps:.1f} A |",
-        f"| Connector | Rated for at least {amps:.1f} A (XT60, Anderson or a terminal block, not a JST) |",
-        "| Bed MOSFET | Only needed when the bed draws more than the mainboard's BED output rating |",
+        f"| Fuse | {fuse} A on the positive lead, close to the supply (the next "
+        "standard size above 1.25× the draw, no larger than the wire's rating) |",
+        f"| Wire | {wire} minimum for the {fuse} A fuse |",
+        f"| Connector | Rated for at least {fuse} A, the fuse rating (XT60, Anderson "
+        "or a terminal block, not a JST) |",
+        mosfet_row,
+        "| Thermal fuse | Fit one against the bed if the heater does not have one |",
         "",
         "**Wiring**",
         "",
-        f"1. 24 V supply + → fuse → bed heater +.",
+        "1. 24 V supply + → fuse → bed heater +.",
         f"2. Bed heater - → mainboard `{bed_pin}` (BED-, the output switches the low side).",
-        "3. If the mainboard's BED output is rated below the bed current, wire the bed "
-        "through an external MOSFET or SSR and drive that from the same BED output.",
+    ]
+    if mosfet:
+        lines.append(
+            f"3. This bed draws {amps:.1f} A, above the board's BED output "
+            f"({bed_output_text}): wire the bed through an external MOSFET or SSR "
+            f"rated for at least {fuse} A and drive it from the BED output instead."
+        )
+    else:
+        lines.append(
+            "3. If the mainboard's BED output is rated below the bed current, wire the "
+            "bed through an external MOSFET or SSR and drive that from the same BED output."
+        )
+    lines += [
         f"4. Bed thermistor → `{sensor_pin}` and GND; the thermistor has no polarity.",
+        "",
+        WIRE_BASIS,
         "",
         "Keep the 24 V bed wiring short and separate from signal wiring; a loose "
         "bed connection is a fire risk, so crimp and strain-relieve it properly.",
     ]
+    return lines
 
 
 def _link_lines(sel: Selection) -> list[str]:
@@ -2021,12 +2109,13 @@ def _bom_rows(sel: Selection, budget: dict[str, Any]) -> list[tuple[str, str, st
         rows.append((item, qty, status, note))
 
     board = sel.board
-    add(
-        f"Mainboard: {board['name']}",
-        "1",
-        "chosen",
-        f"{board['driver']['type'].upper()} drivers, {board['driver']['mode'].upper()}",
+    driver_note = (
+        f"{board['driver']['type'].upper()} drivers, "
+        f"{board['driver']['mode'].upper()}"
     )
+    if budget["hv"]:
+        driver_note += "; fit 48 V-rated drivers (TMC5160/TMC2160) in the HV sockets"
+    add(f"Mainboard: {board['name']}", "1", "chosen", driver_note)
     if sel.toolhead:
         add(
             f"Toolhead board: {sel.toolhead['manufacturer']} {sel.toolhead['name']}",
@@ -2048,12 +2137,24 @@ def _bom_rows(sel: Selection, budget: dict[str, Any]) -> list[tuple[str, str, st
         f"X/Y stepper motors: {_part_name(motion.get('x'))}",
         xy_qty,
         "chosen",
-        "24 V or 48 V per the supply",
+        "set run_current for the motor; driver voltage per section 3",
     )
     add(f"Z stepper motors: {_part_name(motion.get('z'))}", str(sel.z_motors), "chosen", "")
+    add(
+        "Stepper motor cables",
+        str(budget["board_motors"]),
+        "needed",
+        "4-wire, drag-chain rated",
+    )
     add(f"Extruder motor: {_part_name(sel.motor, 'default for design')}", "1", "chosen", "")
     add(f"Extruder: {_part_name(sel.extruder, 'default for design')}", "1", "chosen", "")
     add(f"Hotend: {_part_name(sel.hotend, 'default for design')}", "1", "chosen", "")
+    add(
+        "Hotend heater wiring and fuse",
+        "1 set",
+        "needed",
+        f"{budget['hotend'] / 24.0:.1f} A at 24 V",
+    )
     fans = int((sel.fans or {}).get("count", 1) or 1)
     add(f"Part-cooling fans: {_part_name(sel.fans, 'single fan')}", str(fans), "chosen", "24 V")
     add(f"Hotend fan: {_part_name(sel.hotend_fan, 'one 24 V fan')}", "1", "chosen", "24 V")
@@ -2067,20 +2168,44 @@ def _bom_rows(sel: Selection, budget: dict[str, Any]) -> list[tuple[str, str, st
     if sel.bed_power == "ac":
         add(f"Bed heater: {watts:g} W, AC", "1", "chosen", "mains silicone heater")
         add("SSR, heatsink and thermal fuse", "1", "needed", "see section 2")
-        add("Mains fuse or breaker, mains wire, earth kit", "1", "needed", "see section 2")
+        add("Mains fuse or breaker and mains wire", "1 set", "needed", "see section 2")
     else:
         add(f"Bed heater: {watts:g} W, 24 V DC", "1", "chosen", "")
         add(
             "Bed fuse, wire and connector",
-            "1",
+            "1 set",
             "needed",
-            f"at least {_next_fuse(watts / 24.0 * 1.25)} A, {_wire_for(watts / 24.0)}",
+            f"{budget['bed_fuse']} A fuse, {budget['bed_wire']}",
         )
+        add("Bed thermal fuse", "1", "needed", "if the heater does not have one")
+        if budget["needs_bed_mosfet"]:
+            output = f"{budget['bed_output_amps']:g} A"
+            if "bed_output_amps" not in (sel.board.get("supply") or {}):
+                output += " (check the manual)"
+            add(
+                "External bed MOSFET or SSR",
+                "1",
+                "needed",
+                f"the BED output is {output}; rate it for at least "
+                f"{budget['bed_fuse']} A",
+            )
     add(
         f"24 V PSU: {budget['recommended']} W",
         "1",
         "needed",
         f"{budget['recommended_amps']:.1f} A, fuse and feed wire in section 3",
+    )
+    add(
+        "24 V PSU feed fuse, wire and distribution block",
+        "1 set",
+        "needed",
+        f"{budget['psu_fuse']} A main fuse, {budget['psu_wire']}, fused branches",
+    )
+    add(
+        "Mains inlet, switch, cable and earth bonding kit",
+        "1 set",
+        "needed",
+        "one switched inlet for both supplies" if budget["hv"] else "one switched inlet for the supply",
     )
     if budget["hv"]:
         add(
@@ -2089,6 +2214,12 @@ def _bom_rows(sel: Selection, budget: dict[str, Any]) -> list[tuple[str, str, st
             "needed",
             f"{budget['hv_amps']:.1f} A, driver HV input only",
         )
+        add(
+            "48 V rail fuse and wire",
+            "1 set",
+            "needed",
+            f"{budget['hv_fuse']} A fuse, {budget['hv_wire']}",
+        )
     if sel.toolhead:
         add(
             "Toolhead data cable" if sel.connection != "can" else "Toolhead CAN cable",
@@ -2096,10 +2227,58 @@ def _bom_rows(sel: Selection, budget: dict[str, Any]) -> list[tuple[str, str, st
             "needed",
             "twisted pair with GND" if sel.connection == "can" else "USB",
         )
-        add("Toolhead power harness", "1", "needed", "24 V, fused")
+        if sel.connection == "can":
+            add(
+                "120 Ω CAN terminator",
+                "1",
+                "needed",
+                "if the toolhead board has none",
+            )
+        add(
+            "Toolhead power harness",
+            "1",
+            "needed",
+            f"24 V, fused at {budget['toolhead_fuse']} A, {budget['toolhead_wire']}",
+        )
     else:
         add("Toolhead cable bundle", "1", "needed", "drag-chain rated")
+    add("USB cable, host to mainboard", "1", "needed", "data only")
     add("Klipper host (Pi, CM4 or CB1)", "1", "needed", "not part of the bundle")
+    add(
+        "5 V supply for the Klipper host",
+        "1",
+        "needed",
+        "unless the mainboard powers the host",
+    )
+    pins = sel.pins or {}
+    if pins.get("caselight_pin"):
+        add(
+            "Case light (24 V LED strip)",
+            "1",
+            "needed",
+            f"switched by `{pins['caselight_pin']}`",
+        )
+    if sel.design:
+        add(
+            f"Printed parts and fasteners: {sel.design['name']}",
+            "1 set",
+            "needed",
+            "toolhead design, printed by you",
+        )
+    if sel.probe and sel.probe.get("id") != "none":
+        add("Probe mount and wiring", "1 set", "needed", "")
+    add(
+        "Crimp terminals, ferrules, ties and strain relief",
+        "1 set",
+        "needed",
+        "for every power and motor connection",
+    )
+    add(
+        "microSD card",
+        "1",
+        "needed",
+        "for firmware flashing unless the board has USB mass storage",
+    )
     return rows
 
 
@@ -2132,10 +2311,13 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         lines.append("mains ── fuse/breaker ── SSR ── bed heater")
         lines.append(f"mainboard `{(sel.pins.get('bed') or {}).get('heater_pin')}` ── SSR DC control")
     else:
-        lines.append("24 V supply ── fuse ── bed heater ── mainboard BED output")
+        mosfet_link = "external MOSFET ── " if budget["needs_bed_mosfet"] else ""
+        lines.append(
+            f"24 V supply ── fuse ── bed heater ── {mosfet_link}mainboard BED output"
+        )
     if budget["hv"]:
         lines += [
-            "24 V supply ── mainboard ── hotend, fans, toolhead logic",
+            "24 V supply ── mainboard ── hotend, fans, toolhead power",
             "48 V supply ── driver HV input ── X/Y/Z motors",
         ]
     else:
@@ -2161,20 +2343,35 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         "",
     ]
     if budget["hv"]:
-        motor_scope = (
-            "The steppers run from a 48 V driver supply."
-            if budget["hv_motors"] == budget["motors"]
-            else f"{budget['hv_motors']} of {budget['motors']} steppers run from a 48 V "
-            "driver supply; the rest stay on 24 V."
-        )
+        if budget["hv_motors"] == budget["motors"]:
+            motor_scope = "All steppers run from a 48 V driver supply."
+        elif sel.toolhead and budget["hv_motors"] == budget["board_motors"]:
+            motor_scope = (
+                f"{budget['hv_motors']} of {budget['motors']} steppers run from a 48 V "
+                "driver supply; the extruder motor is on the toolhead board and stays "
+                "on 24 V."
+            )
+        else:
+            motor_scope = (
+                f"{budget['hv_motors']} of {budget['motors']} steppers run from a 48 V "
+                "driver supply; the rest stay on 24 V."
+            )
         lines += [
             f"{motor_scope} {sel.board['name']} feeds only its driver sockets from "
-            "the HV input, so the board input, bed, hotend, fans and toolhead stay "
-            "on 24 V.",
+            "the HV input, so the board input, bed, hotend"
+            + (", fans and toolhead" if sel.toolhead else " and fans")
+            + " stay on 24 V.",
             "",
             "### 24 V rail",
             "",
         ]
+    branches = []
+    if budget["bed_fuse"]:
+        branches.append(f"bed {budget['bed_fuse']} A")
+    branches.append(f"mainboard {budget['board_fuse']} A")
+    if sel.toolhead:
+        branches.append(f"toolhead {budget['toolhead_fuse']} A")
+    branch_line = "- Fused branches from the block: " + ", ".join(branches) + "."
     lines += ["| 24 V load | Watts | Note |", "| --- | --- | --- |"]
     if sel.bed_power == "dc":
         lines.append(f"| Bed heater | {budget['bed']:.0f} | {watts / 24.0:.1f} A at 24 V |")
@@ -2183,9 +2380,17 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
     lines.append(f"| Hotend heater | {budget['hotend']:.0f} | cartridge |")
     if budget["hv"]:
         if budget["lv_motor_watts"]:
+            remaining = budget["motors"] - budget["hv_motors"]
+            stays = []
+            if budget["hv_motors"] < budget["board_motors"]:
+                stays.append("the non-HV drivers")
+            if sel.toolhead:
+                stays.append("the toolhead's extruder driver")
+            note = " and ".join(stays)
+            note += (" stays" if len(stays) == 1 else " stay") + " on 24 V"
             lines.append(
-                f"| {budget['motors'] - budget['hv_motors']:.0f} stepper motors "
-                f"| {budget['lv_motor_watts']:.0f} | the non-HV drivers stay on 24 V |"
+                f"| {remaining} stepper motor{'s' if remaining != 1 else ''} "
+                f"| {budget['lv_motor_watts']:.0f} | {note} |"
             )
         else:
             lines.append("| Stepper motors | 0 | on the 48 V rail |")
@@ -2201,17 +2406,17 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         f"| **With 25 % headroom** | **{budget['total'] * 1.25:.0f}** | **{budget['recommended']} W at 24 V ({budget['recommended_amps']:.1f} A)** |",
         "",
         f"Use a 24 V supply rated for at least {budget['recommended']} W "
-        f"({budget['recommended_amps']:.1f} A) continuous. The headroom covers "
-        "cold-start inrush and a hot enclosure; check that the nameplate rating is "
-        "continuous, not peak.",
+        f"({budget['recommended_amps']:.1f} A) continuous. The headroom covers supply "
+        "derating in a hot enclosure and modest load growth; the supply's own soft "
+        "start handles inrush. Check that the nameplate rating is continuous, not peak.",
         "",
         "**24 V and PSU wiring**",
         "",
-        f"- PSU + → fuse or breaker of at least {_next_fuse(budget['recommended_amps'] * 1.25)} A "
-        f"→ mainboard and toolhead power.",
-        f"- Feed wire: {_wire_for(budget['recommended_amps'])} minimum for "
-        f"{budget['recommended_amps']:.1f} A.",
-        "- The PSU's own mains input needs a fuse or switch, protective earth and a "
+        f"- PSU + → main fuse or breaker of {budget['psu_fuse']} A → a distribution "
+        "block or busbar.",
+        f"- Feed wire: {budget['psu_wire']} minimum for the {budget['psu_fuse']} A fuse.",
+        branch_line,
+        "- The PSU's mains input needs its own fuse or switch, protective earth and a "
         "strain-relieved compartment separate from the low-voltage side.",
         "",
     ]
@@ -2224,23 +2429,32 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
             "| --- | --- | --- |",
             f"| {budget['hv_motors']:.0f} stepper motors | {budget['hv_watts']:.0f} "
             "| 7 W each, planning allowance |",
-            f"| **With 25 % headroom** | **{budget['hv_watts'] * 1.5:.0f}** "
+            f"| **With 25 % headroom** | **{budget['hv_watts'] * 1.25:.0f}** "
             f"| **{budget['hv_recommended']} W at 48 V ({budget['hv_amps']:.1f} A)** |",
             "",
             f"Use a 48 V supply rated for at least {budget['hv_recommended']} W "
             f"({budget['hv_amps']:.1f} A) for the drivers, fused at "
-            f"{_next_fuse(budget['hv_amps'] * 1.25)} A with "
-            f"{_wire_for(budget['hv_amps'])} wire.",
+            f"{budget['hv_fuse']} A with {budget['hv_wire']} wire.",
             "",
+            "- Fit 48 V-rated drivers: TMC5160 or TMC2160 modules. The TMC2209 is a "
+            "29 V part and the TMC2208/TMC2240 are 36 V parts, so they fail if the HV "
+            "jumper routes 48 V to them. The generated `printer.cfg` uses the board's "
+            "default driver section, so change the driver type and its control "
+            "interface to match the modules you fit.",
             "- Set the board's driver voltage jumpers to HV. Never feed 48 V into VIN: "
             f"the {sel.board['name']} input, bed and fan outputs stay 12/24 V.",
-            "- Use steppers rated for 48 V and set the TMC drivers for them; the "
-            "higher voltage raises the speed ceiling, not the motor current.",
+            "- Keep each driver's `run_current` set for its motor; the higher voltage "
+            "raises the speed ceiling, not the motor current.",
+            "- Bond the 48 V supply's 0 V output to the 24 V supply's 0 V and earth "
+            "both chassis. The HV input is referenced to the board's ground, so a "
+            "floating 48 V rail can destroy the drivers.",
+            "- Give each supply its own fused, switched mains input.",
         ]
-        if budget["lv_motor_watts"]:
+        if budget["hv_motors"] < budget["board_motors"]:
             lines.append(
-                "- Only the board's high-voltage driver sockets take 48 V; wire the "
-                "remaining drivers to the 24 V rail as the board's manual shows."
+                "- Only the board's high-voltage driver sockets take 48 V, and the "
+                "board manual names them; this generator knows only how many sockets "
+                "are HV. Wire the remaining drivers to the 24 V rail."
             )
         lines += [
             "",
@@ -2265,10 +2479,21 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         )
     lines += [
         "",
-        "Budget assumptions: 7 W per stepper, 5 W per part, hotend and controller "
-        "fan, 10 W for a case light, 20 W for the mainboard and probe plus 3 W for "
-        "a toolhead board, and 100 W for the hotend unless you set a rating. Replace "
-        "them with measured values when you have them.",
+        "Budget assumptions: 7 W per stepper at the configured run current (roughly "
+        "double at a 1.5 A/phase motor's rating), 5 W per fan, 10 W for a case light, "
+        "2 W for LEDs, 20 W for the mainboard and probe, 3 W for a toolhead board, "
+        "and 100 W for the hotend unless you set a rating. Replace them with measured "
+        "values when you have them.",
+    ]
+    if budget["hotend"] / 24.0 > 5.5:
+        lines += [
+            "",
+            f"The {budget['hotend']:.0f} W hotend draws {budget['hotend'] / 24.0:.1f} A "
+            "at 24 V, above the roughly 5.5 A heater output most boards and toolhead "
+            "boards rate: check the rating and switch it through an external MOSFET "
+            "if it is lower.",
+        ]
+    lines += [
         "",
         "The Klipper host (Pi, CM4 or CB1) needs its own 5 V supply unless the "
         "mainboard powers it; check your board's host notes.",
@@ -2285,7 +2510,7 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         lines.append(f"| {function} | {pins_text} | {note} |")
     lines += [
         "",
-        f"Power the board from the 24 V supply through a fuse or breaker and a "
+        "Power the board from the 24 V supply through its branch fuse and a "
         "strain-relieved terminal; keep the supply's earth connected.",
         "",
     ]
@@ -2335,13 +2560,29 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         "## 7. Before applying power",
         "",
         "- [ ] Supply unplugged and mains isolated; no work on live wiring.",
-        "- [ ] Fuses fitted and rated for the wire and the load, not just the part.",
-        "- [ ] Mains earth bonded to the bed plate and frame (AC bed only).",
-        "- [ ] SSR on a heatsink, control polarity correct, load terminals tight.",
+        "- [ ] Every fuse is no larger than the wire and terminal it protects.",
+        "- [ ] Protective earth bonded to the frame and the PSU chassis.",
+        "- [ ] PSU output voltage checked before the board is connected.",
         "- [ ] No stray strands at the PSU or board terminals; all connectors latched.",
         "- [ ] Thermistor readings are plausible at room temperature before any heater is enabled.",
-        "- [ ] DC bed polarity and fuse checked; bed current within the output rating.",
+        "- [ ] Bed current measured with a clamp meter and within the BED output or MOSFET rating.",
         "- [ ] First power-up with heaters off: `STATUS` shows no errors and the MCUs are found.",
+    ]
+    if sel.bed_power == "ac":
+        lines += [
+            "- [ ] Bed plate earthed; SSR on a heatsink, control polarity correct, terminals tight.",
+            "- [ ] Thermal fuse fitted against the bed if the heater has none.",
+        ]
+    else:
+        lines += [
+            "- [ ] Bed polarity and its fuse checked; thermal fuse fitted if the heater has none.",
+        ]
+    if budget["hv"]:
+        lines += [
+            "- [ ] Every HV socket holds a 48 V-rated driver before its jumper goes to HV.",
+            "- [ ] 48 V supply 0 V bonded to the 24 V supply 0 V; both chassis earthed.",
+        ]
+    lines += [
         "",
         "Then follow `VERIFY.md` for the pin, endstop, heater and motion checks.",
     ]
