@@ -99,6 +99,7 @@ class WiringPlanTests(unittest.TestCase):
         self.assertIn("| At least 30 A", text)
         self.assertIn("12 AWG minimum for 20.4 A", text)
         self.assertIn("own supply of at least 612 W", text)
+        self.assertIn("run the rest on 350 W (14.6 A)", text)
         self.assertIn("BED-", text)
 
     def test_ac_bed_is_left_out_of_the_psu_budget(self):
@@ -112,7 +113,26 @@ class WiringPlanTests(unittest.TestCase):
     def test_dc_bed_counts_in_the_psu_budget(self):
         text = self.plan(bed_power="dc")
         self.assertIn("| Bed heater | 490 | 20.4 A at 24 V |", text)
-        self.assertIn("| **Total** | **679** |", text)
+        self.assertIn("| **Total** | **687** |", text)
+        self.assertIn("**1000 W at 24 V (41.7 A)**", text)
+
+    def test_psu_wiring_is_sized_from_the_budget(self):
+        text = self.plan(bed_power="ac")
+        self.assertIn("at least 350 W (14.6 A) continuous", text)
+        self.assertIn("**24 V and PSU wiring**", text)
+        self.assertIn("fuse or breaker of at least 20 A", text)
+        self.assertIn("16 AWG minimum for 14.6 A", text)
+        self.assertIn("The PSU's own mains input needs a fuse or switch", text)
+        dc = self.plan(bed_power="dc")
+        self.assertIn("fuse or breaker of at least 60 A", dc)
+        self.assertIn("8 AWG minimum for 41.7 A", dc)
+
+    def test_hotend_wattage_moves_the_psu_size(self):
+        small = self.plan(bed_power="ac", hotend_watts="50")
+        large = self.plan(bed_power="ac", hotend_watts="300")
+        self.assertIn("at least 350 W", small)
+        self.assertIn("at least 500 W", large)
+        self.assertIn("| Hotend heater | 300 |", large)
 
     def test_non_native_board_uses_the_usb_can_adapter(self):
         text = self.plan(board="spider", can_adapter_id="btt_u2c_v2_1")

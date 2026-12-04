@@ -21,7 +21,7 @@ DC (the default) means a 24 V bed pad switched by the mainboard's bed output. AC
 
 ### Bed and hotend heater wattage
 
-`WIRING.md` sizes the 24 V PSU from the heater ratings. Leave both blank to use the typical bed heater for the selected size (250 mm: 250 W DC / 300 W AC; 300 mm: 360 W DC / 500 W AC; 350 mm: 490 W DC / 750 W AC) and a 100 W hotend. A custom bed is estimated from its area. Always prefer the label on the heater you actually have, especially for a DC bed above roughly 350 W, which needs its own supply or an external MOSFET.
+`WIRING.md` sizes the 24 V PSU from the heater ratings and the selected parts, then gives the output fuse, feed wire gauge and the PSU's own mains input. A DC bed above roughly 350 W is shown both ways: one supply for everything, or a separate bed supply plus the smaller supply for the rest. Leave both blank to use the typical bed heater for the selected size (250 mm: 250 W DC / 300 W AC; 300 mm: 360 W DC / 500 W AC; 350 mm: 490 W DC / 750 W AC) and a 100 W hotend. A custom bed is estimated from its area. Always prefer the label on the heater you actually have, especially for a DC bed above roughly 350 W, which needs its own supply or an external MOSFET.
 
 ### Wiring plan
 
