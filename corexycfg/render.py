@@ -1990,20 +1990,21 @@ def _bed_wiring_lines(sel: Selection) -> list[str]:
     fuse, wire = _fuse_and_wire(amps)
     supply = sel.board.get("supply") or {}
     bed_output = float(supply.get("bed_output_amps", DEFAULT_BED_OUTPUT_AMPS))
-    if "bed_output_amps" in supply:
-        bed_output_text = f"{bed_output:g} A"
-    else:
-        bed_output_text = (
-            f"not recorded; {bed_output:g} A is used as the planning threshold"
-        )
+    bed_output_watts = bed_output * 24.0
+    bed_output_text = f"{bed_output_watts:g} W ({bed_output:g} A at 24 V)"
+    bed_source = (
+        ""
+        if "bed_output_amps" in supply
+        else "; the board's rating is not recorded, so this is the planning threshold"
+    )
     mosfet = amps > bed_output
     mosfet_row = (
-        f"| Bed MOSFET | Required: {amps:.1f} A exceeds the {sel.board['name']} "
-        f"BED output ({bed_output_text}). Fit an external MOSFET or SSR rated for at "
-        f"least {fuse} A |"
+        f"| Bed MOSFET | Required: the bed draws {watts:g} W at 24 V ({amps:.1f} A), "
+        f"above the board's {bed_output_text} BED output{bed_source}. Fit an external "
+        f"MOSFET or SSR rated for at least {fuse} A |"
         if mosfet
-        else f"| Bed MOSFET | Not needed: the bed is within the {bed_output_text} "
-        "BED output |"
+        else f"| Bed MOSFET | Not needed: the bed draws {watts:g} W at 24 V "
+        f"({amps:.1f} A), within the board's {bed_output_text} BED output{bed_source} |"
     )
     lines = [
         "### DC bed: 24 V heater through the BED output",
@@ -2028,14 +2029,16 @@ def _bed_wiring_lines(sel: Selection) -> list[str]:
     ]
     if mosfet:
         lines.append(
-            f"3. This bed draws {amps:.1f} A, above the board's BED output "
-            f"({bed_output_text}): wire the bed through an external MOSFET or SSR "
-            f"rated for at least {fuse} A and drive it from the BED output instead."
+            f"3. This bed draws {watts:g} W at 24 V ({amps:.1f} A), above the "
+            f"board's {bed_output_text} BED output{bed_source}: wire the bed through "
+            f"an external MOSFET or SSR rated for at least {fuse} A and drive it "
+            "from the BED output instead."
         )
     else:
         lines.append(
-            "3. If the mainboard's BED output is rated below the bed current, wire the "
-            "bed through an external MOSFET or SSR and drive that from the same BED output."
+            "3. If the mainboard's BED output is rated below the bed wattage at 24 V, "
+            "wire the bed through an external MOSFET or SSR and drive that from the "
+            "same BED output."
         )
     lines += [
         f"4. Bed thermistor → `{sensor_pin}` and GND; the thermistor has no polarity.",
@@ -2200,16 +2203,15 @@ def _bom_rows(sel: Selection, budget: dict[str, Any]) -> list[tuple[str, str, st
         )
         add("Bed thermal fuse", "1", "needed", "if the heater does not have one")
         if budget["needs_bed_mosfet"]:
-            output = (
-                f"{budget['bed_output_amps']:g} A"
-                if "bed_output_amps" in (sel.board.get("supply") or {})
-                else f"not recorded ({budget['bed_output_amps']:g} A planning threshold)"
-            )
+            amps = budget["bed_output_amps"]
+            output = f"switches {amps * 24:g} W at 24 V ({amps:g} A)"
+            if "bed_output_amps" not in (sel.board.get("supply") or {}):
+                output += " on the planning threshold (the board's rating is not recorded)"
             add(
                 "External bed MOSFET or SSR",
                 "1",
                 "needed",
-                f"the BED output is {output}; rate it for at least "
+                f"the BED output {output}; rate it for at least "
                 f"{budget['bed_fuse']} A",
             )
     add(

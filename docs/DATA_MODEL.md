@@ -92,8 +92,10 @@ the board input, bed, hotend and fans stay on 24 V and `WIRING_AND_BOM.md` shows
 both supplies. `hv_drivers` records boards where only some sockets are high
 voltage (Leviathan's two TMC5160s) and must match the number of `per_motor` roles
 using an HV driver. A board without the block, or with `driver_hv: null`,
-rejects 48 V. `bed_output_amps` is the vendor's BED output rating; without it
-the plan uses 10 A as a stated planning threshold. Only add `supply` values from
+rejects 48 V. `bed_output_amps` is the vendor's BED output rating; the plan
+shows it as the wattage a 24 V DC bed may draw (amps × 24 V), and without it uses
+10 A as a stated planning threshold. An AC bed is sized from mains wattage and
+voltage instead, so the board's BED limit does not apply to it. Only add `supply` values from
 a vendor specification; do not guess them.
 
 ## `data/toolheads.json`

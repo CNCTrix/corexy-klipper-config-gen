@@ -76,9 +76,9 @@ def board_source(board: dict) -> str:
 
 
 def bed_output_label(board: dict) -> str:
-    """The vendor's BED output rating, or a dash when none is published."""
+    """The wattage a 24 V DC bed may draw through the BED output."""
     amps = (board.get("supply") or {}).get("bed_output_amps")
-    return f"{amps:g} A" if amps else "—"
+    return f"{amps * 24:g} W" if amps else "—"
 
 
 def can_label(board: dict) -> str:
@@ -329,13 +329,14 @@ def build() -> str:
         "take the E sockets, so AWD there requires a toolhead board that drives the "
         "extruder; a board without `x1`/`y1` roles cannot run AWD at all.",
         "",
-        "`BED output` is the vendor's documented rating for the heated-bed output "
-        "at 24 V; `—` means the vendor does not publish one, so the wiring plan "
-        "states 10 A as a planning threshold instead.",
+        "`Max 24 V bed` is the wattage a 24 V DC bed may draw through the board's "
+        "BED output (its vendor current rating × 24 V); an AC bed is not limited by "
+        "it, because the board only switches an SSR. `—` means the vendor publishes "
+        "no rating, so the wiring plan uses 240 W (10 A) as the planning threshold.",
         "",
         source_status_line(),
         "",
-        "| Mainboard | Native CAN | USB-to-CAN adapter | AWD | BED output | Source |",
+        "| Mainboard | Native CAN | USB-to-CAN adapter | AWD | Max 24 V bed | Source |",
         "| --- | --- | --- | --- | --- | --- |",
     ]
     for board in boards:
