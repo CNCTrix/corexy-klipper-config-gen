@@ -79,7 +79,9 @@ Codebuff). The repository is the only thing both can see, so:
   workflows, automatically use the context7 MCP tools to verify current APIs
   before writing code: `resolve-library-id` takes a required `query` (what you
   are trying to do) plus the optional `libraryName`, then `query-docs` takes the
-  returned `libraryId` and a `query`.
+  returned `libraryId` and a `query`. When a versioned id is not indexed,
+  context7 says so in a "Version note" and serves main-branch docs instead, so
+  check the installed package types before relying on a detail.
 - Tests: `python -m unittest discover -s tests` and
   `npx playwright test --reporter=line`. The Klipper parser tests need
   `KLIPPER_DIR` set to a Klipper checkout and skip without it.
