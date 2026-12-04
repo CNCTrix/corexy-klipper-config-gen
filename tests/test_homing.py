@@ -45,8 +45,10 @@ class HomingTests(unittest.TestCase):
         z_section = config.split("[stepper_z]")[1].split("[")[0]
         self.assertIn("endstop_pin: PG10", z_section)
         self.assertIn("position_endstop: -0.5", z_section)
-        self.assertIn("[safe_z_home] omitted", config)
-        self.assertNotIn("\n[safe_z_home]\n", config)
+        safe = config.split("\n[safe_z_home]\n")[1].split("\n[")[0]
+        self.assertIn("home_xy_position: 150,150", safe)
+        self.assertIn("bed centre by default", config)
+        self.assertNotIn("[safe_z_home] omitted", config)
         self.assertEqual(report.errors, [])
 
     def test_physical_z_endstop_homes_xy_before_z(self):
@@ -54,7 +56,7 @@ class HomingTests(unittest.TestCase):
         seq = config.split("[gcode_macro HOME_SEQ]")[1].split("\n[")[0]
         self.assertLess(seq.index("G28 Y0"), seq.index("G28 Z0"))
         self.assertLess(seq.index("G28 X0"), seq.index("G28 Z0"))
-        self.assertNotIn("\n[safe_z_home]\n", config)
+        self.assertIn("\n[safe_z_home]\n", config)
         self.assertEqual(report.errors, [])
 
     def test_probe_homing_also_homes_z_last(self):
@@ -88,9 +90,11 @@ class HomingTests(unittest.TestCase):
     def test_physical_switch_rehomes_xy_for_the_final_z_home(self):
         _, config, report = self.render(printer="moving_bed", probe="none")
         g32 = config.split("[gcode_macro G32]")[1].split("\n[gcode_macro")[0]
-        self.assertNotIn("G28 Z0", g32)
+        self.assertIn("    G28\n", g32)
         self.assertLess(g32.index("G28\n"), g32.index("Z_TILT_ADJUST"))
-        self.assertIn("\n    G28\n", g32)
+        self.assertLess(g32.index("Z_TILT_ADJUST"), g32.index("G28 Z0"))
+        safe = config.split("\n[safe_z_home]\n")[1].split("\n[")[0]
+        self.assertIn("home_xy_position: 150,150", safe)
         self.assertEqual(report.errors, [])
 
     def test_z_switch_coordinates_emit_safe_z_home(self):
@@ -120,13 +124,16 @@ class HomingTests(unittest.TestCase):
         self.assertTrue(any("ignored" in warning for warning in selection.compat_warnings))
         self.assertEqual(report.errors, [])
 
-    def test_physical_z_endstop_omits_safe_z_home(self):
+    def test_physical_z_endstop_defaults_to_bed_centre(self):
         selection, config, report = self.render(probe="none")
         self.assertEqual(selection.z_homing, "endstop")
         self.assertEqual(selection.xy_homing, "endstop")
-        self.assertNotIn("\n[safe_z_home]\n", config)
-        self.assertIn("[safe_z_home] omitted", config)
-        self.assertEqual(render_verify_md(selection).count("safe_z_home"), 1)
+        self.assertIsNone(selection.z_switch_xy)
+        safe = config.split("\n[safe_z_home]\n")[1].split("\n[")[0]
+        self.assertIn("home_xy_position: 150,150", safe)
+        self.assertIn("Physical Z endstop: bed centre by default", safe)
+        self.assertNotIn("[safe_z_home] omitted", config)
+        self.assertGreaterEqual(render_verify_md(selection).count("safe_z_home"), 1)
         self.assertEqual(report.errors, [])
 
     def test_sensorless_xy(self):

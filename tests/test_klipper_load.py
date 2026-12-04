@@ -9,7 +9,7 @@ a syntax-only parse cannot catch.
 
 Klipper takes pin and bus names from the firmware, so every config is loaded
 with a dictionary built for the chip it actually targets: one per mainboard MCU
-for all 900 ``--matrix`` bundles, and one per toolhead chip (RP2040, STM32F072,
+for all 864 ``--matrix`` bundles, and one per toolhead chip (RP2040, STM32F072,
 STM32G0B1, STM32G431) for every toolhead board, each of its variants and connections. Loads run
 parallel (``KLIPPER_LOAD_JOBS``, default up to 8) because each is its own
 ``klippy`` process; a load that hangs reports the end of Klipper's log, and
@@ -47,7 +47,7 @@ import klipper_dicts  # noqa: E402
 
 from generate import matrix_selections  # noqa: E402
 from corexycfg.model import Catalog  # noqa: E402
-from corexycfg.render import render_printer_cfg  # noqa: E402
+from corexycfg.render import render_macros_cfg, render_printer_cfg  # noqa: E402
 
 KLIPPER_DIR = os.environ.get("KLIPPER_DIR")
 KLIPPER_DICTS = os.environ.get("KLIPPER_DICTS")
@@ -174,6 +174,9 @@ class KlipperLoadTests(unittest.TestCase):
     @staticmethod
     def rendered(selection) -> str:
         text = render_printer_cfg(selection, "2026-01-01")
+        macros = render_macros_cfg(selection, "2026-01-01")
+        if macros:
+            text = text.replace("[include essential_macros.cfg]", macros.rstrip())
         for placeholder, value in PLACEHOLDERS.items():
             text = text.replace(placeholder, value)
         return text.replace("control: pid\n", "control: pid\n" + PID_VALUES)
@@ -259,7 +262,7 @@ class KlipperLoadTests(unittest.TestCase):
 
     def test_every_matrix_bundle_loads_through_klippy(self):
         selections = list(matrix_selections(self.catalog))
-        self.assertGreaterEqual(len(selections), 900, "the matrix shrank")
+        self.assertGreaterEqual(len(selections), 860, "the matrix shrank")
         workers = int(os.environ.get("KLIPPER_LOAD_JOBS") or 0) or min(
             8, os.cpu_count() or 1
         )

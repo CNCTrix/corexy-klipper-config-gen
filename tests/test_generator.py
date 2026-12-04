@@ -21,7 +21,12 @@ from generate import (
     write_bundle,
 )
 from corexycfg.model import Catalog, ConfigError
-from corexycfg.render import render_firmware_md, render_printer_cfg, render_verify_md
+from corexycfg.render import (
+    render_firmware_md,
+    render_macros_cfg,
+    render_printer_cfg,
+    render_verify_md,
+)
 from corexycfg.validate import validate_config
 
 
@@ -211,22 +216,24 @@ class GeneratorTests(unittest.TestCase):
             "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None
         )
         config = render_printer_cfg(selection, self.today)
-        self.assertIn("mesh_min: 10,35", config)
-        self.assertIn("probe_count: 5,5", config)
-        self.assertEqual(validate_config(config, selection).errors, [])
-        inverted = config.replace("mesh_min: 10,35", "mesh_min: 290,35")
+        macros = render_macros_cfg(selection, self.today)
+        self.assertIn("mesh_min: 10,35", macros)
+        self.assertIn("probe_count: 5,5", macros)
+        self.assertEqual(validate_config(config + "\n" + macros, selection).errors, [])
+        inverted = macros.replace("mesh_min: 10,35", "mesh_min: 290,35")
         self.assertTrue(any(
             "mesh_min must be smaller" in error
-            for error in validate_config(inverted, selection).errors
+            for error in validate_config(config + "\n" + inverted, selection).errors
         ))
-        outside = config.replace("mesh_max: 290,290", "mesh_max: 390,290")
+        outside = macros.replace("mesh_max: 290,290", "mesh_max: 390,290")
         self.assertTrue(any(
             "mesh_max" in error and "outside the" in error
-            for error in validate_config(outside, selection).errors
+            for error in validate_config(config + "\n" + outside, selection).errors
         ))
-        counts = config.replace("probe_count: 5,5", "probe_count: 1,5")
+        counts = macros.replace("probe_count: 5,5", "probe_count: 1,5")
         self.assertTrue(any(
-            "probe_count" in error for error in validate_config(counts, selection).errors
+            "probe_count" in error
+            for error in validate_config(config + "\n" + counts, selection).errors
         ))
 
     def test_mesh_handles_negative_probe_offset(self):
@@ -235,8 +242,9 @@ class GeneratorTests(unittest.TestCase):
             probe_y_offset="-10",
         )
         config = render_printer_cfg(selection, self.today)
-        self.assertIn("mesh_min: 10,10", config)
-        self.assertEqual(validate_config(config, selection).errors, [])
+        macros = render_macros_cfg(selection, self.today)
+        self.assertIn("mesh_min: 10,10", macros)
+        self.assertEqual(validate_config(config + "\n" + macros, selection).errors, [])
 
     def test_no_probe_rejects_mesh_section(self):
         selection = self.catalog.resolve(
@@ -261,7 +269,7 @@ class GeneratorTests(unittest.TestCase):
 
     def test_custom_flying_printer_derives_geometry_from_build(self):
         selection = self.catalog.resolve(
-            "custom_flying", "custom", "400", "octopus_v1_1", None, None,
+            "flying_gantry", "r2_d", "400", "octopus_v1_1", None, None,
             build_x="420", build_y="380", build_z="350",
         )
         config = render_printer_cfg(selection, self.today)
@@ -273,7 +281,7 @@ class GeneratorTests(unittest.TestCase):
     def test_custom_moving_printer_supports_two_three_and_four_z(self):
         for motors, expected in ((2, 2), (3, 3), (4, 4)):
             selection = self.catalog.resolve(
-                "custom_moving", "custom", "350", "octopus_v1_1", None, None,
+                "moving_bed", "r2", "350", "octopus_v1_1", None, None,
                 z_motors=motors,
             )
             config = render_printer_cfg(selection, self.today)
@@ -283,7 +291,7 @@ class GeneratorTests(unittest.TestCase):
 
     def test_geometry_overrides_round_trip_through_manifest(self):
         selection = self.catalog.resolve(
-            "custom_flying", "custom", "300", "octopus_v1_1", None, None,
+            "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
             gantry_corners="-50,-10;350,360",
             level_points="60,30;60,260;240,260;240,30",
         )
@@ -300,37 +308,37 @@ class GeneratorTests(unittest.TestCase):
     def test_geometry_overrides_validate_pair_counts(self):
         with self.assertRaises(ConfigError):
             self.catalog.resolve(
-                "custom_flying", "custom", "300", "octopus_v1_1", None, None,
+                "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
                 gantry_corners="-50,-10",
             )
         with self.assertRaises(ConfigError):
             self.catalog.resolve(
-                "custom_moving", "custom", "300", "octopus_v1_1", None, None,
+                "moving_bed", "r2", "300", "octopus_v1_1", None, None,
                 z_positions="0,0;300,0",
             )
         with self.assertRaises(ConfigError):
             self.catalog.resolve(
-                "custom_moving", "custom", "300", "octopus_v1_1", None, None,
+                "moving_bed", "r2", "300", "octopus_v1_1", None, None,
                 gantry_corners="-50,-10;350,360",
             )
 
     def test_validator_rejects_degenerate_leveling_geometry(self):
         gantry = self.catalog.resolve(
-            "custom_flying", "custom", "300", "octopus_v1_1", None, None,
+            "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
             gantry_corners="-50,-10;350,-10",
         )
         report = validate_config(render_printer_cfg(gantry, self.today), gantry)
         self.assertTrue(any("zero area" in error for error in report.errors))
 
         collinear = self.catalog.resolve(
-            "custom_moving", "custom", "300", "octopus_v1_1", None, None,
+            "moving_bed", "r2", "300", "octopus_v1_1", None, None,
             z_positions="0,0;150,0;300,0",
         )
         report = validate_config(render_printer_cfg(collinear, self.today), collinear)
         self.assertTrue(any("collinear" in error for error in report.errors))
 
         duplicate = self.catalog.resolve(
-            "custom_moving", "custom", "300", "octopus_v1_1", None, None,
+            "moving_bed", "r2", "300", "octopus_v1_1", None, None,
             z_positions="0,0;0,0;300,0",
         )
         report = validate_config(render_printer_cfg(duplicate, self.today), duplicate)
@@ -338,7 +346,7 @@ class GeneratorTests(unittest.TestCase):
 
     def test_verify_md_lists_derived_qgl_geometry_and_checks(self):
         selection = self.catalog.resolve(
-            "custom_flying", "custom", "400", "octopus_v1_1", None, None,
+            "flying_gantry", "r2_d", "400", "octopus_v1_1", None, None,
             build_x="420", build_y="380", build_z="350",
         )
         verify = render_verify_md(selection)
@@ -361,7 +369,7 @@ class GeneratorTests(unittest.TestCase):
 
     def test_verify_md_lists_z_positions_for_each_z_motor(self):
         selection = self.catalog.resolve(
-            "custom_moving", "custom", "350", "octopus_v1_1", None, None,
+            "moving_bed", "r2", "350", "octopus_v1_1", None, None,
             z_motors=3,
         )
         verify = render_verify_md(selection)
@@ -375,7 +383,7 @@ class GeneratorTests(unittest.TestCase):
 
     def test_verify_md_marks_measured_geometry_and_matches_printer_cfg(self):
         selection = self.catalog.resolve(
-            "custom_flying", "custom", "300", "octopus_v1_1", None, None,
+            "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
             gantry_corners="-50,-10;350,360",
             level_points="60,30;60,260;240,260;240,30",
         )
@@ -397,7 +405,7 @@ class GeneratorTests(unittest.TestCase):
 
     def test_verify_md_regeneration_command_reproduces_a_custom_build(self):
         selection = self.catalog.resolve(
-            "custom_moving", "custom", "350", "octopus_v1_1", None, None,
+            "moving_bed", "r2", "350", "octopus_v1_1", None, None,
             build_x="420", build_y="380", build_z="400",
             z_motors=2,
         )
@@ -431,7 +439,7 @@ class GeneratorTests(unittest.TestCase):
 
     def test_verify_md_printed_command_rebuilds_the_config(self):
         selection = self.catalog.resolve(
-            "custom_moving", "custom", "350", "octopus_v1_1", None, None,
+            "moving_bed", "r2", "350", "octopus_v1_1", None, None,
             build_x="420", build_y="380", build_z="400",
             z_motors=2,
             toolhead_id="btt_ebb36_gen2",
@@ -475,7 +483,7 @@ class GeneratorTests(unittest.TestCase):
 
     def test_machine_overrides_render_and_round_trip(self):
         selection = self.catalog.resolve(
-            "custom_flying", "custom", "300", "octopus_v1_1", None, None,
+            "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
             z_rotation_distance="4",
             z_gear_ratio="2:1",
             max_velocity="500",
@@ -526,13 +534,13 @@ class GeneratorTests(unittest.TestCase):
         ):
             with self.assertRaises(ConfigError):
                 self.catalog.resolve(
-                    "custom_moving", "custom", "300", "octopus_v1_1", None, None,
+                    "moving_bed", "r2", "300", "octopus_v1_1", None, None,
                     **options,
                 )
 
     def test_cli_passes_machine_and_geometry_overrides(self):
         args = build_parser().parse_args([
-            "--printer", "custom_moving", "--bed", "300",
+            "--printer", "moving_bed", "--bed", "300",
             "--board", "octopus_v1_1",
             "--z-rotation-distance", "4", "--z-gear-ratio", "1:1",
             "--max-velocity", "450", "--max-accel", "6000",

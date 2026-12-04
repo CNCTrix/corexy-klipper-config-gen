@@ -4,7 +4,8 @@
 
 **[Open the setup form](https://cnctrix.github.io/corexy-klipper-config-gen/)** — works on iPhone, Android, Chromebook, Windows, Mac and Linux.
 
-It asks a few simple questions and gives you four files to copy onto your printer. You do not need to understand Klipper to use it.
+It asks a few simple questions and gives you four files to copy onto your printer,
+plus an optional separate file of essential start macros. You do not need to understand Klipper to use it.
 
 - **Basic mode** (default): printer type, bed size, mainboard, probe. Four short steps.
 - **Advanced mode**: tick the box in the form to also choose custom bed/build sizes, Z drive and motion limits, measured leveling geometry, board versions, firmware, toolhead design, extruder, hotend, motor, part-cooling fan, hotend fan, LEDs, CAN adapter, probe pins, homing method and macros.
@@ -80,8 +81,10 @@ steps a phone cannot manage comfortably:
      --xy-homing endstop --z-homing probe --out out/my-printer
    ```
 
-4. Review the generated `printer.cfg`, `FIRMWARE.md`, `VERIFY.md` and `manifest.json`.
-5. Copy `printer.cfg` into `~/printer_data/config/` on the Klipper host.
+4. Review the generated `printer.cfg`, `essential_macros.cfg` (when enabled),
+   `FIRMWARE.md`, `VERIFY.md` and `manifest.json`.
+5. Copy `printer.cfg` and `essential_macros.cfg` into `~/printer_data/config/`
+   on the Klipper host; `printer.cfg` includes the macros file.
 6. Build and flash Klipper/Katapult firmware for each MCU using `FIRMWARE.md`.
 7. Fill the remaining placeholders (serial/CAN IDs, thermistors, Z-endstop XY).
 8. Run `FIRMWARE_RESTART`, `STATUS` and the checks in `VERIFY.md`.
@@ -138,8 +141,8 @@ Before anything is called ready, GitHub runs:
 - **Compatibility page drift check** — `tools/build_compat.py --check` fails when `docs/HARDWARE.md` falls behind `data/*.json`
 - **Catalog schemas** — `tools/gen_schemas.py --check` fails when `schemas/*.schema.json` is stale, and the tests validate every catalog, so a mistyped key or wrong type fails instead of being ignored
 - **Source link check** — `tools/check_sources.py` fetches every `sources[]` URL in `data/*.json` and fails on 404/410 or a network error, and requires every reference file to exist; hosts that block automated requests need a reason in `tools/source_link_allowlist.json`. Runs weekly (Mondays) and on demand via [`.github/workflows/source-links.yml`](.github/workflows/source-links.yml)
-- **Klipper config parser** — parses every `--matrix` bundle plus every toolhead, connection, design, component, probe, homing and AWD choice (723 configs) with Klipper's own `ConfigFileReader` on Linux, and fails on repeated sections or options
-- **Klipper config loader** — builds a protocol dictionary for every mainboard MCU and every toolhead chip, then loads all 900 `--matrix` bundles and every toolhead board through `klippy` in batch mode, so requirements a syntax parse cannot see (such as `axis:` on a `generic_cartesian` carriage) fail CI
+- **Klipper config parser** — parses every `--matrix` bundle plus every toolhead, connection, design, component, probe and homing choice with Klipper's own `ConfigFileReader` on Linux, and fails on repeated sections or options
+- **Klipper config loader** — builds a protocol dictionary for every mainboard MCU and every toolhead chip, then loads all 864 `--matrix` bundles and every toolhead board through `klippy` in batch mode, so requirements a syntax parse cannot see (such as `axis:` on a `generic_cartesian` carriage) fail CI
 - **Browser tests** — the form served exactly like GitHub Pages, in desktop Chromium, iPhone/WebKit and Android/Pixel emulation
 - **Cross-platform tests** — Ubuntu, Ubuntu ARM, macOS and Windows
 - **Live smoke test** — checks every deployed file on the real Pages URL returns HTTP 200 after each deployment
@@ -161,19 +164,21 @@ Every generated bundle contains:
 
 | File | Contents |
 | --- | --- |
-| `printer.cfg` | All Klipper sections: both MCUs, steppers, extruder, TMC drivers, heaters, probe/sensor, fans, RGB, accelerometer, QGL/Z-tilt, safe-Z home, `G32`/`PARK`, `PRINT_START`/`PRINT_END`, bed mesh and input-shaper starters |
+| `printer.cfg` | Machine configuration: both MCUs, steppers, extruder, TMC drivers, heaters, probe/sensor, fans, RGB, accelerometer, QGL/Z-tilt, safe-Z home and `G32`/`PARK`, plus `[include essential_macros.cfg]` |
+| `essential_macros.cfg` | Essential start macros and calibration starters: `PRINT_START` (bed heat and soak, home, level, mesh), `PRINT_END`, `[bed_mesh]` and commented `[input_shaper]` values. Omitted with `--no-starters` |
 | `FIRMWARE.md` | MCU, bootloader and clock reference for every controller, driver settings, bed/build area, CAN/USB setup, pin-data sources and compatibility warnings |
 | `VERIFY.md` | On-printer commissioning checklist derived from Klipper's Configuration checks, including leveling geometry, a `--from-manifest` rebuild command and acceptance checks |
 | `manifest.json` | Every selection, all warnings, and the exact values you still need to supply |
 
-Copy `printer.cfg` into your Klipper config directory. The other three files are
-reference material for setup and verification.
+Copy `printer.cfg` and, if present, `essential_macros.cfg` into your Klipper
+config directory. The other three files are reference material for setup and
+verification.
 
 ## Run it now
 
 Tap the link you want — it opens the setup directly:
 
-- **[Start the guided setup](https://cnctrix.github.io/corexy-klipper-config-gen/)** — step-by-step form, runs in your browser, downloads the four files.
+- **[Start the guided setup](https://cnctrix.github.io/corexy-klipper-config-gen/)** — step-by-step form, runs in your browser, downloads the bundle.
 - **[Open the GitHub Actions generator](https://github.com/CNCTrix/corexy-klipper-config-gen/actions/workflows/generate.yml)** — tap **Run workflow**, choose your options, download the artifact.
 - **[Open the advanced generator](https://github.com/CNCTrix/corexy-klipper-config-gen/actions/workflows/generate-advanced.yml)** — paste any full CLI options string.
 - **[Open Codespaces](https://github.com/CNCTrix/corexy-klipper-config-gen/codespaces)** — browser terminal with Python ready.
@@ -215,9 +220,9 @@ Pages, Vercel, or a local `python -m http.server` for testing).
    probe you can select.
 2. Choose your printer family, bed size and build area. `--bed` accepts the
    250/300/350 presets or any custom millimetre value; `--build-x/y/z` override
-   travel independently of the bed. For a non-Voron frame use `custom_flying`
-   (QGL, 4 Z) or `custom_moving` (Z tilt, 2/3/4 Z): their leveling geometry is
-   derived from the dimensions you enter instead of a preset table.
+   travel independently of the bed. A bed size other than 250/300/350 derives
+   the QGL or Z-tilt geometry from the dimensions you enter instead of a preset
+   table, so the same two printer families cover non-Voron frames.
 3. Choose a mainboard, its variant and firmware option.
 4. Add a toolhead electronics board with `--toolhead`, `--toolhead-variant` and
    `--connection can|usb` if you have one on the print head. With CAN on a
@@ -250,7 +255,7 @@ Pages, Vercel, or a local `python -m http.server` for testing).
 
 These are real links that work on iOS and Android:
 
-- **[Open the guided generator](https://cnctrix.github.io/corexy-klipper-config-gen/)** — a step-by-step form that runs the generator in your browser and gives you four files to download.
+- **[Open the guided generator](https://cnctrix.github.io/corexy-klipper-config-gen/)** — a step-by-step form that runs the generator in your browser and gives you the bundle to download.
 - **[Run the GitHub Actions form](https://github.com/CNCTrix/corexy-klipper-config-gen/actions/workflows/generate.yml)** — choose every option in GitHub's form and download the finished bundle.
 - **[Advanced generator workflow](https://github.com/CNCTrix/corexy-klipper-config-gen/actions/workflows/generate-advanced.yml)** — paste any full CLI argument string for options the simple form omits (probe pin/offset overrides, unusual revision/bed pairs).
 - **[Field guide](https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md)** — plain-language explanation of every option.
@@ -274,7 +279,7 @@ python generate.py --printer flying_gantry --bed 400 `
   --board octopus_v1_1 --out out/custom
 
 # Any CoreXY frame, with measured leveling geometry
-python generate.py --printer custom_flying --bed 400 `
+python generate.py --printer flying_gantry --bed 400 `
   --build-x 420 --build-y 380 --build-z 350 `
   --gantry-corners "-50,-10;470,440" `
   --level-points "60,30;60,330;360,330;360,30" `
@@ -366,7 +371,7 @@ CAN carries data only and USB carries data and logic power only: both still need
 
 Step 1 has one dropdown covering every combination: flying gantry with AB motors
 (two XY drivers, 4 Z) or AWD (four XY motors, 4 Z), and a fixed gantry with a moving
-bed using 4, 3 or 2 Z motors. The CLI equivalents are `--xy-drive ab|awd` and
+bed using 4, 3 or 2 Z motors, each in AB or AWD. The CLI equivalents are `--xy-drive ab|awd` and
 `--z-motors 2|3|4`; the choice is recorded in `manifest.json` as `xy_drive` and
 `z_motors`.
 
@@ -424,12 +429,12 @@ See [`data/toolhead_designs.json`](data/toolhead_designs.json) and
 
 ## Bed leveling and probing
 
-`flying_gantry` uses `QUAD_GANTRY_LEVEL` with four Z motors. `moving_bed` uses
-`Z_TILT_ADJUST` with three Z motors. The `custom_flying` and `custom_moving`
-profiles derive gantry corners, Z positions and probe points from the build
-dimensions; presets keep their measured Voron tables, while any custom bed or
-overridden build area on a preset also switches to derived geometry. Probe
-points are kept on the bed when travel limits are larger. Measure the result
+`flying_gantry` uses `QUAD_GANTRY_LEVEL` with four Z motors and offers `ab` or
+`awd` XY drives. `moving_bed` uses `Z_TILT_ADJUST` with two, three or four Z
+motors and also offers `ab` or `awd`. Presets keep their measured Voron tables;
+any custom bed or overridden build area derives the gantry corners, Z positions
+and probe points from the build dimensions. Probe points are kept on the bed
+when travel limits are larger. Measure the result
 before leveling, or supply it directly with `--gantry-corners`, `--z-positions`
 and `--level-points` (recorded in `manifest.json`). The
 `[bed_mesh]` starter is calculated from the bed, build limits and probe offsets
@@ -437,8 +442,9 @@ so the probe stays over the bed, with the probe count set from the mesh size; it
 is omitted when no Z probe is fitted. `PRINT_START` heats and soaks the bed first, then homes, levels and runs
 `BED_MESH_CALIBRATE` while the bed is still at temperature. The soak length is
 the `variable_soak` value in `[gcode_macro PRINT_START]` (120 s by default). Set
-it when generating with `--bed-soak SECONDS` (or the form's heat-soak field),
-change it later in `printer.cfg`, or pass `SOAK=` from the slicer for one print.
+it when generating with `--bed-soak SECONDS` (it lives in the Essential Start
+Macros section of the form), change `variable_soak` later in
+`essential_macros.cfg`, or pass `SOAK=` from the slicer for one print.
 
 Probe options:
 
@@ -475,13 +481,11 @@ centre, home Z, level the bed (`QUAD_GANTRY_LEVEL` or `Z_TILT_ADJUST`), then hom
 Z once more so the leveling offset is referenced to the probe or switch.
 `PRINT_START` maps the mesh after that sequence.
 
-The generated `[safe_z_home]` uses the bed center as a safe default for probe
-homing; refine `home_xy_position` if the probe sits far from the nozzle. With a
-physical Z endstop, pass `--z-endstop-x/--z-endstop-y` with the measured switch
-position: `[safe_z_home]` then homes there and the final Z re-home is a plain
-`G28 Z0`. Without those coordinates (including `none` and `sensorless`) the
-section is omitted, so Z homes at the XY home corner and the final re-home
-repeats the XY home; add `[safe_z_home]` yourself if the switch is elsewhere.
+The generated `[safe_z_home]` always moves to the bed centre by default, for
+probe homing and for a physical Z endstop. Refine `home_xy_position` if the
+probe sits far from the nozzle, or pass `--z-endstop-x/--z-endstop-y` with the
+measured switch position when the switch is not under the centre. The final Z
+re-home is then a plain `G28 Z0` that returns to the probe, switch or centre.
 
 Probe offsets are starting values — run `PROBE_CALIBRATE`. Sensorless thresholds
 must be tuned with `SET_TMC_FIELD`; see
@@ -518,7 +522,7 @@ first start, calibration and slicer configuration.
 generate.py              CLI
 corexycfg/
   model.py               data loading, selection resolution, validation
-  render.py              printer.cfg, FIRMWARE.md and VERIFY.md generation
+  render.py              printer.cfg, essential_macros.cfg, FIRMWARE.md and VERIFY.md generation
   validate.py            structural and compatibility checks
 data/
   printers.json          printer families, revisions, geometry tables

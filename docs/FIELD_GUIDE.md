@@ -9,19 +9,31 @@ in the form's chat helper. For full installation steps see
 
 ### Printer family
 
-`flying_gantry` means the gantry moves up and down while the bed stays fixed. It has four Z motors and uses `QUAD_GANTRY_LEVEL`. `moving_bed` means the gantry stays at one height and the bed rises and falls. It has three Z motors and uses `Z_TILT_ADJUST`. Choose by how your printer is built, not by brand. The `custom_flying` and `custom_moving` choices are the same mechanics without Voron dimensions: enter your real build volume and the leveling geometry is derived from it.
+`flying_gantry` means the gantry moves up and down while the bed stays fixed. It has four Z motors and uses `QUAD_GANTRY_LEVEL`. `moving_bed` means the gantry stays at one height and the bed rises and falls. It has two, three or four Z motors and uses `Z_TILT_ADJUST`. Choose by how your printer is built, not by brand. AWD (four XY motors) is available on both frames. Any bed size other than the 250/300/350 presets derives the leveling geometry from your dimensions, so a non-Voron frame needs no separate profile.
 
 ### Bed size
 
-Use 250, 300 or 350 mm to keep the built-in preset tables. Any other number is a custom bed: the generator derives the QGL/Z-tilt corners, positions and points from the build dimensions and warns you to measure them against your frame. The custom profiles also accept the three presets as starting sizes, but still derive the geometry.
+Use 250, 300 or 350 mm to keep the built-in preset tables. Any other number is a custom bed: the generator derives the QGL/Z-tilt corners, positions and points from the build dimensions and warns you to measure them against your frame. The travel limits default to the bed size, so a custom bed also gives a custom build area.
 
 ### Build area X/Y/Z
 
 These are the software travel limits. By default X and Y follow the bed size and Z follows the family preset. Override them if your frame allows more or less travel than a square bed implies. Overrides or a custom bed derive the QGL/Z-tilt geometry from the new dimensions, keeping probe points on the bed; verify it against your frame or enter measured values in the advanced form fields (`--gantry-corners`, `--z-positions` and `--level-points` on the CLI).
 
-### Z drive and motion limits
+### Z rotation distance
 
-The advanced form and CLI can replace the profile's Z drive and motion defaults. `--z-rotation-distance` is the distance the Z axis moves in one revolution: 8 for a TR8x8 leadscrew, 4 for TR8x4, 2 for TR8x2. `--z-gear-ratio` is the belt or gear reduction, such as `80:16`; use `none` when the motor couples directly. The motion limits are `--max-velocity`, `--max-accel`, `--max-z-velocity`, `--max-z-accel` and `--square-corner-velocity`. Leave a field blank to keep the selected profile value, and tune the generated values against the machine before printing.
+The distance Z moves in one motor revolution: 8 mm for a TR8x8 leadscrew, 4 for TR8x4, 2 for TR8x2, and 40 mm for the Voron 2.4 Z belts. A wrong value scales every Z move and ruins the first layer. The advanced form field (`--z-rotation-distance`) replaces the profile value; blank keeps the profile.
+
+### Z gear ratio
+
+The belt or gear reduction between the Z motor and the screw or belt, written like `80:16` (80 teeth driven by a 16-tooth pulley). The Voron 2.4 uses 80:16; a directly coupled leadscrew has none. Blank keeps the profile, and `none` removes it (`--z-gear-ratio`).
+
+### X/Y motion limits
+
+Klipper has one velocity and acceleration limit for X and Y moves, so the form groups them under **X and Y axis**. `--max-velocity` is the speed ceiling in mm/s (a CoreXY frame usually runs 300–500 mm/s; rigidity and hotend flow set the real limit). `--max-accel` is acceleration in mm/s² (3000–8000 after input shaping). `--square-corner-velocity` is how much speed is kept through a corner in mm/s (5–10 is typical). Blank keeps the profile value.
+
+### Z motion limits
+
+Z has its own limits because a moving bed limits speed and a leadscrew limits acceleration. `--max-z-velocity` is Z speed in mm/s (8–15 on a moving bed, faster on a flying gantry) and `--max-z-accel` is Z acceleration in mm/s² (200–500 is typical). Blank keeps the profile value. All motion fields have a **?** button explaining the choice and the effect of getting it wrong.
 
 ### Measured leveling geometry
 
@@ -108,13 +120,17 @@ Pins come from the selected board unless overridden. X/Y offsets are the probe's
 
 `endstop` uses physical switches. `sensorless` uses TMC StallGuard: the driver detects a stall when the carriage hits the frame limit. Sensorless needs real DIAG pins and tuned `driver_SGTHRS`/`driver_SGT` values, plus the generated `HOME_SEQ` macro. See [Klipper's guide](https://www.klipper3d.org/TMC_Drivers.html#sensorless-homing).
 
-### Z homing
+### Z switch position
 
-By default Z homes with the selected probe through `probe:z_virtual_endstop`. Choose `endstop` only if you have a physical Z endstop wired; selecting `none` or `sensorless` forces this automatically. `G32` and `PRINT_START` home X/Y, move to the bed centre, home Z, level (`QUAD_GANTRY_LEVEL` or `Z_TILT_ADJUST`), then home Z again. For probe homing the generated `[safe_z_home]` uses the bed center; with a physical endstop, pass `--z-endstop-x/--z-endstop-y` with the measured switch position and `[safe_z_home]` homes there, so the final Z re-home is a plain `G28 Z0`. Without those coordinates the section is omitted, so Z homes at the XY home corner, not mid-bed, and the final re-home repeats the XY home. Add `[safe_z_home]` yourself with the measured switch position if the switch is elsewhere.
+By default Z homes with the selected probe through `probe:z_virtual_endstop`, and `[safe_z_home]` moves to the bed centre first. Choose `endstop` only if you have a physical Z endstop wired; selecting `none` or `sensorless` forces this automatically. A physical switch also defaults to the bed centre, so the toolhead always homes Z over the middle of the bed. Choose **Custom X/Y position** only when your switch is elsewhere, and enter the measured millimetres in the form (or pass `--z-endstop-x` and `--z-endstop-y` on the CLI). `G32` and `PRINT_START` home X/Y, move to the safe position, home Z, level (`QUAD_GANTRY_LEVEL` or `Z_TILT_ADJUST`), then run `G28 Z0`, so the final home returns to the probe, switch or bed centre.
 
-### Starter sections
+### Essential Start Macros
 
-The generated `PRINT_START`/`PRINT_END` macros, bed mesh and input-shaper placeholders are starting points. The bed-mesh bounds are calculated from the bed size, build limits and probe offsets, the probe count scales with the mesh, and `PRINT_START` heats the bed, soaks it, homes, levels and runs `BED_MESH_CALIBRATE` while the bed is still hot; with no Z probe, the mesh section is omitted. Set the soak at generation time with `--bed-soak` (or the form's heat-soak field), edit `variable_soak` in `[gcode_macro PRINT_START]` afterwards (120 s by default), or override it per print with `SOAK=` from the slicer. Tune everything after the basic checks pass.
+`printer.cfg` includes a separate `essential_macros.cfg` when this is enabled, so the macros can be copied, edited or replaced without touching the machine configuration. It contains `PRINT_START` (heat the bed, soak, home, level, mesh, heat the hotend), `PRINT_END` (retract, park, heaters and motors off), a calculated `[bed_mesh]` and commented `[input_shaper]` values. The bed-mesh bounds come from the bed size, build limits and probe offsets, the probe count scales with the mesh, and the mesh is omitted when no Z probe is fitted. Tune everything after the basic checks pass. With it disabled the bundle has only `printer.cfg`, and slicer macros are yours to add.
+
+### Bed heat soak
+
+The number of seconds `PRINT_START` waits after the bed reaches temperature before homing and meshing, so the frame and bed settle. 120 s is the default and 0 skips it. Set it when generating with `--bed-soak` (it is part of the Essential Start Macros section in the form), edit `variable_soak` in `essential_macros.cfg` afterwards, or override it per print with `SOAK=` from the slicer.
 
 ## Output
 
@@ -124,7 +140,7 @@ Names the output folder and downloaded artifact. Only letters, numbers, hyphens 
 
 ### Generated files
 
-`printer.cfg` is the configuration to copy into `~/printer_data/config/`. `FIRMWARE.md`, `VERIFY.md` and `manifest.json` are references for setup and commissioning.
+`printer.cfg` is the configuration to copy into `~/printer_data/config/`. `essential_macros.cfg` holds the start macros, bed mesh and input shaper and must sit next to it, because `printer.cfg` includes it. `FIRMWARE.md`, `VERIFY.md` and `manifest.json` are references for setup, commissioning and rebuilds.
 
 ### What still needs a computer
 

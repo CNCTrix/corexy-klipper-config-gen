@@ -23,8 +23,14 @@ const helpMap = {
   fans: 'fans', hotend_fan: 'hotend_fan', rgb: 'rgb', probe: 'probe', probe_pin: 'probe_pins',
   probe_control_pin: 'probe_pins', probe_x_offset: 'probe_pins', probe_y_offset: 'probe_pins',
   xy_homing: 'xy_homing', xy_diag_x: 'xy_homing', xy_diag_y: 'xy_homing',
-  z_homing: 'z_homing', z_endstop_x: 'z_homing', z_endstop_y: 'z_homing',
-  starters: 'starters', output_name: 'output_name',
+  z_homing: 'z_homing',
+  z_endstop_position: 'z_endstop_position', z_endstop_x: 'z_endstop_position',
+  z_endstop_y: 'z_endstop_position',
+  z_rotation_distance: 'z_rotation_distance', z_gear_ratio: 'z_gear_ratio',
+  max_velocity: 'max_velocity', max_accel: 'max_accel',
+  max_z_velocity: 'max_z_velocity', max_z_accel: 'max_z_accel',
+  square_corner_velocity: 'square_corner_velocity',
+  starters: 'starters', bed_soak: 'bed_soak', output_name: 'output_name',
 };
 
 const numericFields = {
@@ -83,6 +89,12 @@ let busy = false;
 
 function validateField(id, value) {
   const text = String(value === null || value === undefined ? '' : value).trim();
+  if (
+    (id === 'z_endstop_x' || id === 'z_endstop_y')
+    && state.z_endstop_position === 'custom' && !text
+  ) {
+    return 'Enter both X and Y for a custom Z switch position.';
+  }
   if (!text) return '';
   const pairRule = pairFields[id];
   if (pairRule) {
@@ -195,7 +207,7 @@ function printerChoices() {
         drive: drive.id,
         z,
         label: `${printer.short_label || (printer.leveling === 'quad_gantry_level' ? 'Flying gantry' : 'Fixed gantry, moving bed')}`
-          + ` - ${drive.id.toUpperCase()}${drive.id === 'awd' ? ' (4 XY motors)' : ''}`
+          + ` — ${drive.label || drive.id.toUpperCase()}`
           + `, ${z} Z motors`,
       }))));
 }
@@ -227,7 +239,7 @@ const state = {
   probe_x_offset: '', probe_y_offset: '',
   xy_homing: 'endstop', z_homing: 'probe',
   xy_diag_x: '', xy_diag_y: '',
-  z_endstop_x: '', z_endstop_y: '',
+  z_endstop_position: 'center', z_endstop_x: '', z_endstop_y: '',
   starters: 'yes', output_name: 'configuration', bed_soak: '', advanced: false,
 };
 
@@ -398,6 +410,15 @@ function sanitizeState() {
   state.probe = pick(data.probes, state.probe, data.probes[0].id);
   if (!['endstop', 'sensorless'].includes(state.xy_homing)) state.xy_homing = 'endstop';
   if (!['probe', 'endstop'].includes(state.z_homing)) state.z_homing = 'probe';
+  if (!['center', 'custom'].includes(state.z_endstop_position)) {
+    state.z_endstop_position = state.z_endstop_x && state.z_endstop_y ? 'custom' : 'center';
+  }
+  // Older links stored only the switch coordinates; keeping both means custom.
+  if (state.z_endstop_x && state.z_endstop_y) state.z_endstop_position = 'custom';
+  if (state.z_endstop_position === 'center') {
+    state.z_endstop_x = '';
+    state.z_endstop_y = '';
+  }
   if (!['yes', 'no'].includes(state.starters)) state.starters = 'yes';
   if (!state.output_name) state.output_name = 'configuration';
   for (const key of ['build_x', 'build_y', 'build_z', 'probe_pin', 'probe_control_pin',
@@ -537,15 +558,18 @@ function renderMachine() {
     ${text('build_x', 'Build width X (mm)', state.build_x, 'Leave blank to use the bed size.')}
     ${text('build_y', 'Build depth Y (mm)', state.build_y, 'Leave blank to use the bed size.')}
     ${text('build_z', 'Build height Z (mm)', state.build_z, 'Leave blank for the standard height.')}
-    <p class="hint">Z drive and motion limits. Blank keeps the profile default shown.</p>
-    ${text('z_rotation_distance', 'Z rotation distance (mm/rev)', state.z_rotation_distance, 'Blank keeps ' + profileDefaults.z_rotation_distance + ' mm/rev.')}
+    <h3>X and Y axis</h3>
+    <p class="hint">Klipper has one velocity and acceleration limit for X and Y moves. Blank keeps the profile default shown.</p>
+    ${text('max_velocity', 'Max velocity, X/Y (mm/s)', state.max_velocity, 'Blank keeps ' + profileDefaults.max_velocity + '.')}
+    ${text('max_accel', 'Max acceleration, X/Y (mm/s^2)', state.max_accel, 'Blank keeps ' + profileDefaults.max_accel + '.')}
+    ${text('square_corner_velocity', 'Square corner velocity, X/Y (mm/s)', state.square_corner_velocity, 'Blank keeps ' + profileDefaults.square_corner_velocity + '.')}
+    <h3>Z axis</h3>
+    ${text('z_rotation_distance', 'Z rotation distance (mm per revolution)', state.z_rotation_distance, 'Blank keeps ' + profileDefaults.z_rotation_distance + ' mm/rev.')}
     ${text('z_gear_ratio', 'Z gear ratio', state.z_gear_ratio, 'Blank keeps ' + (profileDefaults.z_gear_ratio || 'no gear ratio') + '; type none to omit it.')}
-    ${text('max_velocity', 'Max velocity (mm/s)', state.max_velocity, 'Blank keeps ' + profileDefaults.max_velocity + '.')}
-    ${text('max_accel', 'Max acceleration (mm/s^2)', state.max_accel, 'Blank keeps ' + profileDefaults.max_accel + '.')}
     ${text('max_z_velocity', 'Max Z velocity (mm/s)', state.max_z_velocity, 'Blank keeps ' + profileDefaults.max_z_velocity + '.')}
     ${text('max_z_accel', 'Max Z acceleration (mm/s^2)', state.max_z_accel, 'Blank keeps ' + profileDefaults.max_z_accel + '.')}
-    ${text('square_corner_velocity', 'Square corner velocity (mm/s)', state.square_corner_velocity, 'Blank keeps ' + profileDefaults.square_corner_velocity + '.')}
-    <p class="hint">Measured leveling geometry. Blank derives it from the build area.</p>
+    <h3>Leveling geometry</h3>
+    <p class="hint">Blank derives these from the build area; measure them on your frame.</p>
     ${profile.leveling === 'quad_gantry_level'
       ? text('gantry_corners', 'Gantry corners (x,y;x,y)', state.gantry_corners, 'Enter two X,Y pairs measured on the gantry.')
       : text('z_positions', 'Z motor positions (' + zCount + ' x,y pairs)', state.z_positions, 'Enter ' + zCount + ' X,Y pairs for the Z screws.')}
@@ -554,6 +578,7 @@ function renderMachine() {
     <div class="card">
       <h2>1. Your printer</h2>
       ${select('printer', 'Which kind of printer do you have?', familyOptions, state.printer)}
+      <p class="hint">Flying gantry: the gantry moves up and down while the bed stays fixed (four Z motors, QGL). Fixed gantry, moving bed: the bed rises and falls (two, three or four Z motors, Z tilt). AWD uses four XY motors on either frame.</p>
       ${select('bed', 'How big is the bed?', bedOptions, isPreset ? state.bed : 'custom')}
       ${isPreset ? '' : text('custom_bed_size', 'Bed size in mm', state.bed || '', 'Enter the length of one side.')}
       <p class="hint" id="awd-support">AWD runs four XY motors through Klipper's generic Cartesian kinematics and needs four XY driver slots. ${escapeHtml(awdHint)}</p>
@@ -706,11 +731,18 @@ function renderProbe() {
     ${text('xy_diag_x', 'X stall pin (only for motor stall)', state.xy_diag_x)}
     ${text('xy_diag_y', 'Y stall pin (only for motor stall)', state.xy_diag_y)}
     ${select('z_homing', 'How should Z home?', [['probe', 'With the probe'], ['endstop', 'With a Z endstop']], state.z_homing)}
-    ${text('z_endstop_x', 'Z switch position, X (mm)', state.z_endstop_x, 'Measured switch position; used with a Z endstop.')}
-    ${text('z_endstop_y', 'Z switch position, Y (mm)', state.z_endstop_y, 'Measured switch position; used with a Z endstop.')}
-    <h3>Output</h3>
-    ${text('bed_soak', 'Bed heat soak in PRINT_START (seconds)', state.bed_soak, 'Leave blank for the 120 s default; 0 skips the soak.')}
-    ${select('starters', 'Include starter macros?', [['yes', 'Yes'], ['no', 'No']], state.starters)}
+    ${select('z_endstop_position', 'Where is the physical Z switch?', [['center', 'Bed centre (default)'], ['custom', 'Custom X/Y position in mm']], state.z_endstop_position, state.z_homing === 'probe' ? 'Only used when Z homes on a physical switch.' : 'The toolhead moves here before Z homes.')}
+    ${state.z_endstop_position === 'custom'
+      ? text('z_endstop_x', 'Z switch X (mm)', state.z_endstop_x, 'Measured X of the switch on the bed.') +
+        text('z_endstop_y', 'Z switch Y (mm)', state.z_endstop_y, 'Measured Y of the switch on the bed.')
+      : '<p class="hint">Z homes at the bed centre; choose Custom only if the switch is elsewhere.</p>'}
+    <h3>Essential Start Macros</h3>
+    ${select('starters', 'Include Essential Start Macros?', [['yes', 'Yes — add essential_macros.cfg'], ['no', 'No']], state.starters)}
+    <p class="hint">${state.starters === 'yes'
+      ? 'A separate essential_macros.cfg with PRINT_START (heat and bed soak, home, level, mesh), PRINT_END, bed mesh and input-shaper starters. printer.cfg includes it.'
+      : 'Only the machine configuration; add your own start and end macros.'}</p>
+    ${state.starters === 'yes' ? text('bed_soak', 'Bed heat soak in PRINT_START (seconds)', state.bed_soak, 'Blank keeps the 120 s default; 0 skips the soak.') : ''}
+    <h3>Download</h3>
     ${text('output_name', 'Name for the download', state.output_name)}`;
   $('step').innerHTML = `
     <div class="card">
@@ -732,8 +764,17 @@ function renderProbe() {
   });
   ['probe_pin', 'probe_control_pin', 'xy_homing', 'xy_diag_x', 'xy_diag_y',
     'z_homing', 'starters', 'output_name'].forEach((key) => bind(key, key));
+  bind('z_endstop_position', 'z_endstop_position', () => {
+    if (state.z_endstop_position !== 'custom') {
+      state.z_endstop_x = '';
+      state.z_endstop_y = '';
+    }
+  });
   ['probe_x_offset', 'probe_y_offset', 'z_endstop_x', 'z_endstop_y', 'bed_soak']
     .forEach((key) => bindNumeric(key, key));
+  if (state.z_endstop_position === 'custom') {
+    ['z_endstop_x', 'z_endstop_y'].forEach((key) => applyFieldError(key));
+  }
 }
 
 function renderReview() {
@@ -765,9 +806,13 @@ function renderReview() {
     'Probe': state.probe,
     'XY homing': state.xy_homing,
     'Z homing': state.z_homing,
-    ...(state.z_endstop_x && state.z_endstop_y
-      ? { 'Z switch': `${state.z_endstop_x},${state.z_endstop_y}` } : {}),
-    ...(state.bed_soak ? { 'Bed soak': `${state.bed_soak} s` } : {}),
+    ...(state.z_homing === 'endstop'
+      ? { 'Z switch': state.z_endstop_position === 'custom'
+        ? `${state.z_endstop_x},${state.z_endstop_y}` : 'Bed centre (default)' } : {}),
+    'Start macros': state.starters === 'yes'
+      ? 'Essential (essential_macros.cfg)' : 'None',
+    ...(state.starters === 'yes' && state.bed_soak
+      ? { 'Bed soak': `${state.bed_soak} s` } : {}),
   }).map(([key, value]) => `<div><strong>${escapeHtml(key)}:</strong> ${escapeHtml(value || '—')}</div>`).join('');
   $('step').innerHTML = `<div class="card"><h2>Review and download</h2>${awdRequirement() ? `<p class="field-error" id="awd-requirement">${escapeHtml(awdRequirement())}</p>` : ''}<div class="review">${rows}</div>
     <p class="hint">Generation runs locally in this browser. You still need a computer to install
@@ -784,11 +829,13 @@ function renderStep() {
   const last = step === list.length - 1;
   $('next').hidden = last;
   $('generate').hidden = !last;
+  // Fields hidden by the current mode or printer must not keep a stale error
+  // that would block Next/Generate.
+  for (const id of Object.keys(fieldErrors)) {
+    if (!$(id)) delete fieldErrors[id];
+  }
   const allFieldRules = { ...numericFields, ...pairFields, ...textFields };
   for (const id of Object.keys(allFieldRules)) {
-    if (id === 'gantry_corners' || id === 'z_positions') {
-      if (!$(id)) { delete fieldErrors[id]; continue; }
-    }
     if ($(id)) showFieldError(id, fieldErrors[id] || '');
   }
   updateControls();
@@ -847,10 +894,12 @@ function buildArgs() {
   args.push('--xy-homing', state.xy_homing, '--z-homing', state.z_homing);
   add('--xy-diag-x', state.xy_diag_x);
   add('--xy-diag-y', state.xy_diag_y);
-  add('--z-endstop-x', state.z_endstop_x);
-  add('--z-endstop-y', state.z_endstop_y);
-  add('--bed-soak', state.bed_soak);
-  if (state.starters === 'no') args.push('--no-starters');
+  if (state.z_homing === 'endstop' && state.z_endstop_position === 'custom') {
+    add('--z-endstop-x', state.z_endstop_x);
+    add('--z-endstop-y', state.z_endstop_y);
+  }
+  if (state.starters === 'yes') add('--bed-soak', state.bed_soak);
+  else args.push('--no-starters');
   args.push('--explain');
   args.push('--fail-on-errors');
   return { args, safeName };
@@ -921,7 +970,8 @@ rc = generate.main(list(argv))
     }
 
     const folder = `/work/out/${safeName}`;
-    const files = ['printer.cfg', 'FIRMWARE.md', 'VERIFY.md', 'manifest.json'];
+    const files = ['printer.cfg', 'essential_macros.cfg', 'FIRMWARE.md', 'VERIFY.md', 'manifest.json']
+      .filter((name) => pyodide.FS.analyzePath(`${folder}/${name}`).exists);
     const manifest = JSON.parse(new TextDecoder().decode(
       pyodide.FS.readFile(`${folder}/manifest.json`)
     ));

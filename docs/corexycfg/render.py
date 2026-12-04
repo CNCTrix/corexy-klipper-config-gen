@@ -267,6 +267,26 @@ def _awd_driver_section(stepper: str, role: str, pins: dict, driver: dict) -> st
     return f"[{driver_type} stepper {stepper}]" + chr(10) + "".join(rest)
 
 
+def _mesh_layout(sel: Selection):
+    """The usable bed-mesh rectangle and the point count that fits it."""
+    if (sel.probe or {}).get("id") in ("none", "sensorless"):
+        return None, 0
+    margin = 10.0
+    bed_size = float(sel.bed)
+    probe_x = float(sel.probe_x_offset)
+    probe_y = float(sel.probe_y_offset)
+    mesh_min_x = max(margin, margin + probe_x)
+    mesh_max_x = min(bed_size - margin, float(sel.build_x) - margin + probe_x)
+    mesh_min_y = max(margin, margin + probe_y)
+    mesh_max_y = min(bed_size - margin, float(sel.build_y) - margin + probe_y)
+    if mesh_min_x >= mesh_max_x or mesh_min_y >= mesh_max_y:
+        return None, 0
+    span = min(mesh_max_x - mesh_min_x, mesh_max_y - mesh_min_y)
+    return (mesh_min_x, mesh_max_x, mesh_min_y, mesh_max_y), max(
+        3, min(7, int(round(span / 60)) + 1)
+    )
+
+
 def render_printer_cfg(selection: Selection, generated_on: str | None = None) -> str:
     sel = selection
     defaults = sel.defaults
@@ -295,25 +315,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         "y": f"tmc{int(str(_driver_type(driver, 'y')).replace('tmc', ''))}_stepper_y",
     } if sel.xy_homing == "sensorless" else {}
 
-    margin = 10.0
-    bed_size = float(sel.bed)
-    probe_x = float(sel.probe_x_offset)
-    probe_y = float(sel.probe_y_offset)
-    mesh_min_x = max(margin, margin + probe_x)
-    mesh_max_x = min(bed_size - margin, float(sel.build_x) - margin + probe_x)
-    mesh_min_y = max(margin, margin + probe_y)
-    mesh_max_y = min(bed_size - margin, float(sel.build_y) - margin + probe_y)
-    mesh_bounds = (
-        (mesh_min_x, mesh_max_x, mesh_min_y, mesh_max_y)
-        if not no_probe
-        and mesh_min_x < mesh_max_x
-        and mesh_min_y < mesh_max_y
-        else None
-    )
-    mesh_points = 0
-    if mesh_bounds:
-        span = min(mesh_bounds[1] - mesh_bounds[0], mesh_bounds[3] - mesh_bounds[2])
-        mesh_points = max(3, min(7, int(round(span / 60)) + 1))
+    mesh_bounds, mesh_points = _mesh_layout(sel)
 
     warnings = []
     if sel.xy_drive == "awd":
@@ -368,8 +370,8 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     warnings.extend(sel.compat_warnings or [])
     if sel.starters:
         warnings.append(
-            "Starter PRINT_START/PRINT_END, bed mesh and input-shaper sections are "
-            "templates; tune them for your slicer and machine before printing."
+            "Essential start macros, bed mesh and input-shaper starters are in "
+            "essential_macros.cfg; tune them for your slicer and machine before printing."
         )
     if "REPLACE_WITH" in (sel.probe_control_pin or ""):
         warnings.append("BLTouch control pin is a placeholder; supply it with --probe-control-pin.")
@@ -385,12 +387,6 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             "Bed mesh omitted: no Z probe is fitted."
             if no_probe
             else "Bed mesh omitted: probe offsets leave no usable mesh area inside the bed."
-        )
-    if not virtual_probe and not sel.z_switch_xy:
-        warnings.append(
-            "[safe_z_home] is omitted because Z homes on a physical endstop; homing "
-            "runs X/Y first so Z homes at the XY home corner. Pass --z-endstop-x and "
-            "--z-endstop-y (or add [safe_z_home]) if the switch is elsewhere."
         )
     if sel.xy_homing == "sensorless":
         if "REPLACE_WITH" in sel.xy_diag_x or "REPLACE_WITH" in sel.xy_diag_y:
@@ -466,13 +462,8 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         out.extend([
             f"#   2. Thermistor types for extruder and bed (currently {THERMISTOR_PLACEHOLDER})",
             (
-                "#   3. [safe_z_home] home_xy_position -> bed-center default; refine for your probe"
-                if virtual_probe
-                else (
-                    "#   3. [safe_z_home] home_xy_position -> measured physical Z switch position"
-                    if sel.z_switch_xy
-                    else "#   3. [safe_z_home] omitted: X/Y home first, then Z at the XY home corner"
-                )
+                "#   3. [safe_z_home] home_xy_position -> bed centre by default; "
+                "enter a custom Z switch position if yours is elsewhere"
             ),
             "#   4. PROBE_CALIBRATE for z_offset, then PID tuning and rotation_distance checks",
         ])
@@ -841,41 +832,38 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         out.extend(sequence)
 
     if virtual_probe:
-        out.extend([
-            "[safe_z_home]",
-            "# Usable-area center default; refine after PROBE_CALIBRATE if the probe is far from the nozzle.",
-            f"home_xy_position: {safe_x:g},{safe_y:g}",
-            f"speed: {defaults['safe_z_speed']}",
-            f"z_hop: {defaults['safe_z_hop']}",
-            "",
-        ])
+        home_xy = (safe_x, safe_y)
+        home_note = (
+            "# Probe homing: usable-area centre; refine after PROBE_CALIBRATE "
+            "if the probe is far from the nozzle."
+        )
     elif sel.z_switch_xy:
         switch_x, switch_y = sel.z_switch_xy
-        out.extend([
-            "[safe_z_home]",
-            "# Measured physical Z switch: Z homes here instead of the XY home corner.",
-            f"home_xy_position: {switch_x},{switch_y}",
-            f"speed: {defaults['safe_z_speed']}",
-            f"z_hop: {defaults['safe_z_hop']}",
-            "",
-        ])
+        home_xy = (float(switch_x), float(switch_y))
+        home_note = "# Physical Z switch: Z homes at the measured switch position."
     else:
-        out.extend([
-            "# [safe_z_home] omitted: homing reaches the XY home corner before Z.",
-            "# If the switch is not near the XY home corner, add:",
-            "# [safe_z_home]",
-            "# home_xy_position: <measured X>,<measured Y>",
-            "",
-        ])
-    if virtual_probe:
-        final_home = ["    G28 Z0"]
-        final_note = "# Final Z home after leveling: the safe Z home returns to the probe position."
-    elif sel.z_switch_xy:
-        final_home = ["    G28 Z0"]
-        final_note = "# Final Z home after leveling: the safe Z home returns to the switch position."
-    else:
-        final_home = [f"    {home_command}"]
-        final_note = "# Final home after leveling: a corner Z switch needs X/Y back at the corner."
+        home_xy = (safe_x, safe_y)
+        home_note = (
+            "# Physical Z endstop: bed centre by default. Enter a custom switch "
+            "position only if yours is elsewhere."
+        )
+    out.extend([
+        "[safe_z_home]",
+        home_note,
+        f"home_xy_position: {home_xy[0]:g},{home_xy[1]:g}",
+        f"speed: {defaults['safe_z_speed']}",
+        f"z_hop: {defaults['safe_z_hop']}",
+        "",
+    ])
+    final_home = ["    G28 Z0"]
+    destination = (
+        "the probe position" if virtual_probe
+        else "the switch position" if sel.z_switch_xy
+        else "the bed centre"
+    )
+    final_note = (
+        f"# Final Z home after leveling: the safe Z home returns to {destination}."
+    )
     out.extend([
         "[gcode_macro G32]",
         final_note,
@@ -892,78 +880,107 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         "",
     ])
     if sel.starters:
-        park_x, park_y = geometry["park"]
         out.extend([
             "",
-            "# ===== Starter macros and calibration sections - review and tune =====",
-            "[gcode_macro PRINT_START]",
-            "# Heat soak in seconds: edit variable_soak, or pass SOAK= from the slicer.",
-            f"variable_soak: {sel.bed_soak}",
-            "gcode:",
-            "    {% set BED = params.BED|default(60)|int %}",
-            "    {% set EXTRUDER = params.EXTRUDER|default(220)|int %}",
-            "    {% set SOAK = params.SOAK|default(soak)|int %}",
-            "    M140 S{BED}",
-            "    M190 S{BED}",
-            "    G4 P{SOAK * 1000}",
-            "    M104 S0",
-            f"    {home_command}",
-            f"    {level_command}",
-            *final_home,
-            *(["    BED_MESH_CALIBRATE"] if mesh_bounds else []),
-            f"    G0 X{park_x} Y{park_y} Z20 F6000",
-            "    M109 S{EXTRUDER}",
-            "    # Add your slicer purge/prime line here.",
-            "",
-            "[gcode_macro PRINT_END]",
-            "gcode:",
-            "    M400",
-            "    G92 E0",
-            "    G1 E-4 F3600",
-            "    G91",
-            "    G1 Z2 F1200",
-            "    G90",
-            f"    G0 X{park_x} Y{park_y} Z20 F6000",
-            "    M104 S0",
-            "    M140 S0",
-            "    M106 S0",
-            "    M84",
-            "",
-            *(
-                [
-                    "[bed_mesh]",
-                    f"mesh_min: {mesh_bounds[0]:g},{mesh_bounds[2]:g}",
-                    f"mesh_max: {mesh_bounds[1]:g},{mesh_bounds[3]:g}",
-                    f"probe_count: {mesh_points},{mesh_points}",
-                    "algorithm: bicubic",
-                    "speed: 200",
-                    "horizontal_move_z: 5",
-                    "",
-                ]
-                if mesh_bounds
-                else [
-                    "# [bed_mesh] omitted: no Z probe fitted."
-                    if no_probe
-                    else "# [bed_mesh] omitted: probe offsets leave no usable mesh area.",
-                    "",
-                ]
-            ),
-            "[input_shaper]",
-            "# Tune with RESONANCE_TEST / MEASURE_AXES_NOISE after fitting an accelerometer:",
-            "# shaper_type: mzv",
-            "# shaper_freq_x: 0.0",
-            "# shaper_freq_y: 0.0",
-            "",
-            "# Tune pressure advance with PRESSURE_ADVANCE_CALIBRATE, then add",
-            "# pressure_advance to [extruder] in this file.",
-            "# [include mainsail.cfg]  # uncomment if using Mainsail",
-            "# [include fluidd.cfg]    # uncomment if using Fluidd",
+            "# Essential start macros, bed mesh and input-shaper starter live in their",
+            "# own file so they can be edited or replaced without touching this one.",
+            "[include essential_macros.cfg]",
         ])
     else:
         out.extend([
             "# Slicer-specific PRINT_START / PRINT_END macros are intentionally omitted.",
             "# Add your own after the basic commissioning checks in VERIFY.md pass.",
         ])
+    return "\n".join(out).rstrip() + "\n"
+
+
+def render_macros_cfg(selection: Selection, generated_on: str | None = None) -> str:
+    """Render the essential start macros and calibration starters as their own file."""
+    sel = selection
+    if not sel.starters:
+        return ""
+    geometry = sel.geometry
+    generated_on = generated_on or date.today().isoformat()
+    mesh_bounds, mesh_points = _mesh_layout(sel)
+    probe_id = (sel.probe or {}).get("id", "inductive")
+    no_probe = probe_id in ("none", "sensorless")
+    level_command = (
+        "QUAD_GANTRY_LEVEL"
+        if sel.printer["leveling"] == "quad_gantry_level"
+        else "Z_TILT_ADJUST"
+    )
+    home_command = "HOME_SEQ" if sel.xy_homing == "sensorless" else "G28"
+    park_x, park_y = geometry["park"]
+    out = [
+        "# ===== Essential start macros and calibration starters - review and tune =====",
+        f"# Generated: {generated_on} by corexy-klipper-config-gen",
+        f"# Machine: {sel.name}",
+        "# printer.cfg includes this file; copy it next to printer.cfg and keep both.",
+        "",
+        "[gcode_macro PRINT_START]",
+        "# Heat soak in seconds: edit variable_soak, or pass SOAK= from the slicer.",
+        f"variable_soak: {sel.bed_soak}",
+        "gcode:",
+        "    {% set BED = params.BED|default(60)|int %}",
+        "    {% set EXTRUDER = params.EXTRUDER|default(220)|int %}",
+        "    {% set SOAK = params.SOAK|default(soak)|int %}",
+        "    M140 S{BED}",
+        "    M190 S{BED}",
+        "    G4 P{SOAK * 1000}",
+        "    M104 S0",
+        f"    {home_command}",
+        f"    {level_command}",
+        "    G28 Z0",
+        *(["    BED_MESH_CALIBRATE"] if mesh_bounds else []),
+        f"    G0 X{park_x} Y{park_y} Z20 F6000",
+        "    M109 S{EXTRUDER}",
+        "    # Add your slicer purge/prime line here.",
+        "",
+        "[gcode_macro PRINT_END]",
+        "gcode:",
+        "    M400",
+        "    G92 E0",
+        "    G1 E-4 F3600",
+        "    G91",
+        "    G1 Z2 F1200",
+        "    G90",
+        f"    G0 X{park_x} Y{park_y} Z20 F6000",
+        "    M104 S0",
+        "    M140 S0",
+        "    M106 S0",
+        "    M84",
+        "",
+        *(
+            [
+                "[bed_mesh]",
+                f"mesh_min: {mesh_bounds[0]:g},{mesh_bounds[2]:g}",
+                f"mesh_max: {mesh_bounds[1]:g},{mesh_bounds[3]:g}",
+                f"probe_count: {mesh_points},{mesh_points}",
+                "algorithm: bicubic",
+                "speed: 200",
+                "horizontal_move_z: 5",
+                "",
+            ]
+            if mesh_bounds
+            else [
+                "# [bed_mesh] omitted: no Z probe fitted."
+                if no_probe
+                else "# [bed_mesh] omitted: probe offsets leave no usable mesh area.",
+                "",
+            ]
+        ),
+        "[input_shaper]",
+        "# Tune with RESONANCE_TEST / MEASURE_AXES_NOISE after fitting an accelerometer:",
+        "# shaper_type: mzv",
+        "# shaper_freq_x: 0.0",
+        "# shaper_freq_y: 0.0",
+        "",
+        "# Tune pressure advance with PRESSURE_ADVANCE_CALIBRATE, then add",
+        "# pressure_advance to [extruder] in printer.cfg.",
+        "# [include mainsail.cfg]  # uncomment if using Mainsail",
+        "# [include fluidd.cfg]    # uncomment if using Fluidd",
+        "",
+    ]
     return "\n".join(out).rstrip() + "\n"
 
 
@@ -1473,13 +1490,21 @@ def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str
         "- [ ] Each X/Y/Z motor direction moves the toolhead the expected way (test one axis at a time, low current)",
         "- [ ] X and Y endstops trigger when manually actuated (`QUERY_ENDSTOPS`)",
         "- [ ] Z endstop triggers at the expected height",
+        *(
+            [
+                "- [ ] `essential_macros.cfg` is next to `printer.cfg`, which includes it"
+            ]
+            if sel.starters
+            else []
+        ),
         (
             (
-                "- [ ] `home_xy_position` in `[safe_z_home]` reaches the Z switch, and "
-                "`G32`/`PRINT_START` finish with a Z re-home"
+                "- [ ] `home_xy_position` in `[safe_z_home]` reaches the measured Z "
+                "switch, and `G32`/`PRINT_START` finish with a `G28 Z0`"
                 if sel.z_switch_xy
-                else "- [ ] `G32`/`PRINT_START` run X/Y, bed centre, Z, leveling, then a "
-                "final home; add `[safe_z_home]` if the switch is not at the XY home corner"
+                else "- [ ] `home_xy_position` in `[safe_z_home]` reaches the bed "
+                "centre, where the physical Z endstop homes; set a custom switch "
+                "position if yours is elsewhere"
             )
             if sel.z_homing == "endstop"
             else "- [ ] `home_xy_position` in `[safe_z_home]` reaches the probe safely"

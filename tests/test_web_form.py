@@ -30,7 +30,8 @@ class WebFormTests(unittest.TestCase):
             "pyStderr", "rc !== 0", "hotend_fans", "--hotend-fan",
             "state.z_homing = 'endstop'",
             "./generate.py", "./corexycfg/model.py", "./data/printers.json",
-            "printer.cfg", "FIRMWARE.md", "VERIFY.md", "manifest.json",
+            "printer.cfg", "essential_macros.cfg", "FIRMWARE.md", "VERIFY.md",
+            "manifest.json",
             "Machine and size", "Probe and homing",
             "chat-knowledge.json", "helpButton", "bindHelpButtons", "data-field",
             "help-box", "custom_bed_size", "rawData", "dataFiles",
@@ -49,6 +50,9 @@ class WebFormTests(unittest.TestCase):
             "fans", "hotend_fan", "rgb", "probe", "probe_pins", "xy_homing", "z_homing",
             "starters", "output_name", "generated_files", "pc_steps",
             "accelerometer", "pin_confidence", "draft_or_complete",
+            "z_rotation_distance", "z_gear_ratio", "max_velocity", "max_accel",
+            "max_z_velocity", "max_z_accel", "square_corner_velocity",
+            "z_endstop_position", "bed_soak",
         }
         self.assertTrue(expected.issubset(ids))
         for entry in entries:

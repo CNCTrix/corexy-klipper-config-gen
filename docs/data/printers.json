@@ -129,11 +129,11 @@
       "xy_drives": [
         {
           "id": "ab",
-          "label": "AB motors - two XY drivers"
+          "label": "AB motors (2 XY drivers)"
         },
         {
           "id": "awd",
-          "label": "AWD - four XY motors"
+          "label": "AWD (4 XY motors)"
         }
       ],
       "z_motor_options": [
@@ -258,7 +258,11 @@
       "xy_drives": [
         {
           "id": "ab",
-          "label": "AB motors - two XY drivers"
+          "label": "AB motors (2 XY drivers)"
+        },
+        {
+          "id": "awd",
+          "label": "AWD (4 XY motors)"
         }
       ],
       "z_motor_options": [
@@ -267,184 +271,6 @@
         4
       ],
       "short_label": "Fixed gantry, moving bed"
-    },
-    {
-      "id": "custom_flying",
-      "name": "Custom flying-gantry CoreXY",
-      "short_label": "Custom flying gantry",
-      "kinematics": "corexy",
-      "leveling": "quad_gantry_level",
-      "z_motors": 4,
-      "derive_geometry": true,
-      "revisions": [
-        {
-          "id": "custom",
-          "label": "Custom build",
-          "notes": "Enter the real build volume and measured gantry corners; defaults are derived, not Voron dimensions."
-        }
-      ],
-      "defaults": {
-        "max_velocity": "300",
-        "max_accel": "3000",
-        "max_z_velocity": "15",
-        "max_z_accel": "350",
-        "square_corner_velocity": "5.0",
-        "xy_rotation_distance": "40",
-        "z_rotation_distance": "8",
-        "z_gear_ratio": null,
-        "microsteps": "32",
-        "full_steps_per_rotation": "200",
-        "xy_homing_speed": "25",
-        "homing_retract_dist": "5",
-        "homing_positive_dir": "true",
-        "z_endstop_position": "-0.5",
-        "z_position_min": "-5",
-        "z_homing_speed": "8",
-        "z_second_homing_speed": "3",
-        "z_homing_retract_dist": "3",
-        "extruder_rotation_distance": "22.6789511",
-        "extruder_gear_ratio": "50:10",
-        "qgl_speed": "100",
-        "qgl_horizontal_move_z": "10",
-        "qgl_retries": "5",
-        "qgl_retry_tolerance": "0.0075",
-        "qgl_max_adjust": "10",
-        "safe_z_speed": "100",
-        "safe_z_hop": "10"
-      },
-      "sizes": {
-        "250": {
-          "xy_max": "250",
-          "x_max": "250",
-          "y_max": "250",
-          "z_max": "250",
-          "park": [
-            "125.0",
-            "245"
-          ]
-        },
-        "300": {
-          "xy_max": "300",
-          "x_max": "300",
-          "y_max": "300",
-          "z_max": "300",
-          "park": [
-            "150.0",
-            "295"
-          ]
-        },
-        "350": {
-          "xy_max": "350",
-          "x_max": "350",
-          "y_max": "350",
-          "z_max": "350",
-          "park": [
-            "175.0",
-            "345"
-          ]
-        }
-      },
-      "xy_drives": [
-        {
-          "id": "ab",
-          "label": "AB motors - two XY drivers"
-        },
-        {
-          "id": "awd",
-          "label": "AWD - four XY motors"
-        }
-      ],
-      "z_motor_options": [
-        4
-      ]
-    },
-    {
-      "id": "custom_moving",
-      "name": "Custom moving-bed CoreXY",
-      "short_label": "Custom moving bed",
-      "kinematics": "corexy",
-      "leveling": "z_tilt",
-      "z_motors": 3,
-      "derive_geometry": true,
-      "revisions": [
-        {
-          "id": "custom",
-          "label": "Custom build",
-          "notes": "Enter the real build volume and measure the Z screw and probe positions for your frame."
-        }
-      ],
-      "defaults": {
-        "max_velocity": "300",
-        "max_accel": "3000",
-        "max_z_velocity": "15",
-        "max_z_accel": "350",
-        "square_corner_velocity": "5.0",
-        "xy_rotation_distance": "40",
-        "z_rotation_distance": "8",
-        "z_gear_ratio": null,
-        "microsteps": "32",
-        "full_steps_per_rotation": "200",
-        "xy_homing_speed": "25",
-        "homing_retract_dist": "5",
-        "homing_positive_dir": "true",
-        "z_endstop_position": "-0.5",
-        "z_position_min": "-5",
-        "z_homing_speed": "8",
-        "z_second_homing_speed": "3",
-        "z_homing_retract_dist": "3",
-        "extruder_rotation_distance": "22.6789511",
-        "extruder_gear_ratio": "50:10",
-        "qgl_speed": "100",
-        "qgl_horizontal_move_z": "10",
-        "qgl_retries": "5",
-        "qgl_retry_tolerance": "0.0075",
-        "qgl_max_adjust": "10",
-        "safe_z_speed": "100",
-        "safe_z_hop": "10"
-      },
-      "sizes": {
-        "250": {
-          "xy_max": "250",
-          "x_max": "250",
-          "y_max": "250",
-          "z_max": "250",
-          "park": [
-            "125.0",
-            "245"
-          ]
-        },
-        "300": {
-          "xy_max": "300",
-          "x_max": "300",
-          "y_max": "300",
-          "z_max": "300",
-          "park": [
-            "150.0",
-            "295"
-          ]
-        },
-        "350": {
-          "xy_max": "350",
-          "x_max": "350",
-          "y_max": "350",
-          "z_max": "350",
-          "park": [
-            "175.0",
-            "345"
-          ]
-        }
-      },
-      "xy_drives": [
-        {
-          "id": "ab",
-          "label": "AB motors - two XY drivers"
-        }
-      ],
-      "z_motor_options": [
-        2,
-        3,
-        4
-      ]
     }
   ]
 }

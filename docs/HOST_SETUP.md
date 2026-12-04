@@ -19,13 +19,14 @@ its own board's MCU, on both x86_64 and arm64.
    host packages listed in its own install guide.
    KIAUH is a convenient helper but is not required.
 2. Install a web interface:
-   - [Mainsail](https://docs.mainsail.xyz/) — uncomment `[include mainsail.cfg]` in the generated `printer.cfg`
+   - [Mainsail](https://docs.mainsail.xyz/) — uncomment `[include mainsail.cfg]` in the generated `essential_macros.cfg`
    - [Fluidd](https://docs.fluidd.xyz/) — uncomment `[include fluidd.cfg]`
    Use Klipper v0.14.0 or newer: AWD needs `generic_cartesian` and the Mellow
    LIS3DH boards need `[lis3dh]`, both first shipped in that release.
 3. Put the generated files in `~/printer_data/config/` (or wherever your Klipper
    installation expects `printer.cfg`):
    - `printer.cfg`
+   - `essential_macros.cfg` (the start macros and bed mesh; `printer.cfg` includes it)
    - `FIRMWARE.md` (reference only)
    - `VERIFY.md` (reference only)
    - `manifest.json` (reference only)
@@ -127,7 +128,7 @@ Uncomment and fill the generated `[input_shaper]` values once measured.
 
 ## 8. Slicer setup
 
-The generated `PRINT_START` macro expects `BED` and `EXTRUDER` parameters. In
+The generated `PRINT_START` macro (in `essential_macros.cfg`) expects `BED` and `EXTRUDER` parameters. In
 OrcaSlicer/PrusaSlicer/SuperSlicer, set the start G-code to something like:
 
 ```
@@ -157,7 +158,7 @@ cd corexy-klipper-config-gen
 bash tools/host_check.sh
 ```
 
-It runs the unit suite, generates all 900 bundles, checks the compatibility
+It runs the unit suite, generates all 864 bundles, checks the compatibility
 docs, then clones Klipper, builds a protocol dictionary for every mainboard
 MCU and every toolhead chip with `tools/klipper_dicts.py` and runs Klipper's
 own config parser and `klippy` loader over every bundle and toolhead. The

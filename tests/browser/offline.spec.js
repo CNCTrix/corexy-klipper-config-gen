@@ -23,7 +23,7 @@ test('the form opens and generates offline after one online run', async ({ page,
       await page.locator('#next').click();
     }
     await page.locator('#generate').click();
-    await expect(page.locator('#downloads a')).toHaveCount(4, { timeout: 90_000 });
+    await expect(page.locator('#downloads a')).toHaveCount(5, { timeout: 90_000 });
   }
 
   await generate();

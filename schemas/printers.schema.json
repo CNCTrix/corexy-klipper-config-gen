@@ -217,6 +217,7 @@
                 },
                 "required": [
                   "park",
+                  "points",
                   "x_max",
                   "xy_max",
                   "y_max",
@@ -266,6 +267,7 @@
                 },
                 "required": [
                   "park",
+                  "points",
                   "x_max",
                   "xy_max",
                   "y_max",
@@ -315,6 +317,7 @@
                 },
                 "required": [
                   "park",
+                  "points",
                   "x_max",
                   "xy_max",
                   "y_max",
@@ -357,9 +360,6 @@
           },
           "short_label": {
             "type": "string"
-          },
-          "derive_geometry": {
-            "type": "boolean"
           }
         },
         "required": [
