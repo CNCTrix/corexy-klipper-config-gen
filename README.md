@@ -168,7 +168,7 @@ Every generated bundle contains:
 | `essential_macros.cfg` | Essential start macros and calibration starters: `PRINT_START` (bed heat and soak, home, level, mesh), `PRINT_END`, `[bed_mesh]` and commented `[input_shaper]` values. Omitted with `--no-starters` |
 | `FIRMWARE.md` | MCU, bootloader and clock reference for every controller, driver settings, bed/build area, CAN/USB setup, pin-data sources and compatibility warnings |
 | `VERIFY.md` | On-printer commissioning checklist derived from Klipper's Configuration checks, including leveling geometry, a `--from-manifest` rebuild command and acceptance checks |
-| `WIRING_AND_BOM.md` | Wiring and bill of materials from the same selections: bed heater (AC/SSR or DC) with its supporting parts, 24 V supply budget and a separate 48 V driver rail where the board has an HV input, every mainboard connection, the toolhead board, USB, USB-to-CAN or direct-wiring link, and a bill of materials |
+| `WIRING_AND_BOM.md` | Wiring and bill of materials from the same selections: bed heater (AC/SSR or DC) with its supporting parts, 24 V supply budget and a separate 48 V driver rail where the board's HV sockets carry HV-rated drivers, every mainboard connection, the toolhead board, USB, USB-to-CAN or direct-wiring link, and a bill of materials |
 | `manifest.json` | Every selection, all warnings, and the exact values you still need to supply |
 
 Copy `printer.cfg` and, if present, `essential_macros.cfg` into your Klipper

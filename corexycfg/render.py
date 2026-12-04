@@ -1697,6 +1697,17 @@ def _fuse_and_wire(amps: float, headroom: float = 1.25) -> tuple[str, str]:
     return fuse, _wire_for(float(fuse))
 
 
+def _role_label(role: str) -> str:
+    """Human label for a motor role: x -> X, z1 -> Z2, x1 -> X2, e -> E."""
+    if role == "e":
+        return "E"
+    if role.startswith("z") and role[1:].isdigit():
+        return f"Z{int(role[1:]) + 1}"
+    if role in ("x1", "y1"):
+        return role[0].upper() + "2"
+    return role.upper()
+
+
 def _power_budget(sel: Selection) -> dict[str, Any]:
     """Planning budget for the 24 V rail, from the selected hardware."""
     bed = float(sel.bed_watts) if sel.bed_power == "dc" else 0.0
@@ -1725,10 +1736,8 @@ def _power_budget(sel: Selection) -> dict[str, Any]:
 
     hv = sel.psu_voltage == "48"
     supply = sel.board.get("supply") or {}
-    hv_motors = board_motors if hv else 0
-    if hv and supply.get("hv_drivers"):
-        # Some boards only route their high-voltage sockets to a few drivers.
-        hv_motors = min(int(supply["hv_drivers"]), board_motors)
+    hv_roles = list(sel.hv_roles or []) if hv else []
+    hv_motors = len(hv_roles)
     hv_watts = hv_motors * 7
     lv_motor_watts = motor_watts - hv_watts
     low_voltage_total = bed + hotend + fans + electronics + lv_motor_watts
@@ -1792,6 +1801,7 @@ def _power_budget(sel: Selection) -> dict[str, Any]:
         "aux_wire": aux_wire,
         "hv": hv,
         "hv_motors": hv_motors,
+        "hv_roles": hv_roles,
         "lv_motor_watts": lv_motor_watts,
         "hv_watts": hv_watts,
         "hv_fuse": hv_fuse,
@@ -1983,7 +1993,9 @@ def _bed_wiring_lines(sel: Selection) -> list[str]:
     if "bed_output_amps" in supply:
         bed_output_text = f"{bed_output:g} A"
     else:
-        bed_output_text = f"assumed {bed_output:g} A; check the manual"
+        bed_output_text = (
+            f"not recorded; {bed_output:g} A is used as the planning threshold"
+        )
     mosfet = amps > bed_output
     mosfet_row = (
         f"| Bed MOSFET | Required: {amps:.1f} A exceeds the {sel.board['name']} "
@@ -2113,8 +2125,17 @@ def _bom_rows(sel: Selection, budget: dict[str, Any]) -> list[tuple[str, str, st
         f"{board['driver']['type'].upper()} drivers, "
         f"{board['driver']['mode'].upper()}"
     )
+    per_motor = board["driver"].get("per_motor") or {}
+    changed = [
+        f"{_role_label(role)}={str(config['type']).upper()}"
+        for role, config in per_motor.items()
+        if config.get("type")
+    ]
+    if changed:
+        driver_note += "; " + ", ".join(changed)
     if budget["hv"]:
-        driver_note += "; fit 48 V-rated drivers (TMC5160/TMC2160) in the HV sockets"
+        hv_labels = ", ".join(_role_label(role) for role in budget["hv_roles"])
+        driver_note += f"; {hv_labels} on the 48 V rail"
     add(f"Mainboard: {board['name']}", "1", "chosen", driver_note)
     if sel.toolhead:
         add(
@@ -2179,9 +2200,11 @@ def _bom_rows(sel: Selection, budget: dict[str, Any]) -> list[tuple[str, str, st
         )
         add("Bed thermal fuse", "1", "needed", "if the heater does not have one")
         if budget["needs_bed_mosfet"]:
-            output = f"{budget['bed_output_amps']:g} A"
-            if "bed_output_amps" not in (sel.board.get("supply") or {}):
-                output += " (check the manual)"
+            output = (
+                f"{budget['bed_output_amps']:g} A"
+                if "bed_output_amps" in (sel.board.get("supply") or {})
+                else f"not recorded ({budget['bed_output_amps']:g} A planning threshold)"
+            )
             add(
                 "External bed MOSFET or SSR",
                 "1",
@@ -2343,18 +2366,18 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         "",
     ]
     if budget["hv"]:
+        labels = [_role_label(role) for role in budget["hv_roles"]]
         if budget["hv_motors"] == budget["motors"]:
             motor_scope = "All steppers run from a 48 V driver supply."
-        elif sel.toolhead and budget["hv_motors"] == budget["board_motors"]:
-            motor_scope = (
-                f"{budget['hv_motors']} of {budget['motors']} steppers run from a 48 V "
-                "driver supply; the extruder motor is on the toolhead board and stays "
-                "on 24 V."
-            )
         else:
+            named = (
+                " and ".join(labels)
+                if len(labels) <= 2
+                else ", ".join(labels[:-1]) + " and " + labels[-1]
+            )
             motor_scope = (
-                f"{budget['hv_motors']} of {budget['motors']} steppers run from a 48 V "
-                "driver supply; the rest stay on 24 V."
+                f"The {named} steppers run from a 48 V driver supply; the rest stay "
+                "on 24 V."
             )
         lines += [
             f"{motor_scope} {sel.board['name']} feeds only its driver sockets from "
@@ -2387,7 +2410,8 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
             if sel.toolhead:
                 stays.append("the toolhead's extruder driver")
             note = " and ".join(stays)
-            note += (" stays" if len(stays) == 1 else " stay") + " on 24 V"
+            singular = stays == ["the toolhead's extruder driver"]
+            note += (" stays" if singular else " stay") + " on 24 V"
             lines.append(
                 f"| {remaining} stepper motor{'s' if remaining != 1 else ''} "
                 f"| {budget['lv_motor_watts']:.0f} | {note} |"
@@ -2422,6 +2446,34 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
     ]
     if budget["hv"]:
         supply = sel.board.get("supply") or {}
+        hv_types = sorted(
+            {
+                str(
+                    ((sel.driver.get("per_motor") or {}).get(role) or {}).get(
+                        "type", sel.driver["type"]
+                    )
+                ).upper()
+                for role in budget["hv_roles"]
+            }
+        )
+        hv_type_text = " or ".join(hv_types)
+        onboard_hv = (
+            str(sel.driver.get("type", "")).lower() in {"tmc5160", "tmc2160"}
+            and not sel.driver.get("per_motor")
+        )
+        if onboard_hv:
+            driver_bullet = (
+                "- The board's onboard 48 V drivers run from the HV rail; do not fit "
+                "a 24 V driver module in its HV sockets."
+            )
+        else:
+            named_roles = ", ".join(_role_label(role) for role in budget["hv_roles"])
+            driver_bullet = (
+                f"- `printer.cfg` configures {hv_type_text} for the {named_roles} "
+                "sockets; fit that module, or another 48 V-rated driver, there. A "
+                "TMC2209 (29 V) or TMC2208/TMC2240 (36 V) module must not go in an "
+                "HV socket."
+            )
         lines += [
             "### 48 V driver rail",
             "",
@@ -2436,11 +2488,7 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
             f"({budget['hv_amps']:.1f} A) for the drivers, fused at "
             f"{budget['hv_fuse']} A with {budget['hv_wire']} wire.",
             "",
-            "- Fit 48 V-rated drivers: TMC5160 or TMC2160 modules. The TMC2209 is a "
-            "29 V part and the TMC2208/TMC2240 are 36 V parts, so they fail if the HV "
-            "jumper routes 48 V to them. The generated `printer.cfg` uses the board's "
-            "default driver section, so change the driver type and its control "
-            "interface to match the modules you fit.",
+            driver_bullet,
             "- Set the board's driver voltage jumpers to HV. Never feed 48 V into VIN: "
             f"the {sel.board['name']} input, bed and fan outputs stay 12/24 V.",
             "- Keep each driver's `run_current` set for its motor; the higher voltage "
@@ -2451,10 +2499,11 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
             "- Give each supply its own fused, switched mains input.",
         ]
         if budget["hv_motors"] < budget["board_motors"]:
+            hv_names = ", ".join(_role_label(role) for role in budget["hv_roles"])
             lines.append(
-                "- Only the board's high-voltage driver sockets take 48 V, and the "
-                "board manual names them; this generator knows only how many sockets "
-                "are HV. Wire the remaining drivers to the 24 V rail."
+                f"- The bundle puts 48 V on the {hv_names} sockets only; wire the "
+                "remaining drivers to the 24 V rail and check that mapping against "
+                "the board manual's HV sockets."
             )
         lines += [
             "",

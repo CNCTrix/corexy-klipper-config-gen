@@ -140,7 +140,8 @@
         "board_input": "12/24 V",
         "driver_hv": null,
         "note": "VIN, bed and fan outputs are 12/24 V; there is no high-voltage driver input.",
-        "source": "https://github.com/bigtreetech/docs/blob/master/docs/Octopus.md"
+        "source": "https://github.com/bigtreetech/docs/blob/master/docs/Octopus.md",
+        "bed_output_amps": 10
       }
     },
     {
@@ -558,7 +559,8 @@
         "driver_hv": "48 V (two TMC5160 drivers)",
         "hv_drivers": 2,
         "note": "Only the two TMC5160 sockets take 48 V; the five TMC2209 drivers and the main input stay 24 V.",
-        "source": "https://ldomotion.com/products/voron-leviathan-v12"
+        "source": "https://ldomotion.com/products/voron-leviathan-v12",
+        "bed_output_amps": 10
       }
     },
     {
@@ -689,7 +691,8 @@
         "board_input": "12/24 V",
         "driver_hv": "48 V (HV input, <=56 V)",
         "note": "HV feeds the driver sockets only; VIN, bed and fans stay 12/24 V.",
-        "source": "https://global.bttwiki.com/M8P.html"
+        "source": "https://global.bttwiki.com/M8P.html",
+        "bed_output_amps": 10
       }
     },
     {
@@ -819,7 +822,8 @@
         "board_input": "12/24 V",
         "driver_hv": "48 V (HV input, <=56 V)",
         "note": "HV feeds the driver sockets only; VIN, bed and fans stay 12/24 V.",
-        "source": "https://global.bttwiki.com/M8P.html"
+        "source": "https://global.bttwiki.com/M8P.html",
+        "bed_output_amps": 10
       }
     },
     {
@@ -951,7 +955,8 @@
         "board_input": "12/24 V",
         "driver_hv": "48 V (HV input, 24-60 V)",
         "note": "HV feeds the driver sockets only; VIN, bed and fans stay 12/24 V.",
-        "source": "https://global.bttwiki.com/M8P-V2_0.html"
+        "source": "https://global.bttwiki.com/M8P-V2_0.html",
+        "bed_output_amps": 10
       }
     },
     {
@@ -1088,7 +1093,8 @@
         "board_input": "12/24 V",
         "driver_hv": "48 V (onboard TMC2160, 24-60 V)",
         "note": "All eight onboard drivers take the HV input; DCIN and BED IN stay 12/24 V.",
-        "source": "https://global.bttwiki.com/Kraken.html"
+        "source": "https://global.bttwiki.com/Kraken.html",
+        "bed_output_amps": 10
       }
     },
     {
@@ -1497,7 +1503,8 @@
         "board_input": "12/24 V",
         "driver_hv": "48 V (HV input, <=56 V)",
         "note": "HV feeds the driver sockets only; VIN and BED IN stay 12/24 V.",
-        "source": "https://global.bttwiki.com/Octopus%20MAX%20EZ.html"
+        "source": "https://global.bttwiki.com/Octopus%20MAX%20EZ.html",
+        "bed_output_amps": 10
       }
     },
     {
@@ -1976,7 +1983,8 @@
         "board_input": "12/24 V (up to 30 V)",
         "driver_hv": "48 V (all eight driver sockets, up to 62 V)",
         "note": "Driver power inputs take up to 62 V; a v1 board only has three 48 V sockets.",
-        "source": "https://mellow-3d.github.io/fly_super8.html"
+        "source": "https://mellow-3d.github.io/fly_super8.html",
+        "bed_output_amps": 15
       }
     },
     {
@@ -2095,7 +2103,8 @@
         "board_input": "24 V",
         "driver_hv": "48 V (eight HV driver slots)",
         "note": "The HV slots take 48 V; the board input and heater ports stay 24 V.",
-        "source": "https://mellow.klipper.cn/docs/ProductDoc/MainBoard/fly-super/fly-super8-pro"
+        "source": "https://mellow.klipper.cn/docs/ProductDoc/MainBoard/fly-super/fly-super8-pro",
+        "bed_output_amps": 15
       }
     },
     {

@@ -32,6 +32,28 @@ TMC_SUPPLY_LIMIT = {
     "tmc2209": 29,
     "tmc2240": 36,
 }
+HV_DRIVER_TYPES = {"tmc5160", "tmc2160"}
+
+
+def driver_roles(pins: dict[str, Any], xy_drive: str, z_motors: int) -> list[str]:
+    """Motor roles that use the mainboard's own driver sockets."""
+    roles = ["x", "y"]
+    if xy_drive == "awd":
+        roles += ["x1", "y1"]
+    roles += [f"z{index}" for index in range(z_motors)]
+    if "e" in pins:
+        roles.append("e")
+    return roles
+
+
+def hv_driver_roles(driver: dict[str, Any], roles: list[str]) -> list[str]:
+    """Roles whose configured driver is rated for a 48 V supply."""
+    per_motor = driver.get("per_motor") or {}
+    return [
+        role
+        for role in roles
+        if (per_motor.get(role) or {}).get("type", driver["type"]) in HV_DRIVER_TYPES
+    ]
 
 # Motion motors are NEMA 17/23 steppers; a much larger rating is almost always a
 # typo in the label, and it would silence the warning instead of raising it.
@@ -248,6 +270,7 @@ class Selection:
     bed_watts: str = ""
     hotend_watts: str = ""
     psu_voltage: str = "24"
+    hv_roles: list[str] | None = None
     probe: dict[str, Any] | None = None
     probe_pin: str | None = None
     probe_control_pin: str | None = None
@@ -985,15 +1008,34 @@ class Catalog:
                 field="board",
                 details={"board": board_id},
             )
+        hv_roles: list[str] = []
         if resolved_psu_voltage == "48":
-            driver_type = str((board.get("driver") or {}).get("type") or "").lower()
-            driver_limit = TMC_SUPPLY_LIMIT.get(driver_type)
-            if driver_limit:
-                compat_warnings.append(
-                    f"48 V driver rail: the board's default {driver_type.upper()} is a "
-                    f"{driver_limit} V part. Fit 48 V-rated drivers (TMC5160 or "
-                    "TMC2160), change the driver sections to match them and set the "
-                    "HV jumpers before powering the driver rail."
+            roles = driver_roles(pins, resolved_drive, requested_z)
+            if toolhead is not None and "e" in roles:
+                # The toolhead board drives the extruder, so that motor is never
+                # on the mainboard's HV sockets.
+                roles.remove("e")
+            hv_roles = hv_driver_roles(board["driver"], roles)
+            if not hv_roles:
+                driver_type = str(board["driver"]["type"]).lower()
+                limit = TMC_SUPPLY_LIMIT.get(driver_type)
+                volts = f", a {limit} V part" if limit else ""
+                raise ConfigError(
+                    f"{board['name']} configures {driver_type.upper()} drivers{volts}; "
+                    "48 V needs HV-rated drivers (TMC5160 or TMC2160) in the HV "
+                    "sockets. Use 24 V, or a board whose data records HV drivers.",
+                    reason="psu-voltage",
+                    field="board",
+                    details={"board": board_id},
+                )
+            declared = supply.get("hv_drivers")
+            if declared and len(hv_roles) != int(declared):
+                raise ConfigError(
+                    f"{board['name']} records {declared} HV sockets but "
+                    f"{len(hv_roles)} driver roles use HV-rated drivers",
+                    reason="psu-voltage",
+                    field="board",
+                    details={"board": board_id},
                 )
 
         resolved_bed_power = str(bed_power or "dc").strip().lower()
@@ -1278,6 +1320,7 @@ class Catalog:
             bed_watts=resolved_bed_watts,
             hotend_watts=resolved_hotend_watts,
             psu_voltage=resolved_psu_voltage,
+            hv_roles=hv_roles,
             geometry_overrides=geometry_overrides or None,
             defaults_overrides=defaults_overrides or None,
         )
