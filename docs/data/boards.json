@@ -1302,7 +1302,9 @@
       "sources": [
         "reference/klipper-spider-king.cfg",
         "https://github.com/FYSETC/FYSETC-SPIDER-KING/blob/main/firmware/Klipper/printer.cfg",
-        "https://docs.fysetc.com/en/article/fysetc-spider-king-5deud3"
+        "https://docs.fysetc.com/en/article/fysetc-spider-king-5deud3",
+        "https://wiki.fysetc.com/docs/QHV5160",
+        "https://teamgloomy.github.io/fysetc_spider_king_407_general.html"
       ],
       "firmware_options": [
         {
@@ -1326,6 +1328,21 @@
           "xy": "0.8",
           "z": "0.8",
           "e": "0.5"
+        },
+        "hv": {
+          "type": "tmc5160",
+          "mode": "spi_software",
+          "spi": {
+            "miso": "PE13",
+            "mosi": "PE14",
+            "sclk": "PE12"
+          },
+          "sense_resistor": "0.075",
+          "roles": [
+            "x",
+            "y",
+            "x1"
+          ]
         },
         "extra": {
           "interpolate": "false",
@@ -1413,7 +1430,9 @@
         "Ten driver sockets; the official Voron template wires X, Y, four Z motors and the extruder to MOT1, MOT3, MOT5, MOT6, MOT10, MOT8 and MOT9.",
         "AWD puts the second X motor on the X2 socket (PD11/PD10) and the second Y motor on E1 (PG13/PG8), so the extruder keeps its own driver and one socket stays free.",
         "Probe input is PA0; the official Voron template's Klicky probe uses PF13 (Y-MAX).",
-        "Driver SPI is available on PE12-PE14 if you fit SPI drivers instead of the UART TMC2209s."
+        "Driver SPI is available on PE12-PE14 if you fit SPI drivers instead of the UART TMC2209s.",
+        "Sockets 0-3 (MOT1-MOT4) take up to 55 V and sockets 4-9 up to 35 V; this wiring puts X on MOT1, X2 on MOT2 and Y on MOT3, so those three take 48 V and MOT4 stays empty.",
+        "A TMC5160 in an HV socket uses the board's soft SPI (PE12-PE14, each socket's CS/PDN pin) with FYSETC's 0.075 ohm module; check the module you fit."
       ],
       "can": {
         "native": true,
@@ -1421,8 +1440,8 @@
       },
       "supply": {
         "board_input": "12/24 V",
-        "driver_hv": "48 V (four sockets rated <=55 V)",
-        "note": "Only the four high-current driver sockets take 48 V; the board input stays 12/24 V.",
+        "driver_hv": "48 V (four 55 V sockets, MOT1-MOT4)",
+        "note": "Only sockets 0-3 (MOT1-MOT4) take 48 V; X, X2 and Y sit on three of them, while Z, E and the second Y motor are on 35 V sockets and stay on 24 V. The board input stays 12/24 V.",
         "source": "https://wiki.fysetc.com/docs/FYSETCSPIDERKING",
         "hv_drivers": 4
       }
@@ -1715,6 +1734,12 @@
           "z": "0.65",
           "e": "0.8"
         },
+        "hv": {
+          "type": "tmc5160",
+          "mode": "spi_bus",
+          "spi_bus": "spi3_PB5_PB4_PB3",
+          "sense_resistor": "0.075"
+        },
         "extra": {
           "interpolate": "false",
           "stealthchop_threshold": "0"
@@ -1789,11 +1814,18 @@
         "The board has eight stepStick sockets rather than labelled Z outputs; Z1-Z3 take Drive4-Drive6 and the extruder stays on Drive3.",
         "Klipper's generic file documents TMC2208 and TMC5160 modules; a TMC2209 in UART mode uses the same pins and settings.",
         "The probe input is the BLTouch port (sensor PC3, control PC6); an inductive probe can use the same 5V/GND header.",
-        "Klipper's generic Super 8 HV file and Mellow's Fly-Super8 driver table both map Z to Drive2 (PE4) and E to Drive3 (PE14); Mellow's older sample comments label those sockets the other way, so follow the pin table and silkscreen when wiring."
+        "Klipper's generic Super 8 HV file and Mellow's Fly-Super8 driver table both map Z to Drive2 (PE4) and E to Drive3 (PE14); Mellow's older sample comments label those sockets the other way, so follow the pin table and silkscreen when wiring.",
+        "Klipper's generic Super 8 HV file configures TMC5160 modules on spi3 (PB3/PB4/PB5) with each socket's CS pin; Mellow's Fly-Super8 pin page names spi1a for later revisions, so match the board revision."
       ],
       "can": {
         "native": "unknown",
         "note": "Mellow documents CAN on PB8/PB9 for the Fly-Super8 family; Klipper's generic file for this board does not list CAN, so verify before using a CAN toolhead."
+      },
+      "supply": {
+        "board_input": "12/24 V (up to 30 V)",
+        "driver_hv": "48 V (all eight driver sockets, up to 62 V)",
+        "note": "Mellow rates all eight driver sockets for 48 V; a v1.0 board feeds 48 V to drivers 0-2 only, so keep Z1-Z3 and the extruder on 24 V there. The board input stays 12/24 V.",
+        "source": "https://mellow-3d.github.io/fly_super8.html"
       }
     },
     {

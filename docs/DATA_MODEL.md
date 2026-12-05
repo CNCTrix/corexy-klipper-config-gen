@@ -96,8 +96,9 @@ TMC2209 sections; a board with an HV input but no recorded HV driver map stays
 on 24 V, and the error names the missing map. The 48 V rail feeds the driver sockets only, so
 the board input, bed, hotend and fans stay on 24 V and `WIRING_AND_BOM.md` shows
 both supplies. `hv_drivers` records boards where only some sockets are high
-voltage (Leviathan's two TMC5160s) and must match the number of `per_motor` roles
-using an HV driver. A board without the block, or with `driver_hv: null`,
+voltage (Leviathan's two TMC5160s) and is the number of HV sockets: the roles
+using an HV driver must not exceed it, but the map may leave an HV socket empty
+(the Spider King's fourth 55 V socket carries no role). A board without the block, or with `driver_hv: null`,
 rejects 48 V. `bed_output_amps` is the vendor's BED output rating; the plan
 shows it as the wattage a 24 V DC bed may draw (amps × 24 V), and without it uses
 10 A as a stated planning threshold. An AC bed is sized from mains wattage and

@@ -476,11 +476,10 @@ class WiringPlanTests(unittest.TestCase):
         self.assertIn("The bundle puts 48 V on the X, Y sockets only", text)
         self.assertIn("Board note: Only the two TMC5160 sockets take 48 V", text)
 
-    def test_48v_is_rejected_without_a_recorded_hv_driver_map(self):
-        # Spider King records four HV sockets but not which drivers fill them.
+    def test_48v_is_rejected_without_a_recorded_hv_driver_input(self):
         with self.assertRaises(ConfigError) as caught:
-            self.plan(board="spider_king", psu_voltage="48")
-        self.assertIn("HV-rated drivers", str(caught.exception))
+            self.plan(board="octopus_v1_1", psu_voltage="48")
+        self.assertIn("no recorded 48 V driver input", str(caught.exception))
         text = self.plan(board="kraken", psu_voltage="48")
         self.assertIn("The X, Y, Z1, Z2, Z3 and Z4 steppers run from a 48 V", text)
         self.assertIn("onboard 48 V drivers run from the HV rail", text)
@@ -526,6 +525,19 @@ class WiringPlanTests(unittest.TestCase):
         )
         # Only X and Y are 48 V sockets on the Spider; the rest keep 24 V drivers.
         self.assertIn("[tmc2209 stepper_z]\nuart_pin: PD10", spider)
+        king = config("spider_king")
+        self.assertIn(
+            "[tmc5160 stepper_x]\ncs_pin: PD2\nspi_software_miso_pin: PE13\n"
+            "spi_software_mosi_pin: PE14\nspi_software_sclk_pin: PE12",
+            king,
+        )
+        # Z sits on a 35 V socket, so it keeps its TMC2209.
+        self.assertIn("[tmc2209 stepper_z]\nuart_pin: PC14", king)
+        hv_super8 = config("mellow_super8_hv")
+        self.assertIn(
+            "[tmc5160 stepper_z3]\nspi_bus: spi3_PB5_PB4_PB3\ncs_pin: PG2",
+            hv_super8,
+        )
 
     def test_a_bed_within_the_board_rating_needs_no_mosfet(self):
         text = self.plan(board="octopus_pro_v1_1", bed_power="dc", bed_watts="200")
@@ -559,8 +571,6 @@ class WiringPlanTests(unittest.TestCase):
         self.assertIn("TMC2209 drivers, UART; X=TMC5160, Y=TMC5160", text)
 
     def test_48v_is_rejected_without_a_driver_hv_input(self):
-        with self.assertRaises(ConfigError):
-            self.plan(board="mellow_super8_hv", psu_voltage="48")
         with self.assertRaises(ConfigError):
             self.plan(board="mellow_flyboard_407zg", psu_voltage="48")
         with self.assertRaises(ConfigError):
