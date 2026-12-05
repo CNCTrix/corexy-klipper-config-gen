@@ -130,6 +130,23 @@ class BrandBoardTests(unittest.TestCase):
             board["sources"],
         )
 
+    def test_super8_hv_maps_all_sockets_to_48v_tmc5160(self):
+        board = self.catalog.boards["mellow_super8_hv"]
+        hv = board["driver"]["hv"]
+        self.assertEqual(hv["type"], "tmc5160")
+        self.assertEqual(hv["spi_bus"], "spi3_PB5_PB4_PB3")
+        self.assertNotIn("roles", hv)
+        self.assertIn("all eight driver sockets", board["supply"]["driver_hv"])
+
+    def test_spider_king_maps_48v_to_its_55v_sockets(self):
+        board = self.catalog.boards["spider_king"]
+        hv = board["driver"]["hv"]
+        self.assertEqual(hv["roles"], ["x", "y", "x1"])
+        self.assertEqual(
+            hv["spi"], {"miso": "PE13", "mosi": "PE14", "sclk": "PE12"}
+        )
+        self.assertIn("MOT1-MOT4", board["supply"]["driver_hv"])
+
     def test_vendor_verified_boards_cite_their_vendor_config(self):
         for board_id, reference in (
             ("leviathan_v1_2", "reference/ldo-leviathan-voron2.cfg"),

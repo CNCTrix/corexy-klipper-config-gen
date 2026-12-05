@@ -1282,7 +1282,10 @@ class Catalog:
                     details={"board": board_id},
                 )
             declared = supply.get("hv_drivers")
-            if declared and len(hv_roles) != int(declared):
+            # A board may have more HV sockets than this role map fills (the
+            # Spider King's fourth 55 V socket is unused); only more HV roles
+            # than sockets is a data error.
+            if declared and len(hv_roles) > int(declared):
                 raise ConfigError(
                     f"{board['name']} records {declared} HV sockets but "
                     f"{len(hv_roles)} driver roles use HV-rated drivers",
