@@ -32,7 +32,7 @@ const helpMap = {
   z_endstop_y: 'z_endstop_position',
   bed_power: 'bed_power', bed_watts: 'bed_watts', hotend_watts: 'hotend_watts',
   psu_voltage: 'psu_voltage', mains: 'mains', enclosed: 'enclosed',
-  chamber_temp: 'enclosed', xy_motor_mount: 'enclosed',
+  chamber_temp: 'enclosed',
   bed_thermistor: 'bed_thermistor', xy_pulley: 'xy_pulley', filament: 'filament',
   z_rotation_distance: 'z_rotation_distance', z_gear_ratio: 'z_gear_ratio',
   max_velocity: 'max_velocity', max_accel: 'max_accel',
@@ -643,15 +643,6 @@ function renderMachine() {
         : 'Check the heater label; the power budget needs the real rating.')}
     ${text('hotend_watts', 'Hotend heater rating (W)', state.hotend_watts,
       'Blank assumes 100 W; check the cartridge label.')}
-    ${select('enclosed', 'Enclosure', [
-      ['no', 'Open frame'],
-      ['yes', 'Enclosed — the chamber gets hot'],
-    ], state.enclosed, 'The supply is sized at the 80 % load rule either way; with the motors inside, the enclosure warning clears when both X/Y motors publish an ambient rating covering the chamber, or are chamber-rated Class H motors using the 60 °C allowance.')}
-    ${state.enclosed === 'yes' ? text('chamber_temp', 'Chamber temperature (°C)', state.chamber_temp, 'Peak air temperature in the heated volume. The warning uses the motors\' published ambient ranges, or the 60 °C Class H allowance when an HT motor publishes none, unless the motors are mounted outside; 60 °C suits a heated chamber.') : ''}
-    ${state.enclosed === 'yes' ? select('xy_motor_mount', 'X/Y motor location', [
-      ['chamber', 'Inside the heated chamber'],
-      ['outside', 'Outside the heated chamber — extended rails'],
-    ], state.xy_motor_mount, 'Outside means the motors sit beyond the heated volume, for example on rails extended through the chamber wall. The chamber check then does not apply, but measure the air at the motors with the chamber hot and keep it within their published ambient range.') : ''}
     ${select('bed_thermistor', 'Bed thermistor',
       [['', 'Leave the placeholder to fill in']].concat(
         (data.thermistors || []).map((t) => [t.id, t.label])),
@@ -678,6 +669,14 @@ function renderMachine() {
       state[`rated_${axis}`],
       'Rated current per phase, from the motor label or its datasheet. Custom entries assume a 1.8° motor; pick a listed 0.9° motor for 400 steps.')
     : '')).join('');
+  const motorEnvironment = state.enclosed === 'yes' ? state.xy_motor_mount : 'no';
+  const chamber = `
+    ${select('enclosed', 'Enclosure and X/Y motor location', [
+      ['no', 'Open frame'],
+      ['chamber', 'Enclosed — X/Y motors inside the chamber'],
+      ['outside', 'Enclosed — X/Y motors outside (extended rails)'],
+    ], motorEnvironment, 'Inside the chamber, the warning clears when both X/Y motors publish an ambient range covering the chamber temperature, or when chamber-rated Class H motors use the 60 °C allowance. Outside means extended rails or a belt path through the chamber wall; measure the air at each motor with the chamber hot. The supply is still sized at the 80 % load rule.')}
+    ${state.enclosed === 'yes' ? text('chamber_temp', 'Chamber temperature (°C)', state.chamber_temp, 'Peak air temperature in the heated volume. The warning uses the published ambient ranges of the X/Y motors, or the 60 °C Class H allowance when an HT motor publishes none, unless the motors are mounted outside; 60 °C suits a heated chamber.') : ''}`;
   const advanced = `
     ${text('build_x', 'Build width X (mm)', state.build_x, 'Leave blank to use the bed size.')}
     ${text('build_y', 'Build depth Y (mm)', state.build_y, 'Leave blank to use the bed size.')}
@@ -708,6 +707,7 @@ function renderMachine() {
       <h3>X, Y and Z motors</h3>
       <p class="hint">Pick the motor on each axis, or enter its rated current from the label. The generator warns when the board's run_current is above the motor's rating; it never changes run_current itself. Motors marked (HT) are chamber-rated for enclosed printers; the warning uses their published ambient range, with a 60 °C allowance for Class H motors that publish none.</p>
       ${motors}
+      ${chamber}
       <p class="hint" id="awd-support">AWD runs four XY motors through Klipper's generic Cartesian kinematics and needs four XY driver slots. ${escapeHtml(awdHint)}</p>
       ${power}
       ${state.advanced ? advanced : '<p class="hint">Need custom travel limits? Turn on Advanced mode above.</p>'}
@@ -725,11 +725,12 @@ function renderMachine() {
   bind('bed_power', 'bed_power');
   bind('mains', 'mains');
   bind('enclosed', 'enclosed', () => {
-    if (state.enclosed !== 'yes') state.xy_motor_mount = 'chamber';
+    const choice = $('enclosed').value;
+    state.enclosed = choice === 'no' ? 'no' : 'yes';
+    state.xy_motor_mount = choice === 'outside' ? 'outside' : 'chamber';
   });
   ['bed_thermistor', 'filament', 'xy_pulley'].forEach((key) => bind(key, key));
   if (state.enclosed === 'yes') {
-    bind('xy_motor_mount', 'xy_motor_mount');
     bindNumeric('chamber_temp', 'chamber_temp');
     applyFieldError('chamber_temp');
   }
