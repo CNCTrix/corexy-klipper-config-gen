@@ -693,28 +693,5 @@
     ],
     "answer": "Seconds PRINT_START waits after the bed reaches temperature before homing and meshing, so the frame and bed settle. 120 s is the default and 0 skips it. The value lives in essential_macros.cfg as variable_soak and can be overridden per print with SOAK= from the slicer.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#bed-heat-soak"
-  },
-  {
-    "id": "frame_fit",
-    "title": "Frame fit check",
-    "keywords": [
-      "frame",
-      "outer",
-      "inner",
-      "rail",
-      "travel",
-      "gantry",
-      "toolhead",
-      "toolheads",
-      "ptc",
-      "heater",
-      "filter",
-      "fan",
-      "cpap",
-      "extrusion",
-      "clearance"
-    ],
-    "answer": "Optional check, not a frame design. Enter the frame outer or clear inner size in X, Y and Z, usable rail travel, gantry cut lengths, and each toolhead's left/right/front/back clearance from the nozzle with its fans and probe fitted. Add chamber equipment as name,wall,width,depth,height[,quantity]; a rear PTC heater or filter adds its depth to the required Y opening, a side fan adds its width, and an external CPAP blower is recorded but not counted inside. The report converts outer and inner sizes with the extrusion width, compares the opening, travel and gantry lengths with the bed and build area, checks wall length, floor/ceiling area and inner height, and writes FRAME_FIT.md. With an outside X/Y/Z and joint, plus an extrusion width or a 2020/2040/3030/4040 profile, it writes CUT_LIST.md with four X rails, four Y rails, four posts and any measured gantry beams. --frame-derive makes the outside size a minimum from max(bed, build, rail travel), toolhead and chamber clearance plus the inner height; it adds no structural safety factor. Physical endstop switch positions are not frame dimensions; the build/travel limit the endstop defines is what the opening check uses. It does not choose a structurally adequate extrusion, add saw kerf or panel grooves, lay out mounts or check airflow, heat output, the bed stack, panels or doors.",
-    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#frame-fit-check"
   }
 ]
