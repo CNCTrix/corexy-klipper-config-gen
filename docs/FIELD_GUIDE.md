@@ -21,7 +21,7 @@ Pick the supply at your wall socket so the AC bed parts and the PSU note match i
 
 ### Enclosure
 
-Say yes when the printer lives in an enclosure. The supply budget does not change: it is always sized so the supply runs at no more than 80 % of its rating at full load, and the supply itself belongs outside the heated chamber. The only effect is a note in `WIRING_AND_BOM.md` to mount the supply outside the chamber and to check motor and driver temperatures after a heat soak, since steppers, belts and printed parts do see chamber temperature. Nothing in `printer.cfg` changes.
+Say yes when the printer lives in an enclosure. The supply budget does not change: it is always sized so the supply runs at no more than 80 % of its rating at full load. The effect is a warning and a wiring/BOM note: the X/Y gantry motors (AB or AWD) run inside the chamber, so fit high-temperature (HT) rated motors there, especially with an actively heated chamber, and check each motor's ambient rating rather than only its insulation class. If you pick a standard catalog motor, treat it as a starting point and confirm the vendor rates it for chamber temperature. Nothing in `printer.cfg` changes.
 
 ### Bed thermistor
 

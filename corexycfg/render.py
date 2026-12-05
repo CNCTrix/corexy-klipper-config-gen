@@ -2218,7 +2218,11 @@ def _bom_rows(sel: Selection, budget: dict[str, Any]) -> list[tuple[str, str, st
         f"X/Y stepper motors: {_part_name(motion.get('x'))}",
         xy_qty,
         "chosen",
-        "set run_current for the motor; driver voltage per section 3",
+        (
+            "HT-rated motor recommended: the X/Y motors run in the chamber"
+            if sel.enclosed
+            else "set run_current for the motor; driver voltage per section 3"
+        ),
     )
     add(f"Z stepper motors: {_part_name(motion.get('z'))}", str(sel.z_motors), "chosen", "")
     add(
@@ -2520,9 +2524,10 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         "model must be set to the matching voltage.",
         *_mains_supply(sel, budget)["lines"],
         *(
-            ["- Enclosed: mount the supply outside the heated chamber; steppers, "
-             "belts and printed parts run at chamber temperature, so check motor and "
-             "driver temperatures after a heat soak."]
+            ["- Enclosed: the X/Y gantry motors (AB or AWD) run in the chamber; fit "
+             "high-temperature (HT) rated motors there, especially with an actively "
+             "heated chamber, and check each motor's ambient rating rather than only "
+             "its insulation class."]
             if sel.enclosed
             else []
         ),

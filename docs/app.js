@@ -633,7 +633,7 @@ function renderMachine() {
     ${select('enclosed', 'Enclosure', [
       ['no', 'Open frame'],
       ['yes', 'Enclosed — the chamber gets hot'],
-    ], state.enclosed, 'The supply is sized at the 80 % load rule either way; an enclosure adds a note to mount it outside the heated chamber and check the motors after a heat soak.')}
+    ], state.enclosed, 'The supply is sized at the 80 % load rule either way; an enclosure notes that the X/Y gantry motors run in the chamber and should be HT-rated, especially with active heating.')}
     ${select('bed_thermistor', 'Bed thermistor',
       [['', 'Leave the placeholder to fill in']].concat(
         (data.thermistors || []).map((t) => [t.id, t.label])),
