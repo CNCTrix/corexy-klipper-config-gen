@@ -38,6 +38,26 @@ user should never have to repeat them.
 - Never commit secrets, `.env` files, build output, temporary helper scripts
   (`.tmp_*`), or anything under `out/`.
 
+## 4. Stay a config generator, not a second Klipper
+
+- The product does one job: turn a hardware selection into a Klipper config
+  bundle plus its firmware, wiring and verification notes, from the catalogs in
+  `data/`. Growing it into a slicer, a firmware builder, a host UI, a
+  calibration suite or a Klipper reimplementation is out of scope.
+- Prove output with Klipper's own code: `tests/test_klipper_parse.py` and
+  `tests/test_klipper_load.py` run Klipper's `ConfigFileReader` and `klippy`
+  against generated bundles via `tools/klipper_dicts.py`. Never port or
+  re-implement Klipper's parsing, kinematics, TMC or input-shaper math into
+  this repo; call Klipper instead.
+- The same boundary applies to other existing software (Voron templates,
+  slicer profiles, vendor configs, anything reconstructed with REA): read it for
+  published values and credit it, but do not copy or recreate it.
+- If a request would duplicate existing software, say so and offer the smallest
+  generator-side version (a data field, a warning, a documentation line) or
+  none. A gap in Klipper is not a task for this repo.
+- Values still need a published source; an unsourced number is a warning or a
+  placeholder, never a guess.
+
 ## Working alongside other agents
 
 More than one AI agent may work in this repository (for example OpenCode and
