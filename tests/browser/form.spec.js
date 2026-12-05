@@ -608,7 +608,7 @@ test('build variables reach printer.cfg and the supply margin', async ({ page })
   await page.selectOption('#bed_thermistor', 'semitec_104gt');
   await page.selectOption('#xy_pulley', '16');
   await page.selectOption('#filament', '2.85');
-  await page.selectOption('#enclosed', 'yes');
+  await page.selectOption('#enclosed', 'chamber');
   await expect(page.locator('#chamber_temp')).toHaveValue('60');
   await page.selectOption('#motor_x', 'stepperonline_17hs19_2504s_h');
   await page.selectOption('#motor_y', 'stepperonline_17hs19_2504s_h');
@@ -635,9 +635,10 @@ test('motors mounted outside the heated chamber skip the chamber warning', async
   test.setTimeout(240000);
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
-  await page.selectOption('#enclosed', 'yes');
-  await expect(page.locator('#xy_motor_mount')).toHaveValue('chamber');
-  await page.selectOption('#xy_motor_mount', 'outside');
+  await page.selectOption('#enclosed', 'chamber');
+  await expect(page.locator('#enclosed')).toHaveValue('chamber');
+  await page.selectOption('#enclosed', 'outside');
+  await expect(page.locator('#enclosed')).toHaveValue('outside');
   await toReview(page);
   await expect(page.locator('#step')).toContainText('X/Y motors outside');
   await page.locator('#generate').click();
