@@ -747,8 +747,11 @@ def frame_fit(
         toolhead_width = max(toolhead.width for toolhead in toolheads)
         toolhead_depth = max(toolhead.depth for toolhead in toolheads)
 
-    working_x = max(bed_x, build_x)
-    working_y = max(bed_y, build_y)
+    # The opening must cover the bed/build and the usable rail travel; the
+    # endstop-defined travel can exceed the bed when the carriage parks outside
+    # it. Toolhead clearance is added below, so this is the moving span.
+    working_x = max(bed_x, build_x, rail_travel_x or 0)
+    working_y = max(bed_y, build_y, rail_travel_y or 0)
     services = {wall: 0.0 for wall in WALLS}
     for item in chamber_items:
         if item.wall != "external":
