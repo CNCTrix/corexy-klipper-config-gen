@@ -19,13 +19,25 @@ Use 250, 300 or 350 mm to keep the built-in preset tables. Any other number is a
 
 Pick the supply at your wall socket so the AC bed parts and the PSU note match it: North America is 120 V / 60 Hz (240 V split-phase is listed too), Europe, the UK, Australia and most of Asia and Africa are 230 V / 50 Hz, Japan is 100 V at 50 Hz in the east and 60 Hz in the west, Taiwan is 110 V / 60 Hz, South Korea 220 V / 60 Hz and Brazil 127 V / 60 Hz. `WIRING_AND_BOM.md` sizes the AC bed SSR, fuse and mains wire from watts ÷ the selected voltage, and states that the PSU input must accept the same voltage and frequency. `printer.cfg` does not change. The bed wattage is taken as the heater's rating at that voltage, so a heater rated for another mains voltage delivers the voltage ratio squared of its rating.
 
+### Enclosure
+
+Say yes when the printer lives in an enclosure. The 24 V and 48 V supply budgets then use a 35 % margin instead of 25 %, because a chamber keeps the supply and wiring warmer, and `WIRING_AND_BOM.md` adds a note to keep the supply intake and driver heatsinks under about 40 °C and re-check `run_current` if the chamber runs hotter. Nothing in `printer.cfg` changes.
+
+### Bed thermistor
+
+Pick the sensor fitted to the bed plate (Generic 3950, Semitec 104GT-2 or 104NT-4, EPCOS 100K, Honeywell 100K, NTC MGB18). Its Klipper name is written to `[heater_bed] sensor_type`; leaving it blank keeps the `REPLACE_WITH_YOUR_THERMISTOR` placeholder, which `--strict` fails on. A PT1000 needs its own amplifier section and is not offered here.
+
+### XY pulleys and filament
+
+The XY `rotation_distance` comes from the printer profile (40 mm, a 20T GT2 pulley). Select 16T to use 32 mm instead if your XY motors drive 16T pulleys; both axes share the value. `filament_diameter` is 1.750 mm by default; select 2.85 mm only for a 3 mm-filament setup.
+
 ### Bed heater power
 
 DC (the default) means a 24 V bed pad switched by the mainboard's bed output. AC means a mains silicone heater switched by an SSR, with the board bed output driving the SSR's DC control input. The choice changes `WIRING_AND_BOM.md` only: `printer.cfg` keeps the same `[heater_bed]` section either way, and the bed output is still the pin Klipper switches. An AC bed needs a fuse or breaker, an SSR on a heatsink, mains-rated wire, a thermal fuse and protective earth bonding; `WIRING_AND_BOM.md` lists those parts and the wiring order, sized for the selected mains voltage.
 
 ### Bed and hotend heater wattage
 
-`WIRING_AND_BOM.md` sizes the 24 V PSU from the heater ratings and the selected parts, then gives the branch fuses (bed, mainboard, toolhead), the PSU feed fuse and wire, the distribution block and the PSU's own mains input. A DC bed is sized from its wattage at 24 V (the current is watts ÷ 24), and the plan states the board's BED output as the wattage it can switch (240 W on a 10 A output); a bed above that is shown with the external MOSFET and fuse its wiring needs. An AC bed is sized from its mains wattage and voltage instead, so the board's BED limit does not apply: the board only switches the SSR control. A DC bed above roughly 350 W is shown both ways: one supply for everything, or a separate bed supply plus the smaller supply for the rest. Leave both blank to use the typical bed heater for the selected size (250 mm: 250 W DC / 300 W AC; 300 mm: 360 W DC / 500 W AC; 350 mm: 490 W DC / 750 W AC) and a 100 W hotend. A custom bed is estimated from its area. Always prefer the label on the heater you actually have, especially for a DC bed above roughly 350 W, which needs its own supply or an external MOSFET.
+`WIRING_AND_BOM.md` sizes the 24 V PSU from the heater ratings and the selected parts, then gives the branch fuses (bed, mainboard, toolhead), the PSU feed fuse and wire, the distribution block and the PSU's own mains input: the current it draws at the selected mains voltage, an inlet fuse or breaker, and a warning when the bed and supplies together exceed the 80 % rule for a typical 15 A (120 V) or 16 A (230 V) branch. A DC bed is sized from its wattage at 24 V (the current is watts ÷ 24), and the plan states the board's BED output as the wattage it can switch (240 W on a 10 A output); a bed above that is shown with the external MOSFET and fuse its wiring needs. An AC bed is sized from its mains wattage and voltage instead, so the board's BED limit does not apply: the board only switches the SSR control. A DC bed above roughly 350 W is shown both ways: one supply for everything, or a separate bed supply plus the smaller supply for the rest. Leave both blank to use the typical bed heater for the selected size (250 mm: 250 W DC / 300 W AC; 300 mm: 360 W DC / 500 W AC; 350 mm: 490 W DC / 750 W AC) and a 100 W hotend. A custom bed is estimated from its area. Always prefer the label on the heater you actually have, especially for a DC bed above roughly 350 W, which needs its own supply or an external MOSFET.
 
 ### Motor supply voltage
 

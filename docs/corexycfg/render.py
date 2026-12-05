@@ -565,7 +565,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
                 "full_steps_per_rotation: "
                 f"{motor_cfg.get('full_steps_per_rotation', extruder_cfg.get('full_steps_per_rotation', defaults['full_steps_per_rotation']))}",
                 f"nozzle_diameter: {hotend_cfg.get('nozzle_diameter', '0.400')}",
-                "filament_diameter: 1.750",
+                f"filament_diameter: {float(sel.filament):.3f}",
                 "min_extrude_temp: 170",
                 f"heater_pin: {e_pins['heater_pin']}",
                 f"sensor_type: {hotend_cfg.get('thermistor', THERMISTOR_PLACEHOLDER)}",
@@ -620,7 +620,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     out.extend([
         "[heater_bed]",
         f"heater_pin: {pins['bed']['heater_pin']}",
-        f"sensor_type: {THERMISTOR_PLACEHOLDER}",
+        f"sensor_type: {(sel.bed_thermistor or {}).get('sensor_type') or THERMISTOR_PLACEHOLDER}",
         f"sensor_pin: {pins['bed']['sensor_pin']}",
         "max_power: 0.6",
         "min_temp: 0",
@@ -1726,9 +1726,12 @@ def _power_budget(sel: Selection) -> dict[str, Any]:
     fans = part_fans + hotend_fan + controller_fan + case_light + rgb
     electronics = 20 + (3 if sel.toolhead else 0)
     total = bed + hotend + motor_watts + fans + electronics
+    # An enclosure keeps the supply and wiring warmer, so size with more margin.
+    headroom = 1.35 if sel.enclosed else 1.25
+    headroom_pct = 35 if sel.enclosed else 25
 
     def size_for(watts: float) -> int:
-        wanted = watts * 1.25
+        wanted = watts * headroom
         return next(
             (size for size in STANDARD_PSU_WATTS if wanted <= size),
             int((wanted + 99) // 100 * 100),
@@ -1747,8 +1750,8 @@ def _power_budget(sel: Selection) -> dict[str, Any]:
     hv_recommended = 0
     if hv:
         hv_recommended = next(
-            (size for size in HV_PSU_WATTS if hv_watts * 1.25 <= size),
-            int((hv_watts * 1.25 + 49) // 50 * 50),
+            (size for size in HV_PSU_WATTS if hv_watts * headroom <= size),
+            int((hv_watts * headroom + 49) // 50 * 50),
         )
     bed_amps = bed / 24.0
     bed_fuse, bed_wire = _fuse_and_wire(bed_amps) if bed else ("", "")
@@ -1787,6 +1790,8 @@ def _power_budget(sel: Selection) -> dict[str, Any]:
         "part_fans": part_fans,
         "electronics": electronics,
         "total": low_voltage_total,
+        "headroom": headroom,
+        "headroom_pct": headroom_pct,
         "recommended": recommended,
         "psu_fuse": psu_fuse,
         "psu_wire": psu_wire,
@@ -1956,6 +1961,43 @@ def _mains_values(sel: Selection) -> tuple[float, str]:
 def _mains_label(sel: Selection) -> str:
     volts, hz = _mains_values(sel)
     return str((sel.mains or {}).get("label") or f"{volts:g} V / {hz} Hz")
+
+
+# Standard inlet fuse/breaker sizes, in amps.
+MAINS_FUSES = (5.0, 6.3, 10.0, 13.0, 15.0, 16.0, 20.0, 25.0)
+
+
+def _mains_supply(sel: Selection, budget: dict[str, Any]) -> dict[str, Any]:
+    """Mains draw of the supplies and bed, with an inlet fuse and circuit check."""
+    volts, hz = _mains_values(sel)
+    psu_watts = budget["recommended"] + budget.get("hv_recommended", 0)
+    # Supplies are typically 85-90 % efficient; use the conservative end.
+    amps = psu_watts / (volts * 0.85)
+    wanted = max(amps, 0.1) * 1.25
+    fuse = next(
+        (size for size in MAINS_FUSES if wanted <= size),
+        float((int(wanted) // 5 + 1) * 5),
+    )
+    mains_id = str((sel.mains or {}).get("id") or "")
+    circuit = 20.0 if mains_id == "na_240_60" else (15.0 if volts <= 127 else 16.0)
+    next_circuit = next(
+        (size for size in (10.0, 15.0, 16.0, 20.0, 30.0, 32.0) if size > circuit),
+        32.0,
+    )
+    bed = float(sel.bed_watts) if sel.bed_power == "ac" else 0.0
+    load = (psu_watts + bed) / (volts * 0.85)
+    lines = [
+        f"- The supply draws about {amps:.1f} A at {volts:g} V / {hz} Hz "
+        f"({psu_watts} W at 85 % efficiency); fit a {fuse:g} A inlet fuse or breaker.",
+    ]
+    if load > circuit * 0.8:
+        lines.append(
+            f"- The bed and supply together draw about {load:.1f} A on the mains, "
+            f"over the 80 % rule for a {circuit:g} A branch at {volts:g} V; use a "
+            f"{next_circuit:g} A circuit (or a smaller bed) instead."
+        )
+    return {"volts": volts, "hz": hz, "watts": psu_watts, "amps": amps,
+            "fuse": fuse, "circuit": circuit, "load": load, "lines": lines}
 
 
 def _bed_wiring_lines(sel: Selection) -> list[str]:
@@ -2242,14 +2284,17 @@ def _bom_rows(sel: Selection, budget: dict[str, Any]) -> list[tuple[str, str, st
         f"{budget['psu_fuse']} A main fuse, {budget['psu_wire']}, fused branches",
     )
     mains_volts, mains_hz = _mains_values(sel)
+    mains_supply = _mains_supply(sel, budget)
     add(
         "Mains inlet, switch, cable and earth bonding kit",
         "1 set",
         "needed",
         (
-            f"one switched inlet for both supplies ({mains_volts:g} V / {mains_hz} Hz)"
+            f"one switched inlet for both supplies ({mains_volts:g} V / {mains_hz} Hz), "
+            f"{mains_supply['fuse']:g} A fuse"
             if budget["hv"]
-            else f"one switched inlet for the {mains_volts:g} V / {mains_hz} Hz supply"
+            else f"one switched inlet for the {mains_volts:g} V / {mains_hz} Hz supply, "
+            f"{mains_supply['fuse']:g} A fuse"
         ),
     )
     if budget["hv"]:
@@ -2452,12 +2497,20 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         f"| Fans and LEDs | {budget['fans']:.0f} | part, hotend and controller fans plus lights |",
         f"| Mainboard, toolhead, probe | {budget['electronics']:.0f} | electronics allowance |",
         f"| **Total** | **{budget['total']:.0f}** | |",
-        f"| **With 25 % headroom** | **{budget['total'] * 1.25:.0f}** | **{budget['recommended']} W at 24 V ({budget['recommended_amps']:.1f} A)** |",
+        f"| **With {budget['headroom_pct']} % headroom** | "
+        f"**{budget['total'] * budget['headroom']:.0f}** | "
+        f"**{budget['recommended']} W at 24 V ({budget['recommended_amps']:.1f} A)** |",
         "",
         f"Use a 24 V supply rated for at least {budget['recommended']} W "
-        f"({budget['recommended_amps']:.1f} A) continuous. The headroom covers supply "
-        "derating in a hot enclosure and modest load growth; the supply's own soft "
-        "start handles inrush. Check that the nameplate rating is continuous, not peak.",
+        f"({budget['recommended_amps']:.1f} A) continuous. The {budget['headroom_pct']} % margin covers "
+        + (
+            "a chamber that runs the supply hot; keep its intake below 40 °C and "
+            "check the driver current at chamber temperature"
+            if sel.enclosed
+            else "supply derating in a hot enclosure and modest load growth"
+        )
+        + "; the supply's own soft start handles inrush. Check that the nameplate "
+        "rating is continuous, not peak.",
         "",
         "**24 V and PSU wiring**",
         "",
@@ -2470,6 +2523,13 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         f"- It must accept your {_mains_values(sel)[0]:g} V / {_mains_values(sel)[1]} Hz "
         "supply: most supplies are 100–240 V, 50/60 Hz, and a 115/230 V selector "
         "model must be set to the matching voltage.",
+        *_mains_supply(sel, budget)["lines"],
+        *(
+            ["- Enclosed: keep the supply intake and driver heatsinks under about "
+             "40 °C, and re-check `run_current` if the chamber runs hotter than that."]
+            if sel.enclosed
+            else []
+        ),
         "",
     ]
     if budget["hv"]:
@@ -2511,7 +2571,8 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
             "| --- | --- | --- |",
             f"| {budget['hv_motors']:.0f} stepper motors | {budget['hv_watts']:.0f} "
             "| 7 W each, planning allowance |",
-            f"| **With 25 % headroom** | **{budget['hv_watts'] * 1.25:.0f}** "
+            f"| **With {budget['headroom_pct']} % headroom** | "
+            f"**{budget['hv_watts'] * budget['headroom']:.0f}** "
             f"| **{budget['hv_recommended']} W at 48 V ({budget['hv_amps']:.1f} A)** |",
             "",
             f"Use a 48 V supply rated for at least {budget['hv_recommended']} W "

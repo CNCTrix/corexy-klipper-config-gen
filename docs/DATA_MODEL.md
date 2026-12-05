@@ -160,6 +160,18 @@ Australia, most of Asia and Africa). Select with `--mains`; the default is
 it: `printer.cfg` is unaffected, and the bed wattage is read as the heater's
 rating at the selected voltage.
 
+## `data/thermistors.json`
+
+```
+thermistors[]
+  id, label, sensor_type, note
+```
+
+Klipper `sensor_type` names for the bed sensor. Select with `--bed-thermistor`;
+when it is omitted `[heater_bed]` keeps the `REPLACE_WITH_YOUR_THERMISTOR`
+placeholder. A PT1000 needs a MAX31865 amplifier and is not offered here. The
+hotend thermistor still comes from `data/toolhead_components.json`.
+
 ## `data/probes.json`
 
 ```

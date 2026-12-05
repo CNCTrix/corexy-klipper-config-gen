@@ -116,6 +116,61 @@ class WiringPlanTests(unittest.TestCase):
         with self.assertRaises(ConfigError):
             self.plan(bed_power="ac", mains="mars_120")
 
+    def test_psu_mains_fuse_and_circuit_follow_the_mains(self):
+        us = self.plan(bed_power="ac", mains="na_120_60")
+        self.assertIn("The supply draws about 3.4 A at 120 V / 60 Hz", us)
+        self.assertIn("fit a 5 A inlet fuse or breaker", us)
+        self.assertNotIn("over the 80 % rule", us)
+
+        heavy = self.plan(
+            bed_power="ac", board="leviathan_v1_2", psu_voltage="48",
+            mains="na_120_60",
+        )
+        self.assertIn("draw about 12.7 A on the mains", heavy)
+        self.assertIn("over the 80 % rule for a 15 A branch at 120 V", heavy)
+
+        heavy_eu = self.plan(
+            bed_power="ac", board="leviathan_v1_2", psu_voltage="48",
+            mains="eu_230_50",
+        )
+        self.assertNotIn("over the 80 % rule", heavy_eu)
+
+    def test_enclosed_build_sizes_the_supplies_with_more_margin(self):
+        open_frame = self.plan(bed_power="ac")
+        enclosed = self.plan(bed_power="ac", enclosed=True)
+        self.assertIn("With 25 % headroom", open_frame)
+        self.assertNotIn("Enclosed: keep the supply intake", open_frame)
+        self.assertIn("With 35 % headroom", enclosed)
+        self.assertIn("a chamber that runs the supply hot", enclosed)
+        self.assertIn("Enclosed: keep the supply intake", enclosed)
+
+    def test_build_variables_reach_printer_cfg(self):
+        selection = self.catalog.resolve(
+            "flying_gantry", "r2_d", "350", "octopus_v1_1", None, None,
+            "btt_ebb36_gen2", None, "can", None,
+            bed_thermistor="semitec_104gt", xy_pulley="16", filament="2.85",
+        )
+        config = render_printer_cfg(selection, TODAY)
+        bed_section = config.split("[heater_bed]", 1)[1].split("[", 1)[0]
+        self.assertIn("sensor_type: ATC Semitec 104GT-2", bed_section)
+        self.assertIn("filament_diameter: 2.850", config)
+        self.assertIn("rotation_distance: 32", config)
+        default = self.catalog.resolve(
+            "flying_gantry", "r2_d", "350", "octopus_v1_1", None, None,
+            "btt_ebb36_gen2", None, "can", None,
+        )
+        default_config = render_printer_cfg(default, TODAY)
+        default_bed = default_config.split("[heater_bed]", 1)[1].split("[", 1)[0]
+        self.assertIn("REPLACE_WITH_YOUR_THERMISTOR", default_bed)
+        self.assertIn("filament_diameter: 1.750", default_config)
+        self.assertIn("rotation_distance: 40", default_config)
+
+    def test_build_variable_validation(self):
+        for bad in ({"xy_pulley": "18"}, {"filament": "3"},
+                    {"bed_thermistor": "pt100"}):
+            with self.assertRaises(ConfigError):
+                self.plan(**bad)
+
     def test_dc_bed_gets_current_fuse_wire_and_psu_note(self):
         text = self.plan(bed_power="dc")
         self.assertIn("### DC bed: 24 V heater through the BED output", text)

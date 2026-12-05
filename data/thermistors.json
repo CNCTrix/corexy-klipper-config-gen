@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "thermistors": [
+    {
+      "id": "generic_3950",
+      "label": "Generic 100K NTC B3950",
+      "sensor_type": "Generic 3950",
+      "note": "The usual 100K NTC fitted to most beds and hotends."
+    },
+    {
+      "id": "semitec_104gt",
+      "label": "Semitec 104GT-2 (100K NTC)",
+      "sensor_type": "ATC Semitec 104GT-2",
+      "note": "Common on E3D and Dragon hotends and on silicone bed heaters."
+    },
+    {
+      "id": "semitec_104nt",
+      "label": "Semitec 104NT-4 (100K NTC)",
+      "sensor_type": "ATC Semitec 104NT-4-R025H42G",
+      "note": "Glass-bead NTC used on some bed and hotend assemblies."
+    },
+    {
+      "id": "epcos_100k",
+      "label": "EPCOS 100K B57560G104F",
+      "sensor_type": "EPCOS 100K B57560G104F",
+      "note": "Original Prusa-style 100K NTC."
+    },
+    {
+      "id": "honeywell_100k",
+      "label": "Honeywell 100K 135-104LAG-J01",
+      "sensor_type": "Honeywell 100K 135-104LAG-J01",
+      "note": "Crimp-lead 100K NTC."
+    },
+    {
+      "id": "ntc_mgb18",
+      "label": "NTC 100K MGB18-104F39050L32",
+      "sensor_type": "NTC 100K MGB18-104F39050L32",
+      "note": "Common aftermarket 100K NTC."
+    }
+  ]
+}

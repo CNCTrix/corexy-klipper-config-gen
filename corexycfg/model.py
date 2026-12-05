@@ -318,6 +318,10 @@ class Selection:
     hotend_watts: str = ""
     psu_voltage: str = "24"
     mains: dict[str, Any] | None = None
+    enclosed: bool = False
+    bed_thermistor: dict[str, Any] | None = None
+    xy_pulley: str = ""
+    filament: str = "1.75"
     hv_roles: list[str] | None = None
     probe: dict[str, Any] | None = None
     probe_pin: str | None = None
@@ -436,6 +440,9 @@ class Catalog:
             _load("can_adapters.json")["adapters"], "CAN adapter"
         )
         self.mains = index_by_id(_load("mains.json")["mains"], "mains supply")
+        self.thermistors = index_by_id(
+            _load("thermistors.json")["thermistors"], "thermistor"
+        )
 
     def printer_options(self) -> list[str]:
         return list(self.printers)
@@ -538,6 +545,10 @@ class Catalog:
         hotend_watts: str | None = None,
         psu_voltage: str | None = None,
         mains: str | None = None,
+        enclosed: bool = False,
+        bed_thermistor: str | None = None,
+        xy_pulley: str | None = None,
+        filament: str | None = None,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -760,6 +771,42 @@ class Catalog:
             if corner < 0:
                 raise ConfigError("--square-corner-velocity cannot be negative")
             defaults_overrides["square_corner_velocity"] = f"{corner:g}"
+
+        resolved_pulley = str(xy_pulley or "").strip().lower().rstrip("t").strip()
+        if resolved_pulley not in ("", "16", "20"):
+            raise ConfigError(
+                "--xy-pulley must be 16 or 20 teeth",
+                reason="xy-pulley",
+                field="xy_pulley",
+                details={"xy_pulley": str(xy_pulley)},
+            )
+        if resolved_pulley:
+            # 2 mm pitch GT2 belt: one pulley turn moves teeth x 2 mm.
+            defaults_overrides["xy_rotation_distance"] = f"{int(resolved_pulley) * 2}"
+
+        resolved_filament = (
+            str(filament or "1.75").strip().lower().replace("mm", "").strip()
+        )
+        if resolved_filament not in ("1.75", "2.85"):
+            raise ConfigError(
+                "--filament must be 1.75 or 2.85 mm",
+                reason="filament",
+                field="filament",
+                details={"filament": str(filament)},
+            )
+
+        resolved_thermistor: dict[str, Any] | None = None
+        if bed_thermistor not in (None, ""):
+            thermistor_id = str(bed_thermistor).strip().lower()
+            if thermistor_id not in self.thermistors:
+                raise ConfigError(
+                    f"unknown bed thermistor {thermistor_id!r}; choose from "
+                    f"{', '.join(self.thermistors)}",
+                    reason="bed-thermistor",
+                    field="bed_thermistor",
+                    details={"bed_thermistor": thermistor_id},
+                )
+            resolved_thermistor = self.thermistors[thermistor_id]
 
         compat_warnings: list[str] = []
         bed_number = float(bed)
@@ -1384,6 +1431,10 @@ class Catalog:
             hotend_watts=resolved_hotend_watts,
             psu_voltage=resolved_psu_voltage,
             mains=resolved_mains,
+            enclosed=bool(enclosed),
+            bed_thermistor=resolved_thermistor,
+            xy_pulley=resolved_pulley,
+            filament=resolved_filament,
             hv_roles=hv_roles,
             geometry_overrides=geometry_overrides or None,
             defaults_overrides=defaults_overrides or None,
