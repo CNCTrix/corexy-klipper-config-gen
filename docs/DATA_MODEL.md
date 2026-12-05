@@ -40,6 +40,16 @@ motion-limit flags and the advanced form fields override them; a `none` gear
 ratio clears the profile value. Overrides are recorded as `selection.machine`
 in `manifest.json` so `--from-manifest` can reproduce the bundle exactly.
 
+`--frame-outer-x/y`, `--frame-inner-x/y`, `--rail-travel-x/y`, `--gantry-x/y`,
+`--toolhead-width/depth`, `--extrusion-width` and `--frame-margin` are optional
+measured inputs for the frame fit check. They are recorded under
+`selection.frame` and reproduced by `--from-manifest`. `corexycfg.geometry`
+converts an outer size and a clear opening with `outer = inner + 2 x extrusion`,
+then compares the opening, rail travel and gantry cut lengths with
+`max(bed, build) + toolhead envelope + 2 x margin`. The report is
+`FRAME_FIT.md`; it is a planning check, not a frame design or cut list, and the
+generator never invents a frame dimension.
+
 `leveling` selects both the emitted Klipper section and the command used in the
 `G32` macro. `z_motors` determines how many `stepper_*` sections are rendered;
 `xy_drives` and `z_motor_options` list the combinations the form offers, and
@@ -285,7 +295,8 @@ selection            printer, revision, bed/build area, board, variant, firmware
                      homing, probe, components
                      (extruder, hotend, motor, fans, hotend_fan, rgb)
                      motion_motors (per axis: a catalog id or custom rating)
-                     probe_pins/probe_offsets, diag_pins, z_endstop, bed_soak
+                     probe_pins/probe_offsets, diag_pins, z_endstop, bed_soak,
+                     frame (optional outer/inner/rail/gantry/toolhead measurements)
                      power (bed type and watts, hotend_watts, psu_voltage,
                             enclosed, chamber_temp and xy_motor_mount)
                      geometry (gantry_corners, z_positions or points overrides)

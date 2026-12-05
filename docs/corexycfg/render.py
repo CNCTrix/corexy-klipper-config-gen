@@ -1579,6 +1579,99 @@ def _motor_temperature_text(motor: dict[str, Any]) -> str:
     return ", ".join(parts)
 
 
+def _frame_value(value: Any) -> str:
+    return "not supplied" if value is None else f"{value:g} mm"
+
+
+def render_frame_fit_md(selection: Selection) -> str:
+    """Render the measured frame/toolhead fit check.
+
+    This is a planning report over values the builder supplied. It does not
+    generate a frame, a cut list or a structural recommendation.
+    """
+    fit = selection.frame_fit
+    if not fit:
+        return ""
+    outer = fit.get("outer_mm") or {}
+    inner = fit.get("inner_mm") or {}
+    rail = fit.get("rail_travel_mm") or {}
+    gantry = fit.get("gantry_mm") or {}
+    toolhead = fit.get("toolhead_mm") or {}
+    required = fit.get("required_inner_mm") or {}
+    checks = fit.get("checks") or []
+    warnings = fit.get("warnings") or []
+    notes = fit.get("notes") or []
+    lines = [
+        f"# Frame fit check: {selection.name}",
+        f"Bed: {selection.bed} mm | Build area: "
+        f"{selection.build_x} x {selection.build_y} x {selection.build_z} mm",
+        "",
+        "This is a measured planning check, not a frame design or a cut list. "
+        "Every dimension below came from the builder or the selected profile.",
+        "",
+        "## Measurements",
+        "",
+        "| Item | X / width | Y / depth |",
+        "| --- | --- | --- |",
+        f"| Frame outer envelope | {_frame_value(outer.get('x'))} | {_frame_value(outer.get('y'))} |",
+        f"| Frame clear opening | {_frame_value(inner.get('x'))} | {_frame_value(inner.get('y'))} |",
+        f"| Rail travel (usable) | {_frame_value(rail.get('x'))} | {_frame_value(rail.get('y'))} |",
+        f"| Gantry extrusion cut length | {_frame_value(gantry.get('x'))} | {_frame_value(gantry.get('y'))} |",
+        f"| Toolhead envelope | {_frame_value(toolhead.get('width'))} | {_frame_value(toolhead.get('depth'))} |",
+        f"| Required clear opening | {_frame_value(required.get('x'))} | {_frame_value(required.get('y'))} |",
+        "",
+        f"Extrusion width: {_frame_value(fit.get('extrusion_width_mm'))}  ",
+        f"Edge margin: {_frame_value(fit.get('margin_mm'))}",
+        "",
+        "The required opening is `max(bed, build) + toolhead envelope + 2 x margin`. "
+        "The toolhead envelope is the carriage with its fans, probe and cable chain fitted.",
+        "",
+        "## Checks",
+        "",
+    ]
+    if checks:
+        lines += [
+            "| Check | Available | Required | Result |",
+            "| --- | --- | --- | --- |",
+        ]
+        for check in checks:
+            result = "PASS" if check.get("ok") else "CHECK"
+            lines.append(
+                f"| {check.get('label')} | {_frame_value(check.get('available_mm'))} "
+                f"| {_frame_value(check.get('required_mm'))} | {result} |"
+            )
+        lines.append("")
+        for check in checks:
+            if not check.get("ok"):
+                lines.append(f"- **{check.get('label')}**: {check.get('detail')}")
+        if not any(not check.get("ok") for check in checks):
+            lines.append("All supplied measurements pass the planning check.")
+    else:
+        lines.append(
+            "No check could run: supply a toolhead width/depth and a frame "
+            "opening, rail travel or gantry cut length."
+        )
+    lines += ["", "## Assumptions and limits", ""]
+    lines += [
+        "- The outer and inner sizes are converted with the extrusion width; "
+        "supply both to have the measurement checked instead.",
+        "- Gantry cut lengths are compared with the clear opening. The actual "
+        "corner or joint overlap depends on your frame design.",
+        "- Rail travel is the usable carriage travel, not the rail's overall length.",
+        "- This check does not cover Z height, the electronics bay, a chamber "
+        "heater, a filter, panels, doors or structural extrusion sizing.",
+        "- Extrusion series (2020, 3030, 4040) and wall thickness are structural "
+        "choices; verify them with the printer design or an engineer.",
+    ]
+    for note in notes:
+        lines.append(f"- {note}")
+    if warnings:
+        lines += ["", "## Warnings", ""]
+        lines += [f"- {warning}" for warning in warnings]
+    lines.append("")
+    return "\n".join(lines)
+
+
 def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str:
     """Render the checklist. ``bundle_dir`` is where the bundle is written, so the
     regeneration and ``--from-manifest`` commands point at the real paths."""
@@ -1652,6 +1745,21 @@ def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str
         "- [ ] Extruder `rotation_distance` calibrated; Z `rotation_distance` matches the installed leadscrew",
         "- [ ] `FIRMWARE_RESTART` reports Klipper Ready and `STATUS` shows no errors",
         f"- [ ] Software endstops / position_max match the {sel.build_x} x {sel.build_y} x {sel.build_z} mm build area",
+        *(
+            [
+                "- [ ] Frame fit: "
+                + (
+                    "one or more supplied measurements need attention; see `FRAME_FIT.md`"
+                    if not all(
+                        check.get("ok")
+                        for check in (sel.frame_fit or {}).get("checks", [])
+                    )
+                    else "all supplied measurements pass; see `FRAME_FIT.md`"
+                )
+            ]
+            if sel.frame_fit and (sel.frame_fit or {}).get("checks")
+            else []
+        ),
     ]
     if not sel.toolhead:
         lines.append(

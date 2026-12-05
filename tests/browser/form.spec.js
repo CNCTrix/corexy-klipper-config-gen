@@ -75,6 +75,8 @@ test('advanced mode reveals extra options', async ({ page }) => {
   await expect(page.locator('#z_rotation_distance')).toBeVisible();
   await expect(page.locator('#max_velocity')).toBeVisible();
   await expect(page.locator('#gantry_corners')).toBeVisible();
+  await expect(page.locator('#frame_outer_x')).toBeVisible();
+  await expect(page.locator('#frame_toolhead_width')).toBeVisible();
 });
 
 test('advanced mode validates measured geometry and Z drive overrides', async ({ page }) => {
@@ -154,6 +156,40 @@ test('custom machine and geometry overrides reach the generated config', async (
   expect(printerCfg).toContain('gear_ratio: 2:1');
   expect(printerCfg).toContain('   150,352');
   expect(printerCfg).toContain('   150,245');
+});
+
+test('measured frame and toolhead sizes produce a fit report', async ({ page }) => {
+  generationOnly();
+  test.setTimeout(180000);
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('#advanced-mode').check();
+  await page.fill('#frame_outer_x', '460');
+  await page.fill('#frame_outer_y', '460');
+  await page.fill('#frame_extrusion_width', '20');
+  await page.fill('#frame_gantry_x', '420');
+  await page.fill('#frame_gantry_y', '420');
+  await page.fill('#frame_toolhead_width', '100');
+  await page.fill('#frame_toolhead_depth', '100');
+  await page.fill('#frame_margin', '5');
+  await page.fill('#frame_rail_x', '300');
+  await page.fill('#frame_rail_y', '300');
+  await toReview(page);
+  await expect(page.locator('#step')).toContainText('Frame fit');
+  await expect(page.locator('#generate')).toBeEnabled();
+  await page.locator('#generate').click();
+  await expect(page.locator('#downloads a')).toHaveCount(7, { timeout: 120000 });
+
+  const report = await downloadText(page, 'FRAME_FIT.md');
+  expect(report).toContain('Frame clear opening | 420 mm | 420 mm');
+  expect(report).toContain('All supplied measurements pass');
+  const manifest = JSON.parse(await downloadText(page, 'manifest.json'));
+  expect(manifest.selection.frame).toEqual({
+    outer_x: '460', outer_y: '460', inner_x: '', inner_y: '',
+    rail_x: '300', rail_y: '300', gantry_x: '420', gantry_y: '420',
+    toolhead_width: '100', toolhead_depth: '100',
+    extrusion_width: '20', margin: '5',
+  });
 });
 
 test('the machine step no longer asks for a revision', async ({ page }) => {

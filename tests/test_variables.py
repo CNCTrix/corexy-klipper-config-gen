@@ -98,6 +98,18 @@ RESOLVE_FLAGS = {
     "rated_x": "--x-rated-current",
     "rated_y": "--y-rated-current",
     "rated_z": "--z-rated-current",
+    "frame_outer_x": "--frame-outer-x",
+    "frame_outer_y": "--frame-outer-y",
+    "frame_inner_x": "--frame-inner-x",
+    "frame_inner_y": "--frame-inner-y",
+    "frame_rail_x": "--rail-travel-x",
+    "frame_rail_y": "--rail-travel-y",
+    "frame_gantry_x": "--gantry-x",
+    "frame_gantry_y": "--gantry-y",
+    "frame_toolhead_width": "--toolhead-width",
+    "frame_toolhead_depth": "--toolhead-depth",
+    "frame_extrusion_width": "--extrusion-width",
+    "frame_margin": "--frame-margin",
 }
 
 REQUIRED_DATA_KEYS = {
@@ -724,6 +736,12 @@ class SelectionSweepTests(unittest.TestCase):
                 "--max-velocity", "450", "--max-accel", "6000",
                 "--max-z-velocity", "20", "--max-z-accel", "400",
                 "--square-corner-velocity", "8", "--no-starters",
+                "--frame-outer-x", "460", "--frame-outer-y", "460",
+                "--frame-inner-x", "420", "--frame-inner-y", "420",
+                "--rail-travel-x", "360", "--rail-travel-y", "340",
+                "--gantry-x", "420", "--gantry-y", "420",
+                "--toolhead-width", "100", "--toolhead-depth", "100",
+                "--extrusion-width", "20", "--frame-margin", "5",
             ]
         )
         selection = resolve_args(self.catalog, args)
@@ -747,6 +765,14 @@ class SelectionSweepTests(unittest.TestCase):
         self.assertEqual(selection.geometry["z_positions"], ["0,100", "360,100"])
         self.assertEqual(selection.defaults["z_rotation_distance"], "4")
         self.assertEqual(selection.defaults["z_gear_ratio"], "")
+        self.assertEqual(selection.frame_outer_x, "460")
+        self.assertEqual(selection.frame_inner_y, "420")
+        self.assertEqual(selection.frame_rail_x, "360")
+        self.assertEqual(selection.frame_gantry_y, "420")
+        self.assertEqual(selection.frame_toolhead_width, "100")
+        self.assertEqual(selection.frame_extrusion_width, "20")
+        self.assertEqual(selection.frame_margin, "5")
+        self.assertTrue(selection.frame_fit["checks"])
         config = render_printer_cfg(selection, TODAY)
         self.assertEqual(validate_config(config, selection).errors, [])
 
@@ -880,11 +906,17 @@ class ManifestFlagGuardTests(unittest.TestCase):
                 "--from-manifest", manifest, "--out", out,
                 "--z-positions", "30,95;320,95",
                 "--level-points", "40,95;300,95",
+                "--frame-inner-x", "420", "--frame-inner-y", "420",
+                "--toolhead-width", "100", "--toolhead-depth", "100",
+                "--frame-margin", "5",
             ])
             self.assertEqual(code, 0, err)
             config = (Path(out) / "printer.cfg").read_text(encoding="utf-8")
             self.assertIn("30,95", config)
             self.assertIn("300,95", config)
+            report = (Path(out) / "FRAME_FIT.md").read_text(encoding="utf-8")
+            self.assertIn("Frame inner X", report)
+            self.assertIn("420 mm", report)
 
     def test_matrix_and_manifest_cannot_be_combined(self):
         import tempfile

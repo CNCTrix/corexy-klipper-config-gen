@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .geometry import derive_geometry, parse_pairs
+from .geometry import derive_geometry, frame_fit, parse_pairs
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
@@ -350,6 +350,13 @@ def _number_text(value: Any, label: str, positive: bool = False) -> str:
     return f"{_number(value, label, positive=positive):g}"
 
 
+def _optional_text(value: Any, label: str, positive: bool = True) -> str:
+    """Normalise an optional measurement, keeping an empty value empty."""
+    if value is None or str(value).strip() == "":
+        return ""
+    return _number_text(value, label, positive=positive)
+
+
 def _gear_ratio(value: Any) -> str:
     """Validate a Klipper gear ratio, with ``none`` clearing the profile value."""
     text = str(value).strip().lower()
@@ -423,6 +430,19 @@ class Selection:
     xy_diag_y: str = "REPLACE_WITH_Y_DIAG_PIN"
     z_endstop_x: str = ""
     z_endstop_y: str = ""
+    frame_outer_x: str = ""
+    frame_outer_y: str = ""
+    frame_inner_x: str = ""
+    frame_inner_y: str = ""
+    frame_rail_x: str = ""
+    frame_rail_y: str = ""
+    frame_gantry_x: str = ""
+    frame_gantry_y: str = ""
+    frame_toolhead_width: str = ""
+    frame_toolhead_depth: str = ""
+    frame_extrusion_width: str = ""
+    frame_margin: str = ""
+    frame_fit: dict[str, Any] | None = None
     z_motor_count: int | None = None
     xy_drive: str = "ab"
     geometry_overrides: dict[str, list[str]] | None = None
@@ -640,6 +660,18 @@ class Catalog:
         filament: str | None = None,
         chamber_temp: str | None = None,
         xy_motor_mount: str | None = None,
+        frame_outer_x: str | None = None,
+        frame_outer_y: str | None = None,
+        frame_inner_x: str | None = None,
+        frame_inner_y: str | None = None,
+        frame_rail_x: str | None = None,
+        frame_rail_y: str | None = None,
+        frame_gantry_x: str | None = None,
+        frame_gantry_y: str | None = None,
+        frame_toolhead_width: str | None = None,
+        frame_toolhead_depth: str | None = None,
+        frame_extrusion_width: str | None = None,
+        frame_margin: str | None = None,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -954,6 +986,97 @@ class Catalog:
                     f"Bed ({bed} mm) is larger than build {axis} ({value} mm); "
                     "confirm the usable print area."
                 )
+
+        # Frame fit is a measured planning check, never a generated frame
+        # design: every dimension comes from the builder and the report only
+        # compares clearances and cut lengths with the selected build.
+        resolved_frame = {
+            "outer_x": _optional_text(frame_outer_x, "frame outer X"),
+            "outer_y": _optional_text(frame_outer_y, "frame outer Y"),
+            "inner_x": _optional_text(frame_inner_x, "frame inner X"),
+            "inner_y": _optional_text(frame_inner_y, "frame inner Y"),
+            "rail_x": _optional_text(frame_rail_x, "rail travel X"),
+            "rail_y": _optional_text(frame_rail_y, "rail travel Y"),
+            "gantry_x": _optional_text(frame_gantry_x, "X gantry length"),
+            "gantry_y": _optional_text(frame_gantry_y, "Y gantry length"),
+            "toolhead_width": _optional_text(frame_toolhead_width, "toolhead width"),
+            "toolhead_depth": _optional_text(frame_toolhead_depth, "toolhead depth"),
+            "extrusion_width": _optional_text(
+                frame_extrusion_width, "extrusion width"
+            ),
+            "margin": _optional_text(frame_margin, "frame margin", positive=False),
+        }
+        try:
+            fit = frame_fit(
+                bed_x=bed_number,
+                bed_y=bed_number,
+                build_x=float(build_x),
+                build_y=float(build_y),
+                outer_x=(
+                    float(resolved_frame["outer_x"])
+                    if resolved_frame["outer_x"]
+                    else None
+                ),
+                outer_y=(
+                    float(resolved_frame["outer_y"])
+                    if resolved_frame["outer_y"]
+                    else None
+                ),
+                inner_x=(
+                    float(resolved_frame["inner_x"])
+                    if resolved_frame["inner_x"]
+                    else None
+                ),
+                inner_y=(
+                    float(resolved_frame["inner_y"])
+                    if resolved_frame["inner_y"]
+                    else None
+                ),
+                rail_travel_x=(
+                    float(resolved_frame["rail_x"])
+                    if resolved_frame["rail_x"]
+                    else None
+                ),
+                rail_travel_y=(
+                    float(resolved_frame["rail_y"])
+                    if resolved_frame["rail_y"]
+                    else None
+                ),
+                gantry_x=(
+                    float(resolved_frame["gantry_x"])
+                    if resolved_frame["gantry_x"]
+                    else None
+                ),
+                gantry_y=(
+                    float(resolved_frame["gantry_y"])
+                    if resolved_frame["gantry_y"]
+                    else None
+                ),
+                toolhead_width=(
+                    float(resolved_frame["toolhead_width"])
+                    if resolved_frame["toolhead_width"]
+                    else None
+                ),
+                toolhead_depth=(
+                    float(resolved_frame["toolhead_depth"])
+                    if resolved_frame["toolhead_depth"]
+                    else None
+                ),
+                extrusion_width=(
+                    float(resolved_frame["extrusion_width"])
+                    if resolved_frame["extrusion_width"]
+                    else None
+                ),
+                margin=(
+                    float(resolved_frame["margin"])
+                    if resolved_frame["margin"]
+                    else 0.0
+                ),
+            )
+        except ValueError as exc:
+            raise ConfigError(str(exc), reason="frame-fit", field="frame") from exc
+        if fit is not None:
+            compat_warnings.extend(fit.warnings)
 
         if board_id not in self.boards:
             raise ConfigError(
@@ -1623,6 +1746,19 @@ class Catalog:
             bed_thermistor=resolved_thermistor,
             xy_pulley=resolved_pulley,
             filament=resolved_filament,
+            frame_outer_x=resolved_frame["outer_x"],
+            frame_outer_y=resolved_frame["outer_y"],
+            frame_inner_x=resolved_frame["inner_x"],
+            frame_inner_y=resolved_frame["inner_y"],
+            frame_rail_x=resolved_frame["rail_x"],
+            frame_rail_y=resolved_frame["rail_y"],
+            frame_gantry_x=resolved_frame["gantry_x"],
+            frame_gantry_y=resolved_frame["gantry_y"],
+            frame_toolhead_width=resolved_frame["toolhead_width"],
+            frame_toolhead_depth=resolved_frame["toolhead_depth"],
+            frame_extrusion_width=resolved_frame["extrusion_width"],
+            frame_margin=resolved_frame["margin"],
+            frame_fit=fit.as_dict() if fit is not None else None,
             hv_roles=hv_roles,
             geometry_overrides=geometry_overrides or None,
             defaults_overrides=defaults_overrides or None,
