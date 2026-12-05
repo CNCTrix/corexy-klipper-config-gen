@@ -475,7 +475,9 @@ function sanitizeState() {
     state.bed_thermistor = '';
   }
   if (!['24', '48'].includes(state.psu_voltage)) state.psu_voltage = '24';
-  if (state.psu_voltage === '48' && !(hvDriversReady(board) && (board.supply || {}).driver_hv)) {
+  if (state.psu_voltage === '48'
+    && !(hvDriversReady(variantDriver(board, state.variant))
+      && variantSupply(board, state.variant).driver_hv)) {
     state.psu_voltage = '24';
   }
   if (!['yes', 'no'].includes(state.starters)) state.starters = 'yes';
@@ -755,20 +757,35 @@ function renderMachine() {
 // maps HV-rated parts (TMC5160/TMC2160) to its HV sockets; the generator would
 // otherwise emit 24 V TMC2209 sections on a 48 V rail.
 const HV_DRIVER_TYPES = ['tmc5160', 'tmc2160'];
-function hvDriversReady(board) {
-  const driver = board.driver || {};
+function hvDriversReady(driver) {
+  driver = driver || {};
   const types = [driver.type, (driver.hv || {}).type].concat(
     Object.values(driver.per_motor || {}).map((entry) => (entry || {}).type),
   );
   return types.some((type) => HV_DRIVER_TYPES.includes(String(type || '').toLowerCase()));
 }
 
+// Board versions can override supply and driver facts: the Spider 1.x has no
+// 60 V socket, so 48 V must disappear for that version.
+function boardVariant(board, variantId) {
+  return (board.variants || []).find((v) => v.id === variantId)
+    || (board.variants || [])[0] || {};
+}
+function variantSupply(board, variantId) {
+  const variant = boardVariant(board, variantId);
+  return { ...(board.supply || {}), ...((variant.override || {}).supply || {}) };
+}
+function variantDriver(board, variantId) {
+  const variant = boardVariant(board, variantId);
+  return { ...(board.driver || {}), ...((variant.override || {}).driver || {}) };
+}
+
 function renderBoard() {
   const board = data.boards.find((b) => b.id === state.board) || data.boards[0];
   const variants = board.variants.map((v) => [v.id, v.label]);
   const firmware = board.firmware_options.map((f) => [f.id, f.label]);
-  const supply = board.supply || {};
-  const hvReady = hvDriversReady(board);
+  const supply = variantSupply(board, state.variant);
+  const hvReady = hvDriversReady(variantDriver(board, state.variant));
   const supplyField = supply.driver_hv && hvReady
     ? select('psu_voltage', 'Motor supply voltage', [
       ['24', '24 V — one supply for everything'],
@@ -789,11 +806,13 @@ function renderBoard() {
     </div>`;
   bind('board', 'board', () => {
     state.variant = ''; state.firmware = ''; state.can_adapter = '';
-    if (!(board.supply || {}).driver_hv) state.psu_voltage = '24';
+    if (!variantSupply(board, '').driver_hv) state.psu_voltage = '24';
     reconcileDrive();
   });
   bind('psu_voltage', 'psu_voltage');
-  bind('variant', 'variant');
+  bind('variant', 'variant', () => {
+    if (!variantSupply(board, state.variant).driver_hv) state.psu_voltage = '24';
+  });
   bind('firmware', 'firmware');
 }
 

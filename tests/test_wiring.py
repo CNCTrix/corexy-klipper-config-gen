@@ -476,6 +476,21 @@ class WiringPlanTests(unittest.TestCase):
         self.assertIn("The bundle puts 48 V on the X, Y sockets only", text)
         self.assertIn("Board note: Only the two TMC5160 sockets take 48 V", text)
 
+    def test_48v_follows_the_board_version(self):
+        def plan(variant: str) -> str:
+            selection = self.catalog.resolve(
+                "flying_gantry", "r2_d", "350", "spider", variant, None,
+                None, None, None, None, psu_voltage="48",
+            )
+            return render_wiring_md(selection, TODAY)
+
+        # Spider 1.0/1.1 has no 60 V socket; 2.2 does, on X and Y.
+        with self.assertRaises(ConfigError) as caught:
+            plan("v1_1")
+        self.assertIn("no recorded 48 V driver input", str(caught.exception))
+        text = plan("v2_2")
+        self.assertIn("The bundle puts 48 V on the X, Y sockets only", text)
+
     def test_48v_is_rejected_without_a_recorded_hv_driver_input(self):
         with self.assertRaises(ConfigError) as caught:
             self.plan(board="octopus_v1_1", psu_voltage="48")
@@ -485,9 +500,9 @@ class WiringPlanTests(unittest.TestCase):
         self.assertIn("onboard 48 V drivers run from the HV rail", text)
 
     def test_48v_maps_hv_driver_pins_per_board(self):
-        def config(board: str) -> str:
+        def config(board: str, variant: str | None = None) -> str:
             selection = self.catalog.resolve(
-                "flying_gantry", "r2_d", "350", board, None, None,
+                "flying_gantry", "r2_d", "350", board, variant, None,
                 "btt_ebb36_gen2", None, "can", None, psu_voltage="48",
             )
             return render_printer_cfg(selection, TODAY)
@@ -517,7 +532,7 @@ class WiringPlanTests(unittest.TestCase):
         self.assertIn(
             "[tmc5160 stepper_z3]\nspi_bus: spi3_PB5_PB4_PB3\ncs_pin: PG2", super8
         )
-        spider = config("spider")
+        spider = config("spider", "v2_2")
         self.assertIn(
             "[tmc5160 stepper_y]\ncs_pin: PE15\nspi_software_miso_pin: PE13\n"
             "spi_software_mosi_pin: PE14\nspi_software_sclk_pin: PE12",
@@ -525,6 +540,14 @@ class WiringPlanTests(unittest.TestCase):
         )
         # Only X and Y are 48 V sockets on the Spider; the rest keep 24 V drivers.
         self.assertIn("[tmc2209 stepper_z]\nuart_pin: PD10", spider)
+        spider_v3 = config("spider_v3_0")
+        self.assertIn(
+            "[tmc5160 stepper_x]\ncs_pin: PE7\nspi_software_miso_pin: PE13\n"
+            "spi_software_mosi_pin: PE14\nspi_software_sclk_pin: PE12",
+            spider_v3,
+        )
+        # M1 and M2 are the only 60 V sockets, so Z stays on its TMC2209.
+        self.assertIn("[tmc2209 stepper_z]\nuart_pin: PD10", spider_v3)
         king = config("spider_king")
         self.assertIn(
             "[tmc5160 stepper_x]\ncs_pin: PD2\nspi_software_miso_pin: PE13\n"

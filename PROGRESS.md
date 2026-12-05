@@ -12,7 +12,7 @@ Updated: 2026-12-05
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`;
   every action is pinned by commit SHA and Dependabot proposes weekly bumps.
-- **Tests:** `unittest` (371 tests, 8 skipped without Klipper env vars) and Playwright (144 tests; 129 run, 15 Android generation/offline tests skip).
+- **Tests:** `unittest` (376 tests, 8 skipped without Klipper env vars) and Playwright (144 tests; 129 run, 15 Android generation/offline tests skip).
 
 ## What works
 
@@ -64,7 +64,8 @@ Updated: 2026-12-05
 ## Bugs / known gaps
 
 - 48 V maps TMC5160 on Kraken, Leviathan, Octopus Pro, Manta M8P, Octopus Max EZ,
-  Super8/Pro, Spider X/Y, Spider King X/X2/Y (55 V sockets) and Super 8 HV (all eight).
+  Super8/Pro, Spider 2.2/3.0 X/Y (v3.0 M1/M2), Spider King X/X2/Y (55 V) and Super 8 HV (all eight);
+  a board version can override supply, so Spider 1.x rejects 48 V.
 - The Actions form can't hide inapplicable fields; Klipper loading proves configs load, not that pins exist (pins are parity-checked, documented variants exempt).
 - Motor ratings are vendor continuous values; check an unusual motor against its label. Fysetc Spider/King/v3.0 and MKS Monster8 publish no BED current, so plans state 10 A. The Slice 450 thermistor is end-of-life; it stays as a labeled legacy choice, not a current recommendation.
 - `printer.cfg` uses the lower of the hotend rating and its thermistor limit (104GT-2 and 104NT reach 300 °C, Klipper's Generic 3950 table stops at 250 °C) and warns when they differ, so no config is emitted above its sensor.

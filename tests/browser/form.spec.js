@@ -656,10 +656,16 @@ test('48 V is offered only when the board records HV drivers', async ({ page }) 
   await expect(page.locator('#wizard')).toBeVisible();
   await page.locator('#advanced-mode').check();
   await page.locator('#next').click();
-  await page.selectOption('#board', 'spider_king');
+  await page.selectOption('#board', 'octopus_v1_1');
   await expect(page.locator('#psu_voltage')).toHaveCount(0);
-  await expect(page.locator('#step')).toContainText('HV driver socket map is not recorded');
-  await page.selectOption('#board', 'octopus_pro_v1_1');
+  await expect(page.locator('#step')).toContainText('records no high-voltage driver input');
+  await page.selectOption('#board', 'spider_king');
+  await expect(page.locator('#psu_voltage')).toBeVisible();
+  // Spider 1.x has no 60 V socket; v2.2 does.
+  await page.selectOption('#board', 'spider');
+  await page.selectOption('#variant', 'v1_1');
+  await expect(page.locator('#psu_voltage')).toHaveCount(0);
+  await page.selectOption('#variant', 'v2_2');
   await expect(page.locator('#psu_voltage')).toBeVisible();
 });
 
