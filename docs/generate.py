@@ -25,6 +25,7 @@ from corexycfg.model import Catalog, ConfigError, awd_needs_toolhead
 MANIFEST_SCHEMA_VERSION = 1
 from corexycfg.render import (
     render_firmware_md,
+    render_frame_fit_md,
     render_macros_cfg,
     render_wiring_md,
     render_printer_cfg,
@@ -61,7 +62,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--from-manifest",
         help=(
             "regenerate a bundle from its manifest.json instead of passing options; "
-            "--gantry-corners, --z-positions and --level-points still apply"
+            "--gantry-corners, --z-positions, --level-points and the frame "
+            "measurements still apply"
         ),
     )
     parser.add_argument("--printer", help="printer id (see --list)")
@@ -70,6 +72,95 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--build-x", help="build area X in mm (default: bed size)")
     parser.add_argument("--build-y", help="build area Y in mm (default: bed size)")
     parser.add_argument("--build-z", help="build area Z in mm (default: family preset)")
+    parser.add_argument(
+        "--frame-outer-x",
+        metavar="MM",
+        help="measured frame outer width in mm (outside faces of the extrusions)",
+    )
+    parser.add_argument(
+        "--frame-outer-y",
+        metavar="MM",
+        help="measured frame outer depth in mm (outside faces of the extrusions)",
+    )
+    parser.add_argument(
+        "--frame-outer-z",
+        metavar="MM",
+        help="measured frame outer height in mm (outside faces of the extrusions)",
+    )
+    parser.add_argument(
+        "--frame-inner-x",
+        metavar="MM",
+        help="measured clear frame opening in X in mm (between the extrusions)",
+    )
+    parser.add_argument(
+        "--frame-inner-y",
+        metavar="MM",
+        help="measured clear frame opening in Y in mm (between the extrusions)",
+    )
+    parser.add_argument(
+        "--frame-inner-z",
+        metavar="MM",
+        help="measured clear internal frame height in mm (between top and bottom extrusions)",
+    )
+    parser.add_argument(
+        "--rail-travel-x",
+        metavar="MM",
+        help="usable X linear-rail travel in mm (not the rail's overall length)",
+    )
+    parser.add_argument(
+        "--rail-travel-y",
+        metavar="MM",
+        help="usable Y linear-rail travel in mm (not the rail's overall length)",
+    )
+    parser.add_argument(
+        "--gantry-x",
+        metavar="MM",
+        help="measured X gantry extrusion cut length in mm",
+    )
+    parser.add_argument(
+        "--gantry-y",
+        metavar="MM",
+        help="measured Y gantry extrusion cut length in mm",
+    )
+    parser.add_argument(
+        "--toolhead-width",
+        metavar="MM",
+        help="measured toolhead carriage width in mm, including fans and probe",
+    )
+    parser.add_argument(
+        "--toolhead-depth",
+        metavar="MM",
+        help="measured toolhead carriage depth in mm, including fans and probe",
+    )
+    parser.add_argument(
+        "--toolhead-clearance",
+        action="append",
+        metavar="NAME,LEFT,RIGHT,FRONT,BACK[,HEIGHT]",
+        help=(
+            "per-toolhead clearance from the nozzle to each carriage edge in mm; "
+            "repeat for a toolchanger. Do not combine with --toolhead-width/depth"
+        ),
+    )
+    parser.add_argument(
+        "--chamber-item",
+        action="append",
+        metavar="NAME,WALL,WIDTH,DEPTH,HEIGHT[,QTY]",
+        help=(
+            "measured chamber equipment envelope; wall is left, right, front, rear, "
+            "floor, ceiling or external. Repeat for a PTC heater, filter, fan, CPAP "
+            "blower or other item"
+        ),
+    )
+    parser.add_argument(
+        "--extrusion-width",
+        metavar="MM",
+        help="frame extrusion profile width in mm, used to convert outer and inner sizes",
+    )
+    parser.add_argument(
+        "--frame-margin",
+        metavar="MM",
+        help="clearance to leave at each bed edge in the frame fit check (default 0)",
+    )
     parser.add_argument("--board", help="mainboard id (see --list)")
     parser.add_argument("--variant", help="board variant id (default: first for the board)")
     parser.add_argument("--firmware", help="firmware option id (default: variant default)")
@@ -372,6 +463,13 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
     (out_dir / "VERIFY.md").write_text(
         render_verify_md(selection, str(out_dir)), encoding="utf-8"
     )
+    frame_report = render_frame_fit_md(selection)
+    frame_path = out_dir / "FRAME_FIT.md"
+    if frame_report:
+        frame_path.write_text(frame_report, encoding="utf-8")
+    elif frame_path.exists():
+        # Regenerating without frame measurements must not leave a stale report.
+        frame_path.unlink()
     manifest = {
         "schema_version": MANIFEST_SCHEMA_VERSION,
         "generator_version": __version__,
@@ -426,6 +524,24 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
             },
             "filament": selection.filament,
             "xy_pulley": selection.xy_pulley,
+            "frame": {
+                "outer_x": selection.frame_outer_x,
+                "outer_y": selection.frame_outer_y,
+                "outer_z": selection.frame_outer_z,
+                "inner_x": selection.frame_inner_x,
+                "inner_y": selection.frame_inner_y,
+                "inner_z": selection.frame_inner_z,
+                "rail_x": selection.frame_rail_x,
+                "rail_y": selection.frame_rail_y,
+                "gantry_x": selection.frame_gantry_x,
+                "gantry_y": selection.frame_gantry_y,
+                "toolhead_width": selection.frame_toolhead_width,
+                "toolhead_depth": selection.frame_toolhead_depth,
+                "toolheads": selection.frame_toolhead_clearances or [],
+                "chamber_items": selection.frame_chamber_items or [],
+                "extrusion_width": selection.frame_extrusion_width,
+                "margin": selection.frame_margin,
+            },
             "geometry": selection.geometry_overrides,
             "machine": selection.defaults_overrides,
             "motion_motors": {
@@ -530,6 +646,22 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         rated_x=args.x_rated_current,
         rated_y=args.y_rated_current,
         rated_z=args.z_rated_current,
+        frame_outer_x=args.frame_outer_x,
+        frame_outer_y=args.frame_outer_y,
+        frame_outer_z=args.frame_outer_z,
+        frame_inner_x=args.frame_inner_x,
+        frame_inner_y=args.frame_inner_y,
+        frame_inner_z=args.frame_inner_z,
+        frame_rail_x=args.rail_travel_x,
+        frame_rail_y=args.rail_travel_y,
+        frame_gantry_x=args.gantry_x,
+        frame_gantry_y=args.gantry_y,
+        frame_toolhead_width=args.toolhead_width,
+        frame_toolhead_depth=args.toolhead_depth,
+        frame_toolhead_clearances=args.toolhead_clearance,
+        frame_chamber_items=args.chamber_item,
+        frame_extrusion_width=args.extrusion_width,
+        frame_margin=args.frame_margin,
     )
 
 
@@ -574,6 +706,22 @@ def selection_from_manifest(
     gantry_corners: str | None = None,
     z_positions: str | None = None,
     level_points: str | None = None,
+    frame_outer_x: str | None = None,
+    frame_outer_y: str | None = None,
+    frame_outer_z: str | None = None,
+    frame_inner_x: str | None = None,
+    frame_inner_y: str | None = None,
+    frame_inner_z: str | None = None,
+    frame_rail_x: str | None = None,
+    frame_rail_y: str | None = None,
+    frame_gantry_x: str | None = None,
+    frame_gantry_y: str | None = None,
+    frame_toolhead_width: str | None = None,
+    frame_toolhead_depth: str | None = None,
+    frame_toolhead_clearances: list[str] | None = None,
+    frame_chamber_items: list[str] | None = None,
+    frame_extrusion_width: str | None = None,
+    frame_margin: str | None = None,
 ):
     """Rebuild a selection from a bundle's manifest.json.
 
@@ -617,6 +765,7 @@ def selection_from_manifest(
     bed_thermistor = components.get("bed_thermistor")
     xy_pulley = selection.get("xy_pulley")
     filament = selection.get("filament")
+    frame = selection.get("frame") or {}
     probe = catalog.probes.get(selection.get("probe")) or {}
     return catalog.resolve(
         selection.get("printer"),
@@ -683,6 +832,64 @@ def selection_from_manifest(
         bed_thermistor=bed_thermistor,
         xy_pulley=xy_pulley,
         filament=filament,
+        frame_outer_x=(
+            frame_outer_x if frame_outer_x is not None else frame.get("outer_x")
+        ),
+        frame_outer_y=(
+            frame_outer_y if frame_outer_y is not None else frame.get("outer_y")
+        ),
+        frame_outer_z=(
+            frame_outer_z if frame_outer_z is not None else frame.get("outer_z")
+        ),
+        frame_inner_x=(
+            frame_inner_x if frame_inner_x is not None else frame.get("inner_x")
+        ),
+        frame_inner_y=(
+            frame_inner_y if frame_inner_y is not None else frame.get("inner_y")
+        ),
+        frame_inner_z=(
+            frame_inner_z if frame_inner_z is not None else frame.get("inner_z")
+        ),
+        frame_rail_x=(
+            frame_rail_x if frame_rail_x is not None else frame.get("rail_x")
+        ),
+        frame_rail_y=(
+            frame_rail_y if frame_rail_y is not None else frame.get("rail_y")
+        ),
+        frame_gantry_x=(
+            frame_gantry_x if frame_gantry_x is not None else frame.get("gantry_x")
+        ),
+        frame_gantry_y=(
+            frame_gantry_y if frame_gantry_y is not None else frame.get("gantry_y")
+        ),
+        frame_toolhead_width=(
+            frame_toolhead_width
+            if frame_toolhead_width is not None
+            else frame.get("toolhead_width")
+        ),
+        frame_toolhead_depth=(
+            frame_toolhead_depth
+            if frame_toolhead_depth is not None
+            else frame.get("toolhead_depth")
+        ),
+        frame_toolhead_clearances=(
+            frame_toolhead_clearances
+            if frame_toolhead_clearances is not None
+            else frame.get("toolheads")
+        ),
+        frame_chamber_items=(
+            frame_chamber_items
+            if frame_chamber_items is not None
+            else frame.get("chamber_items")
+        ),
+        frame_extrusion_width=(
+            frame_extrusion_width
+            if frame_extrusion_width is not None
+            else frame.get("extrusion_width")
+        ),
+        frame_margin=(
+            frame_margin if frame_margin is not None else frame.get("margin")
+        ),
     )
 
 def matrix_selections(catalog: Catalog):
@@ -842,7 +1049,8 @@ def main(argv: list[str] | None = None) -> int:
                     f"--from-manifest reads the selection from the manifest, so "
                     f"{', '.join(ignored)} would be ignored; drop "
                     f"{'them' if len(ignored) > 1 else 'it'}. Only --out, "
-                    "--gantry-corners, --z-positions and --level-points apply"
+                    "--gantry-corners, --z-positions, --level-points and the frame "
+                    "measurements apply"
                 )
             manifest_payload = read_manifest(Path(args.from_manifest))
             selection = selection_from_manifest(
@@ -851,6 +1059,22 @@ def main(argv: list[str] | None = None) -> int:
                 gantry_corners=args.gantry_corners,
                 z_positions=args.z_positions,
                 level_points=args.level_points,
+                frame_outer_x=args.frame_outer_x,
+                frame_outer_y=args.frame_outer_y,
+                frame_outer_z=args.frame_outer_z,
+                frame_inner_x=args.frame_inner_x,
+                frame_inner_y=args.frame_inner_y,
+                frame_inner_z=args.frame_inner_z,
+                frame_rail_x=args.rail_travel_x,
+                frame_rail_y=args.rail_travel_y,
+                frame_gantry_x=args.gantry_x,
+                frame_gantry_y=args.gantry_y,
+                frame_toolhead_width=args.toolhead_width,
+                frame_toolhead_depth=args.toolhead_depth,
+                frame_toolhead_clearances=args.toolhead_clearance,
+                frame_chamber_items=args.chamber_item,
+                frame_extrusion_width=args.extrusion_width,
+                frame_margin=args.frame_margin,
             )
             out_dir = Path(args.out)
             if args.out == parser.get_default("out"):

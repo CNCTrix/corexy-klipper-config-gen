@@ -693,5 +693,28 @@
     ],
     "answer": "Seconds PRINT_START waits after the bed reaches temperature before homing and meshing, so the frame and bed settle. 120 s is the default and 0 skips it. The value lives in essential_macros.cfg as variable_soak and can be overridden per print with SOAK= from the slicer.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#bed-heat-soak"
+  },
+  {
+    "id": "frame_fit",
+    "title": "Frame fit check",
+    "keywords": [
+      "frame",
+      "outer",
+      "inner",
+      "rail",
+      "travel",
+      "gantry",
+      "toolhead",
+      "toolheads",
+      "ptc",
+      "heater",
+      "filter",
+      "fan",
+      "cpap",
+      "extrusion",
+      "clearance"
+    ],
+    "answer": "Optional measured check, not a frame design. Enter the frame outer or clear inner size in X, Y and Z, usable rail travel, gantry cut lengths, and each toolhead's left/right/front/back clearance from the nozzle with its fans and probe fitted. Add chamber equipment as name,wall,width,depth,height[,quantity]; a rear PTC heater or filter adds its depth to the required Y opening, a side fan adds its width, and an external CPAP blower is recorded but not counted inside. The report converts outer and inner sizes with the extrusion width, compares the opening, travel and gantry lengths with the bed and build area, checks wall length, floor/ceiling area and inner height, and writes FRAME_FIT.md. It does not generate cut lists, choose an extrusion series, lay out mounts or check airflow, heat output, the bed stack, panels or doors.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#frame-fit-check"
   }
 ]
