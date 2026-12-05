@@ -13,8 +13,11 @@ from typing import Any
 
 from .geometry import (
     ChamberItem,
+    FrameCutList,
+    JOINT_MODES,
     ToolheadClearance,
     derive_geometry,
+    frame_cut_list,
     frame_fit,
     parse_pairs,
 )
@@ -450,6 +453,9 @@ class Selection:
     frame_toolhead_depth: str = ""
     frame_toolhead_clearances: list[str] | None = None
     frame_chamber_items: list[str] | None = None
+    frame_joint: str = "x_continuous"
+    frame_corner_cube: str = ""
+    frame_cut: dict[str, Any] | None = None
     frame_extrusion_width: str = ""
     frame_margin: str = ""
     frame_fit: dict[str, Any] | None = None
@@ -684,6 +690,8 @@ class Catalog:
         frame_toolhead_depth: str | None = None,
         frame_toolhead_clearances: list[str] | None = None,
         frame_chamber_items: list[str] | None = None,
+        frame_joint: str | None = None,
+        frame_corner_cube: str | None = None,
         frame_extrusion_width: str | None = None,
         frame_margin: str | None = None,
     ) -> Selection:
@@ -1020,6 +1028,10 @@ class Catalog:
             "extrusion_width": _optional_text(
                 frame_extrusion_width, "extrusion width"
             ),
+            "joint": (frame_joint or "x_continuous").strip().lower(),
+            "corner_cube": _optional_text(
+                frame_corner_cube, "corner cube", positive=True
+            ),
             "margin": _optional_text(frame_margin, "frame margin", positive=False),
         }
         toolhead_clearances: list[ToolheadClearance] = []
@@ -1045,6 +1057,13 @@ class Catalog:
         ):
             raise ConfigError(
                 "use either per-toolhead clearance or toolhead width/depth, not both",
+                reason="frame-fit",
+                field="frame",
+            )
+        if resolved_frame["joint"] not in JOINT_MODES:
+            raise ConfigError(
+                f"frame joint {resolved_frame['joint']!r} is not one of "
+                f"{', '.join(JOINT_MODES)}",
                 reason="frame-fit",
                 field="frame",
             )
@@ -1131,6 +1150,41 @@ class Catalog:
             raise ConfigError(str(exc), reason="frame-fit", field="frame") from exc
         if fit is not None:
             compat_warnings.extend(fit.warnings)
+        cut: FrameCutList | None = None
+        if (
+            fit is not None
+            and fit.outer_x is not None
+            and fit.outer_y is not None
+            and fit.outer_z is not None
+            and fit.extrusion_width is not None
+        ):
+            try:
+                cut = frame_cut_list(
+                    outer_x=fit.outer_x,
+                    outer_y=fit.outer_y,
+                    outer_z=fit.outer_z,
+                    extrusion_width=fit.extrusion_width,
+                    joint=resolved_frame["joint"],
+                    corner_cube=(
+                        float(resolved_frame["corner_cube"])
+                        if resolved_frame["corner_cube"]
+                        else None
+                    ),
+                    gantry_x=(
+                        float(resolved_frame["gantry_x"])
+                        if resolved_frame["gantry_x"]
+                        else None
+                    ),
+                    gantry_y=(
+                        float(resolved_frame["gantry_y"])
+                        if resolved_frame["gantry_y"]
+                        else None
+                    ),
+                )
+            except ValueError as exc:
+                raise ConfigError(
+                    str(exc), reason="frame-fit", field="frame"
+                ) from exc
 
         if board_id not in self.boards:
             raise ConfigError(
@@ -1818,6 +1872,9 @@ class Catalog:
             frame_chamber_items=(
                 [item.as_text() for item in chamber_items] or None
             ),
+            frame_joint=resolved_frame["joint"],
+            frame_corner_cube=resolved_frame["corner_cube"],
+            frame_cut=cut.as_dict() if cut is not None else None,
             frame_extrusion_width=resolved_frame["extrusion_width"],
             frame_margin=resolved_frame["margin"],
             frame_fit=fit.as_dict() if fit is not None else None,

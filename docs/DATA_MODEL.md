@@ -52,8 +52,16 @@ size and a clear opening with `outer = inner + 2 x extrusion`, then compares the
 opening, rail travel and gantry cut lengths with
 `max(bed, build) + toolhead clearance + wall equipment protrusion + 2 x margin`.
 Wall length, floor/ceiling area and inner height are checked separately. The
-report is `FRAME_FIT.md`; it is a planning check, not a frame design, mounting
-layout or cut list, and the generator never invents a frame dimension.
+report is `FRAME_FIT.md`; it is a planning check, not a frame design or mounting
+layout, and the generator never invents a frame dimension.
+
+`selection.frame.joint` (`x_continuous`, `y_continuous` or `corner_cube`) and
+`selection.frame.corner_cube` select the extrusion joint. When the outside
+X/Y/Z, extrusion width and joint are present, `corexycfg.geometry.frame_cut_list`
+derives four X rails, four Y rails and four posts (plus any measured gantry
+beams) and `CUT_LIST.md` records the arithmetic. These are calculated cuts for
+the stated joint, not a structural check; kerf, tapping, panel grooves, mitres
+and the bed/gantry layout are outside it.
 
 `leveling` selects both the emitted Klipper section and the command used in the
 `G32` macro. `z_motors` determines how many `stepper_*` sections are rendered;
@@ -302,7 +310,8 @@ selection            printer, revision, bed/build area, board, variant, firmware
                      motion_motors (per axis: a catalog id or custom rating)
                      probe_pins/probe_offsets, diag_pins, z_endstop, bed_soak,
                      frame (optional outer/inner/rail/gantry measurements,
-                            per-toolhead clearances and chamber equipment)
+                            joint/corner_cube, per-toolhead clearances and
+                            chamber equipment; CUT_LIST.md when cuts apply)
                      power (bed type and watts, hotend_watts, psu_voltage,
                             enclosed, chamber_temp and xy_motor_mount)
                      geometry (gantry_corners, z_positions or points overrides)

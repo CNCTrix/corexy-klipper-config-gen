@@ -7,7 +7,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from corexycfg.geometry import ChamberItem, ToolheadClearance, frame_fit
+from corexycfg.geometry import (
+    ChamberItem,
+    ToolheadClearance,
+    frame_cut_list,
+    frame_fit,
+)
 from corexycfg.model import Catalog, ConfigError
 from corexycfg.render import render_frame_fit_md
 from generate import selection_from_manifest, write_bundle
@@ -188,6 +193,50 @@ class FrameFitMathTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ChamberItem.parse("Filter,rear,0,60,120")
 
+    def test_x_continuous_cut_list(self):
+        cut = frame_cut_list(
+            outer_x=480, outer_y=520, outer_z=500, extrusion_width=20,
+            joint="x_continuous", gantry_x=440, gantry_y=480,
+        )
+        self.assertEqual(
+            [(piece.name, piece.quantity, piece.length_mm) for piece in cut.pieces],
+            [
+                ("X rail, full width", 4, 480),
+                ("Y rail, between X rails", 4, 480),
+                ("Corner post", 4, 460),
+            ],
+        )
+        self.assertEqual(cut.frame_total_mm, 5680)
+        self.assertEqual(cut.measured_total_mm, 920)
+
+    def test_y_continuous_and_corner_cube_cut_lists(self):
+        y_cut = frame_cut_list(
+            outer_x=480, outer_y=520, outer_z=500, extrusion_width=20,
+            joint="y_continuous",
+        )
+        self.assertEqual(y_cut.pieces[0].length_mm, 520)
+        self.assertEqual(y_cut.pieces[1].length_mm, 440)
+        cube_cut = frame_cut_list(
+            outer_x=480, outer_y=520, outer_z=500, extrusion_width=20,
+            joint="corner_cube", corner_cube=20,
+        )
+        self.assertEqual(
+            [piece.length_mm for piece in cube_cut.pieces], [440, 480, 460]
+        )
+        self.assertEqual(cube_cut.frame_total_mm, 5520)
+
+    def test_cut_list_rejects_an_unknown_joint_or_too_large_cube(self):
+        with self.assertRaises(ValueError):
+            frame_cut_list(
+                outer_x=480, outer_y=520, outer_z=500, extrusion_width=20,
+                joint="miter",
+            )
+        with self.assertRaises(ValueError):
+            frame_cut_list(
+                outer_x=480, outer_y=520, outer_z=500, extrusion_width=20,
+                joint="corner_cube", corner_cube=300,
+            )
+
     def test_no_measurements_means_no_report(self):
         self.assertIsNone(
             frame_fit(bed_x=300, bed_y=300, build_x=300, build_y=300)
@@ -228,6 +277,7 @@ class FrameFitSelectionTests(unittest.TestCase):
                 "CPAP blower,external,120,100,80,1",
             ],
             frame_margin="5",
+            frame_joint="x_continuous",
         )
 
     def test_resolved_values_are_normalised(self):
@@ -240,24 +290,30 @@ class FrameFitSelectionTests(unittest.TestCase):
         self.assertTrue(
             all(check["ok"] for check in self.selection.frame_fit["checks"])
         )
+        self.assertEqual(self.selection.frame_cut["frame_total_mm"], 5600.0)
 
     def test_manifest_round_trip_and_report(self):
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp)
             manifest = write_bundle(self.selection, bundle, TODAY)
             self.assertTrue((bundle / "FRAME_FIT.md").exists())
+            self.assertTrue((bundle / "CUT_LIST.md").exists())
             self.assertIn("Frame fit check", render_frame_fit_md(self.selection))
+            self.assertIn("Extrusion cut list", (bundle / "CUT_LIST.md").read_text(encoding="utf-8"))
             self.assertEqual(
                 manifest["selection"]["frame"]["outer_x"], "460"
             )
+            self.assertEqual(manifest["selection"]["frame"]["joint"], "x_continuous")
             restored = selection_from_manifest(self.catalog, manifest)
         self.assertEqual(restored.frame_fit, self.selection.frame_fit)
+        self.assertEqual(restored.frame_cut, self.selection.frame_cut)
         for field in (
             "frame_outer_x", "frame_outer_y", "frame_inner_x", "frame_inner_y",
             "frame_outer_z", "frame_inner_z",
             "frame_rail_x", "frame_rail_y", "frame_gantry_x", "frame_gantry_y",
             "frame_toolhead_width", "frame_toolhead_depth",
             "frame_toolhead_clearances", "frame_chamber_items",
+            "frame_joint", "frame_corner_cube", "frame_cut",
             "frame_extrusion_width", "frame_margin",
         ):
             self.assertEqual(getattr(restored, field), getattr(self.selection, field))
@@ -267,17 +323,24 @@ class FrameFitSelectionTests(unittest.TestCase):
             bundle = Path(tmp)
             write_bundle(self.selection, bundle, TODAY)
             self.assertTrue((bundle / "FRAME_FIT.md").exists())
+            self.assertTrue((bundle / "CUT_LIST.md").exists())
             plain = self.catalog.resolve(
                 "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None
             )
             write_bundle(plain, bundle, TODAY)
             self.assertFalse((bundle / "FRAME_FIT.md").exists())
+            self.assertFalse((bundle / "CUT_LIST.md").exists())
 
     def test_a_bad_frame_measurement_is_a_config_error(self):
         with self.assertRaises(ConfigError):
             self.catalog.resolve(
                 "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
                 frame_outer_x="400", frame_inner_x="400",
+            )
+        with self.assertRaises(ConfigError):
+            self.catalog.resolve(
+                "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
+                frame_joint="miter",
             )
 
 
