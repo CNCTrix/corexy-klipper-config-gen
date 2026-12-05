@@ -1579,8 +1579,12 @@ def _motor_temperature_text(motor: dict[str, Any]) -> str:
     return ", ".join(parts)
 
 
-def _frame_value(value: Any) -> str:
-    return "not supplied" if value is None else f"{value:g} mm"
+def _frame_value(value: Any, unit: str = "mm") -> str:
+    if value is None:
+        return "not supplied"
+    if unit == "mm²":
+        return f"{value:,.0f} mm²"
+    return f"{value:g} {unit}"
 
 
 def render_frame_fit_md(selection: Selection) -> str:
@@ -1596,8 +1600,11 @@ def render_frame_fit_md(selection: Selection) -> str:
     inner = fit.get("inner_mm") or {}
     rail = fit.get("rail_travel_mm") or {}
     gantry = fit.get("gantry_mm") or {}
-    toolhead = fit.get("toolhead_mm") or {}
     required = fit.get("required_inner_mm") or {}
+    toolheads = fit.get("toolheads") or []
+    toolhead_needs = fit.get("toolhead_needs") or []
+    chamber_items = fit.get("chamber_items") or []
+    wall_service = fit.get("wall_service_mm") or {}
     checks = fit.get("checks") or []
     warnings = fit.get("warnings") or []
     notes = fit.get("notes") or []
@@ -1611,24 +1618,69 @@ def render_frame_fit_md(selection: Selection) -> str:
         "",
         "## Measurements",
         "",
-        "| Item | X / width | Y / depth |",
-        "| --- | --- | --- |",
-        f"| Frame outer envelope | {_frame_value(outer.get('x'))} | {_frame_value(outer.get('y'))} |",
-        f"| Frame clear opening | {_frame_value(inner.get('x'))} | {_frame_value(inner.get('y'))} |",
-        f"| Rail travel (usable) | {_frame_value(rail.get('x'))} | {_frame_value(rail.get('y'))} |",
-        f"| Gantry extrusion cut length | {_frame_value(gantry.get('x'))} | {_frame_value(gantry.get('y'))} |",
-        f"| Toolhead envelope | {_frame_value(toolhead.get('width'))} | {_frame_value(toolhead.get('depth'))} |",
-        f"| Required clear opening | {_frame_value(required.get('x'))} | {_frame_value(required.get('y'))} |",
+        "| Item | X / width | Y / depth | Z / height |",
+        "| --- | --- | --- | --- |",
+        f"| Frame outer envelope | {_frame_value(outer.get('x'))} | {_frame_value(outer.get('y'))} | {_frame_value(outer.get('z'))} |",
+        f"| Frame clear opening | {_frame_value(inner.get('x'))} | {_frame_value(inner.get('y'))} | {_frame_value(inner.get('z'))} |",
+        f"| Rail travel (usable) | {_frame_value(rail.get('x'))} | {_frame_value(rail.get('y'))} | — |",
+        f"| Gantry extrusion cut length | {_frame_value(gantry.get('x'))} | {_frame_value(gantry.get('y'))} | — |",
+        f"| Required clear opening | {_frame_value(required.get('x'))} | {_frame_value(required.get('y'))} | — |",
         "",
         f"Extrusion width: {_frame_value(fit.get('extrusion_width_mm'))}  ",
         f"Edge margin: {_frame_value(fit.get('margin_mm'))}",
         "",
-        "The required opening is `max(bed, build) + toolhead envelope + 2 x margin`. "
-        "The toolhead envelope is the carriage with its fans, probe and cable chain fitted.",
-        "",
-        "## Checks",
+        "The required opening is `max(bed, build) + toolhead left/right (or "
+        "front/back) clearance + wall equipment protrusion + 2 x margin`. "
+        "The toolhead values are measured from the nozzle with the fans, probe and "
+        "cable chain fitted.",
         "",
     ]
+    if toolheads:
+        lines += [
+            "## Toolhead clearances",
+            "",
+            "| Toolhead | Left | Right | Front | Back | Height | Needs X | Needs Y |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        ]
+        for index, toolhead in enumerate(toolheads):
+            need = toolhead_needs[index] if index < len(toolhead_needs) else {}
+            lines.append(
+                f"| {toolhead.get('name')} | {_frame_value(toolhead.get('left'))} "
+                f"| {_frame_value(toolhead.get('right'))} "
+                f"| {_frame_value(toolhead.get('front'))} "
+                f"| {_frame_value(toolhead.get('back'))} "
+                f"| {_frame_value(toolhead.get('height'))} "
+                f"| {_frame_value(need.get('required_x_mm'))} "
+                f"| {_frame_value(need.get('required_y_mm'))} |"
+            )
+        lines.append("")
+    if chamber_items:
+        lines += [
+            "## Chamber equipment",
+            "",
+            "| Item | Wall | Width | Depth | Height | Qty | Protrusion |",
+            "| --- | --- | --- | --- | --- | --- | --- |",
+        ]
+        for item in chamber_items:
+            wall = item.get("wall")
+            protrusion = wall_service.get(wall)
+            lines.append(
+                f"| {item.get('name')} | {wall} | {_frame_value(item.get('width'))} "
+                f"| {_frame_value(item.get('depth'))} "
+                f"| {_frame_value(item.get('height'))} "
+                f"| {item.get('quantity', 1)} "
+                f"| {_frame_value(protrusion) if wall != 'external' else 'not counted'} |"
+            )
+        lines.append("")
+        if wall_service:
+            lines += [
+                "| Wall | Equipment protrusion into the chamber |",
+                "| --- | --- |",
+            ]
+            for wall, depth in sorted(wall_service.items()):
+                lines.append(f"| {wall} | {_frame_value(depth)} |")
+            lines.append("")
+    lines += ["## Checks", ""]
     if checks:
         lines += [
             "| Check | Available | Required | Result |",
@@ -1636,9 +1688,10 @@ def render_frame_fit_md(selection: Selection) -> str:
         ]
         for check in checks:
             result = "PASS" if check.get("ok") else "CHECK"
+            unit = check.get("unit", "mm")
             lines.append(
-                f"| {check.get('label')} | {_frame_value(check.get('available_mm'))} "
-                f"| {_frame_value(check.get('required_mm'))} | {result} |"
+                f"| {check.get('label')} | {_frame_value(check.get('available_mm'), unit)} "
+                f"| {_frame_value(check.get('required_mm'), unit)} | {result} |"
             )
         lines.append("")
         for check in checks:
@@ -1648,8 +1701,8 @@ def render_frame_fit_md(selection: Selection) -> str:
             lines.append("All supplied measurements pass the planning check.")
     else:
         lines.append(
-            "No check could run: supply a toolhead width/depth and a frame "
-            "opening, rail travel or gantry cut length."
+            "No check could run: supply a toolhead clearance or chamber item and "
+            "a frame opening, rail travel or gantry cut length."
         )
     lines += ["", "## Assumptions and limits", ""]
     lines += [
@@ -1658,8 +1711,14 @@ def render_frame_fit_md(selection: Selection) -> str:
         "- Gantry cut lengths are compared with the clear opening. The actual "
         "corner or joint overlap depends on your frame design.",
         "- Rail travel is the usable carriage travel, not the rail's overall length.",
-        "- This check does not cover Z height, the electronics bay, a chamber "
-        "heater, a filter, panels, doors or structural extrusion sizing.",
+        "- Wall items add their protrusion to the required opening; external "
+        "items such as a CPAP blower are recorded but not counted.",
+        "- Wall length and floor/ceiling area checks are totals, not a mounting "
+        "layout or a packing check. Keep airflow, service access and heat "
+        "clearance around each item.",
+        "- Chamber height checks the tallest measured item against the inner "
+        "frame height. It does not include the bed stack, gantry, cable chain, "
+        "electronics bay, panels, doors or structural extrusion sizing.",
         "- Extrusion series (2020, 3030, 4040) and wall thickness are structural "
         "choices; verify them with the printer design or an engineer.",
     ]

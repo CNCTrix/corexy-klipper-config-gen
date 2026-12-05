@@ -169,7 +169,7 @@ Every generated bundle contains:
 | `FIRMWARE.md` | MCU, bootloader and clock reference for every controller, driver settings, bed/build area, CAN/USB setup, pin-data sources and compatibility warnings |
 | `VERIFY.md` | On-printer commissioning checklist derived from Klipper's Configuration checks, including leveling geometry, a `--from-manifest` rebuild command and acceptance checks |
 | `WIRING_AND_BOM.md` | Wiring and bill of materials from the same selections: bed heater (AC/SSR or DC) with its supporting parts, 24 V supply budget and a separate 48 V driver rail where the board's HV sockets carry HV-rated drivers, every mainboard connection, the toolhead board, USB, USB-to-CAN or direct-wiring link, and a bill of materials |
-| `FRAME_FIT.md` | Optional measured fit check when frame and toolhead dimensions are supplied: frame outer/inner opening, rail travel and gantry cut lengths against the selected bed, build area and toolhead envelope. A planning check, not a cut list |
+| `FRAME_FIT.md` | Optional measured fit check when frame, toolhead or chamber equipment dimensions are supplied: frame outer/inner opening in X/Y/Z, rail travel and gantry cut lengths against the selected bed, build area, per-toolhead clearance, and PTC heater, filter, fan or CPAP blower space. A planning check, not a cut list or mounting layout |
 | `manifest.json` | Every selection, all warnings, and the exact values you still need to supply |
 
 Copy `printer.cfg` and, if present, `essential_macros.cfg` into your Klipper
@@ -339,7 +339,7 @@ Requires Python 3.10+. No third-party packages.
 | --- | --- |
 | Machine | `--printer`, `--revision`, `--bed`, `--build-x`, `--build-y`, `--build-z`, `--gantry-corners`, `--z-positions`, `--level-points` |
 | Motion | `--z-rotation-distance`, `--z-gear-ratio`, `--max-velocity`, `--max-accel`, `--max-z-velocity`, `--max-z-accel`, `--square-corner-velocity` |
-| Frame fit (optional) | `--frame-outer-x`, `--frame-outer-y`, `--frame-inner-x`, `--frame-inner-y`, `--rail-travel-x`, `--rail-travel-y`, `--gantry-x`, `--gantry-y`, `--toolhead-width`, `--toolhead-depth`, `--extrusion-width`, `--frame-margin` |
+| Frame fit (optional) | `--frame-outer-x`, `--frame-outer-y`, `--frame-outer-z`, `--frame-inner-x`, `--frame-inner-y`, `--frame-inner-z`, `--rail-travel-x`, `--rail-travel-y`, `--gantry-x`, `--gantry-y`, `--toolhead-clearance`, `--toolhead-width`, `--toolhead-depth`, `--chamber-item`, `--extrusion-width`, `--frame-margin` |
 | Motion motors | `--x-motor`, `--y-motor`, `--z-motor`, `--x-rated-current`, `--y-rated-current`, `--z-rated-current` |
 | Mainboard | `--board`, `--variant`, `--firmware` |
 | Toolhead electronics | `--toolhead`, `--toolhead-variant`, `--connection`, `--can-adapter` |
@@ -347,6 +347,8 @@ Requires Python 3.10+. No third-party packages.
 | Probe/sensing | `--probe`, `--probe-pin`, `--probe-control-pin`, `--probe-x-offset`, `--probe-y-offset` |
 | Homing | `--xy-homing endstop\|sensorless`, `--z-homing endstop\|probe`, `--xy-diag-x`, `--xy-diag-y`, `--z-endstop-x`, `--z-endstop-y` |
 | Power and wiring | `--bed-power ac\|dc`, `--bed-watts`, `--hotend-watts`, `--psu-voltage 24\|48`, `--mains <id>`, `--xy-motor-mount chamber\|outside` |
+
+`--toolhead-clearance` takes `name,left,right,front,back[,height]` in millimetres, measured from the nozzle to each carriage edge with the fans, probe and cable chain fitted; repeat it for each toolhead. `--chamber-item` takes `name,wall,width,depth,height[,quantity]`, where wall is `left`, `right`, `front`, `rear`, `floor`, `ceiling` or `external`; repeat it for a PTC heater, filter, fan, CPAP blower or other equipment. Wall items add their protrusion to the required opening, while external items are recorded but not counted inside the chamber.
 
 `--mains` names the wall supply the build will run on, so the AC bed parts and the PSU note match it: `na_120_60` (default), `na_240_60`, `eu_230_50`, `jp_100_50`, `jp_100_60`, `tw_110_60`, `kr_220_60`, `br_127_60` (see `--list`). The bed wattage is taken as the heater's rating at that voltage.
 

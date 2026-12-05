@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from corexycfg.geometry import frame_fit
+from corexycfg.geometry import ChamberItem, ToolheadClearance, frame_fit
 from corexycfg.model import Catalog, ConfigError
 from corexycfg.render import render_frame_fit_md
 from generate import selection_from_manifest, write_bundle
@@ -114,6 +114,80 @@ class FrameFitMathTests(unittest.TestCase):
         self.assertFalse(results["X gantry cut length"])
         self.assertTrue(results["Y gantry cut length"])
 
+    def test_directional_toolhead_clearance_and_the_governing_toolhead(self):
+        fit = frame_fit(
+            bed_x=300,
+            bed_y=300,
+            build_x=300,
+            build_y=300,
+            inner_x=450,
+            inner_y=450,
+            toolheads=[
+                ToolheadClearance("Stealthburner", 45, 45, 55, 45, 60),
+                ToolheadClearance("Galileo", 40, 40, 50, 42, 55),
+            ],
+        )
+        self.assertEqual(fit.required_inner_x, 390)
+        self.assertEqual(fit.required_inner_y, 400)
+        self.assertEqual(
+            [entry["name"] for entry in fit.toolhead_needs],
+            ["Stealthburner", "Galileo"],
+        )
+        self.assertEqual(fit.toolhead_needs[0]["required_x_mm"], 390)
+        self.assertTrue(all(check["ok"] for check in fit.checks))
+
+    def test_wall_equipment_consumes_opening_and_external_does_not(self):
+        fit = frame_fit(
+            bed_x=300,
+            bed_y=300,
+            build_x=300,
+            build_y=300,
+            inner_x=420,
+            inner_y=420,
+            toolheads=[ToolheadClearance("Toolhead", 45, 45, 45, 45)],
+            chamber_items=[
+                ChamberItem("PTC heater", "rear", 120, 60, 140),
+                ChamberItem("Circulation fan", "left", 25, 120, 120, 2),
+                ChamberItem("CPAP blower", "external", 120, 100, 80),
+            ],
+            margin=5,
+        )
+        self.assertEqual(fit.required_inner_x, 300 + 90 + 25 + 10)
+        self.assertEqual(fit.required_inner_y, 300 + 90 + 60 + 10)
+        self.assertEqual(fit.wall_service_mm, {"left": 25, "rear": 60})
+        self.assertTrue(any("CPAP blower" in note for note in fit.notes))
+        self.assertFalse(any("CPAP" in warning for warning in fit.warnings))
+
+    def test_wall_length_height_and_floor_area_are_checked(self):
+        fit = frame_fit(
+            bed_x=300,
+            bed_y=300,
+            build_x=300,
+            build_y=300,
+            inner_x=420,
+            inner_y=420,
+            inner_z=460,
+            chamber_items=[
+                ChamberItem("Filter A", "rear", 300, 60, 500),
+                ChamberItem("Filter B", "rear", 300, 60, 120),
+                ChamberItem("Electronics", "floor", 300, 300, 100),
+            ],
+        )
+        results = {check["label"]: check["ok"] for check in fit.checks}
+        self.assertFalse(results["Rear wall length"])
+        self.assertFalse(results["Chamber height"])
+        self.assertTrue(results["Floor equipment footprint"])
+
+    def test_invalid_toolhead_and_chamber_lines_are_rejected(self):
+        with self.assertRaises(ValueError):
+            ToolheadClearance.parse("Toolhead,45,45")
+        with self.assertRaises(ValueError):
+            ToolheadClearance.parse("Toolhead,-1,45,45,45")
+        with self.assertRaises(ValueError):
+            ChamberItem.parse("Filter,side,120,60,120")
+        with self.assertRaises(ValueError):
+            ChamberItem.parse("Filter,rear,0,60,120")
+
     def test_no_measurements_means_no_report(self):
         self.assertIsNone(
             frame_fit(bed_x=300, bed_y=300, build_x=300, build_y=300)
@@ -139,19 +213,30 @@ class FrameFitSelectionTests(unittest.TestCase):
         cls.selection = cls.catalog.resolve(
             "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
             frame_outer_x="460",
-            frame_outer_y="460",
+            frame_outer_y="520",
+            frame_outer_z="500",
             frame_extrusion_width="20",
             frame_gantry_x="420",
-            frame_gantry_y="420",
-            frame_toolhead_width="100",
-            frame_toolhead_depth="100",
+            frame_gantry_y="480",
+            frame_toolhead_clearances=[
+                "Stealthburner,45,45,55,45,60",
+                "Galileo,40,40,50,42,55",
+            ],
+            frame_chamber_items=[
+                "PTC heater,rear,120,60,140,1",
+                "Carbon filter,rear,120,60,120,1",
+                "CPAP blower,external,120,100,80,1",
+            ],
             frame_margin="5",
         )
 
     def test_resolved_values_are_normalised(self):
         self.assertEqual(self.selection.frame_outer_x, "460")
         self.assertEqual(self.selection.frame_margin, "5")
-        self.assertEqual(self.selection.frame_fit["inner_mm"], {"x": 420.0, "y": 420.0})
+        self.assertEqual(
+            self.selection.frame_fit["inner_mm"],
+            {"x": 420.0, "y": 480.0, "z": 460.0},
+        )
         self.assertTrue(
             all(check["ok"] for check in self.selection.frame_fit["checks"])
         )
@@ -169,8 +254,10 @@ class FrameFitSelectionTests(unittest.TestCase):
         self.assertEqual(restored.frame_fit, self.selection.frame_fit)
         for field in (
             "frame_outer_x", "frame_outer_y", "frame_inner_x", "frame_inner_y",
+            "frame_outer_z", "frame_inner_z",
             "frame_rail_x", "frame_rail_y", "frame_gantry_x", "frame_gantry_y",
             "frame_toolhead_width", "frame_toolhead_depth",
+            "frame_toolhead_clearances", "frame_chamber_items",
             "frame_extrusion_width", "frame_margin",
         ):
             self.assertEqual(getattr(restored, field), getattr(self.selection, field))
