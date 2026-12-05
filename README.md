@@ -343,7 +343,7 @@ Requires Python 3.10+. No third-party packages.
 
 `--mains` names the wall supply the build will run on, so the AC bed parts and the PSU note match it: `na_120_60` (default), `na_240_60`, `eu_230_50`, `jp_100_50`, `jp_100_60`, `tw_110_60`, `kr_220_60`, `br_127_60` (see `--list`). The bed wattage is taken as the heater's rating at that voltage.
 
-Build variables: `--enclosed` sizes both supplies with 35 % headroom and adds an ambient note, `--bed-thermistor <id>` writes a real `[heater_bed] sensor_type` instead of the placeholder, `--xy-pulley 16|20` sets the XY `rotation_distance` for the pulley you actually have (20T is the profile default), and `--filament 1.75|2.85` sets `filament_diameter` (default 1.75 mm). `--list` prints the thermistor ids.
+Build variables: `--enclosed` adds a note to mount the supply outside the heated chamber (supplies are always sized at the 80 % load rule), `--bed-thermistor <id>` writes a real `[heater_bed] sensor_type` instead of the placeholder, `--xy-pulley 16|20` sets the XY `rotation_distance` for the pulley you actually have (20T is the profile default), and `--filament 1.75|2.85` sets `filament_diameter` (default 1.75 mm). `--list` prints the thermistor ids.
 | Output/testing | `--list`, `--out`, `--from-manifest`, `--no-starters`, `--bed-soak`, `--matrix`, `--fail-on-errors`, `--strict`, `--explain`, `--version` |
 
 ## Mainboards and firmware

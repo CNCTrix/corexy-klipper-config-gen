@@ -1726,9 +1726,9 @@ def _power_budget(sel: Selection) -> dict[str, Any]:
     fans = part_fans + hotend_fan + controller_fan + case_light + rgb
     electronics = 20 + (3 if sel.toolhead else 0)
     total = bed + hotend + motor_watts + fans + electronics
-    # An enclosure keeps the supply and wiring warmer, so size with more margin.
-    headroom = 1.35 if sel.enclosed else 1.25
-    headroom_pct = 35 if sel.enclosed else 25
+    # Size for an 80 % continuous load (1 / 0.8 = 1.25); the supply is mounted
+    # outside the printer, so an enclosure does not change the budget.
+    headroom = 1.25
 
     def size_for(watts: float) -> int:
         wanted = watts * headroom
@@ -1791,7 +1791,6 @@ def _power_budget(sel: Selection) -> dict[str, Any]:
         "electronics": electronics,
         "total": low_voltage_total,
         "headroom": headroom,
-        "headroom_pct": headroom_pct,
         "recommended": recommended,
         "psu_fuse": psu_fuse,
         "psu_wire": psu_wire,
@@ -1988,7 +1987,8 @@ def _mains_supply(sel: Selection, budget: dict[str, Any]) -> dict[str, Any]:
     load = (psu_watts + bed) / (volts * 0.85)
     lines = [
         f"- The supply draws about {amps:.1f} A at {volts:g} V / {hz} Hz "
-        f"({psu_watts} W at 85 % efficiency); fit a {fuse:g} A inlet fuse or breaker.",
+        f"({psu_watts} W at 85 % efficiency; a 90 % supply draws a little less); "
+        f"fit a {fuse:g} A inlet fuse or breaker.",
     ]
     if load > circuit * 0.8:
         lines.append(
@@ -2497,20 +2497,15 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         f"| Fans and LEDs | {budget['fans']:.0f} | part, hotend and controller fans plus lights |",
         f"| Mainboard, toolhead, probe | {budget['electronics']:.0f} | electronics allowance |",
         f"| **Total** | **{budget['total']:.0f}** | |",
-        f"| **With {budget['headroom_pct']} % headroom** | "
+        f"| **At 80 % load** | "
         f"**{budget['total'] * budget['headroom']:.0f}** | "
         f"**{budget['recommended']} W at 24 V ({budget['recommended_amps']:.1f} A)** |",
         "",
         f"Use a 24 V supply rated for at least {budget['recommended']} W "
-        f"({budget['recommended_amps']:.1f} A) continuous. The {budget['headroom_pct']} % margin covers "
-        + (
-            "a chamber that runs the supply hot; keep its intake below 40 °C and "
-            "check the driver current at chamber temperature"
-            if sel.enclosed
-            else "supply derating in a hot enclosure and modest load growth"
-        )
-        + "; the supply's own soft start handles inrush. Check that the nameplate "
-        "rating is continuous, not peak.",
+        f"({budget['recommended_amps']:.1f} A) continuous. At full load the supply then "
+        "runs at no more than 80 % of its rating, which keeps it cool and leaves room "
+        "for modest growth; its own soft start handles inrush. Check that the "
+        "nameplate rating is continuous, not peak.",
         "",
         "**24 V and PSU wiring**",
         "",
@@ -2525,8 +2520,9 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         "model must be set to the matching voltage.",
         *_mains_supply(sel, budget)["lines"],
         *(
-            ["- Enclosed: keep the supply intake and driver heatsinks under about "
-             "40 °C, and re-check `run_current` if the chamber runs hotter than that."]
+            ["- Enclosed: mount the supply outside the heated chamber; steppers, "
+             "belts and printed parts run at chamber temperature, so check motor and "
+             "driver temperatures after a heat soak."]
             if sel.enclosed
             else []
         ),
@@ -2571,7 +2567,7 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
             "| --- | --- | --- |",
             f"| {budget['hv_motors']:.0f} stepper motors | {budget['hv_watts']:.0f} "
             "| 7 W each, planning allowance |",
-            f"| **With {budget['headroom_pct']} % headroom** | "
+            f"| **At 80 % load** | "
             f"**{budget['hv_watts'] * budget['headroom']:.0f}** "
             f"| **{budget['hv_recommended']} W at 48 V ({budget['hv_amps']:.1f} A)** |",
             "",

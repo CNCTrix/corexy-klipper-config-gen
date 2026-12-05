@@ -421,7 +421,7 @@
       "hot enclosure",
       "psu headroom"
     ],
-    "answer": "Marking the printer as enclosed sizes the 24 V and 48 V supplies with 35 % headroom instead of 25 %, because a chamber keeps the supply and wiring warm. WIRING_AND_BOM.md then asks you to keep the supply intake and driver heatsinks under about 40 °C and to re-check run_current if the chamber runs hotter. printer.cfg does not change.",
+    "answer": "An enclosure does not change the supply budget: supplies are always sized so they run at no more than 80 % of their rating at full load, and the supply belongs outside the heated chamber. Marking the printer as enclosed only adds a note in WIRING_AND_BOM.md to mount the supply outside the chamber and to check motor and driver temperatures after a heat soak, because the steppers, belts and printed parts do see chamber temperature. printer.cfg does not change.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#enclosure"
   },
   {
@@ -502,7 +502,7 @@
       "fuse",
       "toolhead wiring"
     ],
-    "answer": "WIRING_AND_BOM.md is generated from the same selections as printer.cfg. It covers the bed heater and its supporting parts (AC SSR, fuse, earth and thermal fuse, or DC fuse, wire and connector), the 24 V supply budget (7 W per stepper, 5 W per part/hotend/controller fan, lights, 20 W electronics plus the toolhead, 25% headroom, rounded up to 350/500/600/750/1000 W) with the branch fuses (bed, mainboard, toolhead), feed wire gauge, distribution block and the PSU's own mains input, plus a separate 48 V driver rail when the board supports it. It then lists every mainboard connection and the toolhead: each component's pins on the toolhead board, and the link as native CAN, a USB-to-CAN adapter, USB data plus a 24 V power harness, or direct wiring back to the mainboard. It ends with a bill of materials (chosen parts plus the supporting hardware), a before-power checklist and any pin-data warnings.",
+    "answer": "WIRING_AND_BOM.md is generated from the same selections as printer.cfg. It covers the bed heater and its supporting parts (AC SSR, fuse, earth and thermal fuse, or DC fuse, wire and connector), the 24 V supply budget (7 W per stepper, 5 W per part/hotend/controller fan, lights, 20 W electronics plus the toolhead, sized for an 80 % load and rounded up to 350/500/600/750/1000 W) with the branch fuses (bed, mainboard, toolhead), feed wire gauge, distribution block and the PSU's own mains input, plus a separate 48 V driver rail when the board supports it. It then lists every mainboard connection and the toolhead: each component's pins on the toolhead board, and the link as native CAN, a USB-to-CAN adapter, USB data plus a 24 V power harness, or direct wiring back to the mainboard. It ends with a bill of materials (chosen parts plus the supporting hardware), a before-power checklist and any pin-data warnings.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#wiring-and-bom"
   },
   {
