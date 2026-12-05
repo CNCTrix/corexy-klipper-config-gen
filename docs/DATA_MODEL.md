@@ -145,6 +145,21 @@ renderer only documents them in `printer.cfg`, `FIRMWARE.md`, `VERIFY.md` and `W
 and never emits a Klipper section for them. Select with `--can-adapter`; it is
 rejected unless the toolhead uses `--connection can`.
 
+## `data/mains.json`
+
+```
+mains[]
+  id, label, voltage, frequency
+```
+
+The wall supplies the generator can size for: 100 V / 50 or 60 Hz (Japan), 110 V /
+60 Hz (Taiwan), 120 V / 60 Hz and 240 V / 60 Hz split-phase (North America),
+127 V / 60 Hz (Brazil), 220 V / 60 Hz (South Korea) and 230 V / 50 Hz (Europe, UK,
+Australia, most of Asia and Africa). Select with `--mains`; the default is
+`na_120_60`. Only the AC bed parts (SSR, fuse, wire) and the PSU input note use
+it: `printer.cfg` is unaffected, and the bed wattage is read as the heater's
+rating at the selected voltage.
+
 ## `data/probes.json`
 
 ```

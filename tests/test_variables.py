@@ -73,6 +73,7 @@ RESOLVE_FLAGS = {
     "bed_watts": "--bed-watts",
     "hotend_watts": "--hotend-watts",
     "psu_voltage": "--psu-voltage",
+    "mains": "--mains",
     "z_motors": "--z-motors",
     "xy_drive": "--xy-drive",
     "gantry_corners": "--gantry-corners",
@@ -702,7 +703,7 @@ class SelectionSweepTests(unittest.TestCase):
                 "--xy-diag-y", "PG9", "--z-endstop-x", "5",
                 "--z-endstop-y", "345", "--bed-soak", "0",
                 "--bed-power", "ac", "--bed-watts", "600",
-                "--hotend-watts", "120", "--z-motors", "2",
+                "--hotend-watts", "120", "--mains", "eu_230_50", "--z-motors", "2",
                 "--z-positions", "0,100;360,100",
                 "--level-points", "40,100;320,100",
                 "--z-rotation-distance", "4", "--z-gear-ratio", "none",
@@ -717,6 +718,7 @@ class SelectionSweepTests(unittest.TestCase):
         self.assertEqual(selection.bed_power, "ac")
         self.assertEqual(selection.bed_watts, "600")
         self.assertEqual(selection.hotend_watts, "120")
+        self.assertEqual(selection.mains["id"], "eu_230_50")
         self.assertEqual(selection.z_motors, 2)
         self.assertEqual(selection.xy_homing, "sensorless")
         self.assertEqual(selection.z_homing, "endstop")

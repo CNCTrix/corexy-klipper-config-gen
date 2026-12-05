@@ -1947,14 +1947,25 @@ def _direct_toolhead_rows(sel: Selection) -> list[tuple[str, str, str]]:
     return rows
 
 
+def _mains_values(sel: Selection) -> tuple[float, str]:
+    """Mains voltage and frequency for the AC bed parts and the PSU note."""
+    mains = sel.mains or {}
+    return float(mains.get("voltage") or 230), str(mains.get("frequency") or "50")
+
+
+def _mains_label(sel: Selection) -> str:
+    volts, hz = _mains_values(sel)
+    return str((sel.mains or {}).get("label") or f"{volts:g} V / {hz} Hz")
+
+
 def _bed_wiring_lines(sel: Selection) -> list[str]:
     watts = float(sel.bed_watts)
     bed_pin = (sel.pins.get("bed") or {}).get("heater_pin")
     sensor_pin = (sel.pins.get("bed") or {}).get("sensor_pin")
     if sel.bed_power == "ac":
-        amps_120 = watts / 120.0
-        amps_230 = watts / 230.0
-        fuse, _ = _fuse_and_wire(max(amps_120, amps_230))
+        volts, hz = _mains_values(sel)
+        amps = watts / volts
+        fuse, _ = _fuse_and_wire(amps)
         # A zero-cross SSR is usually derated heavily by its heatsink, so a
         # 25 A part is the sensible minimum even for a 300 W bed.
         ssr = max(25, int(fuse))
@@ -1962,12 +1973,15 @@ def _bed_wiring_lines(sel: Selection) -> list[str]:
             "### AC bed: mains silicone heater through an SSR",
             "",
             f"The bed is a {watts:g} W mains heater, so it is not connected to the "
-            "24 V rail. It draws "
-            f"{amps_120:.1f} A at 120 V and {amps_230:.1f} A at 230 V.",
+            f"24 V rail. On your {volts:g} V / {hz} Hz supply it draws {amps:.1f} A.",
+            "",
+            f"The wattage is the heater's rating at {volts:g} V. A heater rated for "
+            "another mains voltage delivers that voltage ratio squared of its "
+            "rating, so check the label before relying on the number above.",
             "",
             "| Part | Requirement |",
             "| --- | --- |",
-            f"| SSR | At least {ssr} A at your mains voltage, zero-cross type, on a heatsink |",
+            f"| SSR | At least {ssr} A at {volts:g} V, zero-cross type, on a heatsink |",
             f"| Fuse or breaker | {fuse} A on the live conductor, matched to the mains wire |",
             "| Mains wire | 14 AWG minimum (or the local code minimum), with a protective earth conductor |",
             "| Earth | Bond the bed plate and the frame to protective earth |",
@@ -2227,11 +2241,16 @@ def _bom_rows(sel: Selection, budget: dict[str, Any]) -> list[tuple[str, str, st
         "needed",
         f"{budget['psu_fuse']} A main fuse, {budget['psu_wire']}, fused branches",
     )
+    mains_volts, mains_hz = _mains_values(sel)
     add(
         "Mains inlet, switch, cable and earth bonding kit",
         "1 set",
         "needed",
-        "one switched inlet for both supplies" if budget["hv"] else "one switched inlet for the supply",
+        (
+            f"one switched inlet for both supplies ({mains_volts:g} V / {mains_hz} Hz)"
+            if budget["hv"]
+            else f"one switched inlet for the {mains_volts:g} V / {mains_hz} Hz supply"
+        ),
     )
     if budget["hv"]:
         add(
@@ -2328,6 +2347,9 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         "> supply discharged, bond the bed plate and frame to protective earth,",
         "> fuse the live conductor, and keep mains wiring in its own",
         "> strain-relieved compartment away from low-voltage wiring.",
+        "",
+        f"Mains supply: **{_mains_label(sel)}**. The AC bed parts, the PSU input "
+        "note and the mains BOM assume this supply.",
         "",
         "## 1. How the parts connect",
         "",
@@ -2445,6 +2467,9 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         branch_line,
         "- The PSU's mains input needs its own fuse or switch, protective earth and a "
         "strain-relieved compartment separate from the low-voltage side.",
+        f"- It must accept your {_mains_values(sel)[0]:g} V / {_mains_values(sel)[1]} Hz "
+        "supply: most supplies are 100–240 V, 50/60 Hz, and a 115/230 V selector "
+        "model must be set to the matching voltage.",
         "",
     ]
     if budget["hv"]:

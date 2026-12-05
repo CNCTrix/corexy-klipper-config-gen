@@ -97,6 +97,25 @@ class WiringPlanTests(unittest.TestCase):
         self.assertIn("SSR `DC+`", text)
         self.assertNotIn("### DC bed", text)
 
+    def test_ac_bed_parts_follow_the_chosen_mains(self):
+        us = self.plan(bed_power="ac", mains="na_120_60")
+        eu = self.plan(bed_power="ac", mains="eu_230_50")
+        self.assertIn("On your 120 V / 60 Hz supply it draws 6.2 A", us)
+        self.assertIn("| 10 A on the live conductor", us)
+        self.assertIn("On your 230 V / 50 Hz supply it draws 3.3 A", eu)
+        self.assertIn("| 5 A on the live conductor", eu)
+        self.assertIn(
+            "Mains supply: **230 V / 50 Hz — Europe, UK, Australia, most of Asia "
+            "and Africa**",
+            eu,
+        )
+        self.assertIn("It must accept your 230 V / 50 Hz supply", eu)
+        self.assertIn("| At least 25 A at 230 V", eu)
+
+    def test_unknown_mains_is_rejected(self):
+        with self.assertRaises(ConfigError):
+            self.plan(bed_power="ac", mains="mars_120")
+
     def test_dc_bed_gets_current_fuse_wire_and_psu_note(self):
         text = self.plan(bed_power="dc")
         self.assertIn("### DC bed: 24 V heater through the BED output", text)

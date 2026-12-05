@@ -580,6 +580,26 @@ test('the bed step states the BED limit as wattage at 24 V', async ({ page }) =>
   await expect(page.locator('#step')).toContainText('draws mains wattage');
 });
 
+test('the mains supply sizes the AC bed parts', async ({ page }) => {
+  generationOnly();
+  test.setTimeout(240000);
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.selectOption('#mains', 'eu_230_50');
+  await expect(page.locator('#step')).toContainText('230 V / 50 Hz');
+  await page.selectOption('#bed_power', 'ac');
+  await toReview(page);
+  await expect(page.locator('#step')).toContainText('230 V / 50 Hz');
+  await page.locator('#generate').click();
+  await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 180000 });
+
+  const wiring = await downloadText(page, 'WIRING_AND_BOM.md');
+  expect(wiring).toContain('Mains supply: **230 V / 50 Hz');
+  expect(wiring).toContain('On your 230 V / 50 Hz supply it draws');
+  expect(wiring).toContain('It must accept your 230 V / 50 Hz supply');
+  expect(wiring).toContain('5 A on the live conductor');
+});
+
 test('48 V is offered only when the board records HV drivers', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();

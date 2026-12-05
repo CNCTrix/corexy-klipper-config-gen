@@ -1,0 +1,36 @@
+{
+  "type": "object",
+  "properties": {
+    "mains": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "voltage": {
+            "type": "string"
+          },
+          "frequency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "frequency",
+          "id",
+          "label",
+          "voltage"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "mains"
+  ],
+  "additionalProperties": false
+}
