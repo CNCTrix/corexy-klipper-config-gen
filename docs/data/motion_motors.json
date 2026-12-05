@@ -127,6 +127,14 @@
       "max_ambient_c": null,
       "temperature_source": "https://docs.siboor.com/siboor-2.4-r2-aug/bill-of-materials",
       "notes": "The Voron 2.4 AUG NEMA 17 motor sold as SIBOOR-42STH48 Motor 1.8 Degree / 42STH48-2504 Class H. SIBOOR lists Class H (185 °C) insulation; the 2504 suffix denotes 2.5 A/phase. SIBOOR publishes no ambient range; the generator applies the 60 °C Class H allowance and warns above it. Check the label on your motor for an ambient figure."
+    },
+    {
+      "id": "moons_ms17hd6p4200",
+      "name": "MOONS' MS17HD6P4200 — 48 mm body, 1.8°, 2.0 A/phase",
+      "rated_current": "2.0",
+      "full_steps_per_rotation": "200",
+      "source": "https://www.moonsindustries.com/p/nema-17-standard-hybrid-stepper-motors/ms17hd6p4200-000004611110008905",
+      "notes": "Standard 48.3 mm NEMA 17 with 0.63 N·m holding torque and Class B 130 °C insulation. The datasheet rates ambient at -20 to +50 °C, so it is not a chamber-rated motor."
     }
   ]
 }
