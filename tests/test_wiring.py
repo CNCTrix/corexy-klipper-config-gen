@@ -171,16 +171,22 @@ class WiringPlanTests(unittest.TestCase):
             render_printer_cfg(awd, TODAY),
         )
 
-    def test_only_published_ambient_ratings_clear_the_enclosure_warning(self):
-        # LDO publishes Class H 180 °C but no ambient figure, so it cannot clear.
-        ldo = self.plan(
-            enclosed=True,
-            chamber_temp="50",
+    def test_published_ambient_and_class_h_allowance_clear_the_warning(self):
+        # LDO publishes Class H 180 °C but no ambient figure: the 60 °C
+        # Class H engineering allowance covers 60 °C, not 61 °C.
+        ldo = dict(
             motor_x="ldo_42sth48_2504ah",
             motor_y="ldo_42sth48_2504ah",
         )
-        self.assertIn("published ambient ratings do not cover the 50 °C chamber", ldo)
-        self.assertIn("no published ambient", ldo)
+        covered = self.plan(enclosed=True, chamber_temp="60", **ldo)
+        self.assertNotIn("Enclosed:", covered)
+        self.assertIn("HT motor for the 60 °C chamber", covered)
+        self.assertIn("Class H allowance to 60 °C", covered)
+
+        hot = self.plan(enclosed=True, chamber_temp="61", **ldo)
+        self.assertIn("not covered by a published ambient rating", hot)
+        self.assertIn("60 °C Class H allowance", hot)
+        self.assertIn("Class H allowance to 60 °C", hot)
 
         # StepperOnline is rated -10 to 50 °C: 50 is covered, 60 is not.
         stepperonline = dict(
@@ -194,11 +200,12 @@ class WiringPlanTests(unittest.TestCase):
         self.assertIn("published ambient -10 to 50 °C", covered)
 
         hot = self.plan(enclosed=True, chamber_temp="60", **stepperonline)
-        self.assertIn("published ambient ratings do not cover the 60 °C chamber", hot)
+        self.assertIn("not covered by a published ambient rating", hot)
         self.assertIn("published ambient -10 to 50 °C", hot)
+        self.assertNotIn("Class H allowance to", hot)
 
         cold = self.plan(enclosed=True, chamber_temp="-20", **stepperonline)
-        self.assertIn("published ambient ratings do not cover the -20 °C chamber", cold)
+        self.assertIn("not covered by a published ambient rating", cold)
 
         missing = self.plan(enclosed=True, **stepperonline)
         self.assertIn("no chamber temperature was supplied", missing)
@@ -216,16 +223,21 @@ class WiringPlanTests(unittest.TestCase):
         )
         self.assertNotIn("chamber 50 °C", render_printer_cfg(cleared, TODAY))
 
-    def test_siboor_class_h_without_an_ambient_rating_keeps_the_warning(self):
-        text = self.plan(
-            enclosed=True,
-            chamber_temp="60",
+    def test_siboor_class_h_uses_the_60_c_allowance(self):
+        siboor = dict(
             motor_x="siboor_42sth48_2504_h",
             motor_y="siboor_42sth48_2504_h",
         )
-        self.assertIn("published ambient ratings do not cover the 60 °C chamber", text)
-        self.assertIn("Class H 185 °C", text)
-        self.assertIn("no published ambient", text)
+        covered = self.plan(enclosed=True, chamber_temp="60", **siboor)
+        self.assertNotIn("Enclosed:", covered)
+        self.assertIn("HT motor for the 60 °C chamber", covered)
+        self.assertIn("Class H 185 °C", covered)
+        self.assertIn("no published ambient", covered)
+        self.assertIn("Class H allowance to 60 °C", covered)
+
+        hot = self.plan(enclosed=True, chamber_temp="61", **siboor)
+        self.assertIn("not covered by a published ambient rating", hot)
+        self.assertIn("Class H allowance to 60 °C", hot)
 
     def test_published_ambient_above_50_covers_a_hotter_chamber(self):
         # Phytron's 42 mm ZSS is rated -30 to +80 °C, not just Class H insulation.
@@ -240,7 +252,7 @@ class WiringPlanTests(unittest.TestCase):
         self.assertIn("Class F 155 °C", covered)
 
         hot = self.plan(enclosed=True, chamber_temp="81", **phytron)
-        self.assertIn("published ambient ratings do not cover the 81 °C chamber", hot)
+        self.assertIn("not covered by a published ambient rating", hot)
         self.assertIn("published ambient -30 to 80 °C", hot)
 
     def test_motors_outside_the_heated_chamber_skip_the_chamber_check(self):

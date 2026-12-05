@@ -108,6 +108,11 @@ DEFAULT_MOTION_MOTOR = "nema17_1_5"
 # Practical chamber range; outside it is a typo, not a 3D printer.
 MIN_CHAMBER_TEMP = -20.0
 MAX_CHAMBER_TEMP = 100.0
+# Class H (>= 180 °C) motors sold for enclosed 3D printers often publish no
+# ambient rating. Treat them as usable to 60 °C, a conservative chamber figure
+# that leaves at least 120 °C of the insulation class for winding rise. This is an
+# engineering allowance, not a vendor ambient rating; a published maximum wins.
+CLASS_H_CHAMBER_ALLOWANCE_C = 60.0
 
 
 def _celsius(value: Any) -> float | None:
@@ -118,19 +123,37 @@ def _celsius(value: Any) -> float | None:
         return None
 
 
-def motor_covers_chamber(motor: dict[str, Any], chamber_c: float | None) -> bool:
-    """True when the chamber-rated motor's ambient range includes ``chamber_c``.
+def class_h_allowance_c(motor: dict[str, Any]) -> float | None:
+    """The 60 °C engineering allowance for a chamber-rated Class H motor.
 
-    A motor with no published maximum ambient cannot be shown to cover the
-    chamber, however high its insulation class is.
+    Returns ``None`` when the motor publishes a maximum ambient (that figure
+    wins) or is not a chamber-rated Class H motor.
+    """
+    if motor.get("max_ambient_c") is not None or not motor.get("chamber_rated"):
+        return None
+    insulation = _celsius(motor.get("insulation_class_c"))
+    if insulation is None or insulation < 180.0:
+        return None
+    return CLASS_H_CHAMBER_ALLOWANCE_C
+
+
+def motor_covers_chamber(motor: dict[str, Any], chamber_c: float | None) -> bool:
+    """True when the motor's published range or Class H allowance covers it.
+
+    A published maximum ambient is authoritative. Without one, a chamber-rated
+    Class H motor gets the documented 60 °C allowance; Class H insulation alone
+    does not cover a hotter chamber.
     """
     if chamber_c is None or not motor.get("chamber_rated"):
         return False
-    maximum = _celsius(motor.get("max_ambient_c"))
-    if maximum is None or chamber_c > maximum:
-        return False
     minimum = _celsius(motor.get("min_ambient_c"))
-    return minimum is None or chamber_c >= minimum
+    if minimum is not None and chamber_c < minimum:
+        return False
+    maximum = _celsius(motor.get("max_ambient_c"))
+    if maximum is not None:
+        return chamber_c <= maximum
+    allowance = class_h_allowance_c(motor)
+    return allowance is not None and chamber_c <= allowance
 
 
 def _current_amps(driver: dict[str, Any], role: str | None) -> float | None:
@@ -1333,10 +1356,10 @@ class Catalog:
                 else:
                     compat_warnings.append(
                         f"Enclosed: chamber {resolved_chamber_temp} °C. The selected "
-                        "X/Y gantry motors' published ambient ratings do not cover it "
-                        "(or none is published). The X/Y motors run inside the chamber "
-                        "(AB or AWD); fit HT motors whose published ambient rating is "
-                        "at least the chamber temperature."
+                        "X/Y gantry motors are not covered by a published ambient "
+                        "rating or by the 60 °C Class H allowance. The X/Y motors run "
+                        "inside the chamber (AB or AWD); fit a motor rated for at least "
+                        "the chamber temperature or mount them outside the heated volume."
                     )
 
         # A toolhead board drives the extruder itself, so with one fitted the

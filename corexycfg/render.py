@@ -6,7 +6,7 @@ from copy import deepcopy
 from datetime import date
 from typing import Any
 
-from .model import Selection, motor_covers_chamber
+from .model import Selection, class_h_allowance_c, motor_covers_chamber
 
 SERIAL_PLACEHOLDER = "/dev/serial/by-id/REPLACE_WITH_YOUR_MCU_ID"
 THERMISTOR_PLACEHOLDER = "REPLACE_WITH_YOUR_THERMISTOR"
@@ -1540,9 +1540,10 @@ def _enclosure_note(sel: Selection) -> str:
             "HT motors rated for the chamber air temperature."
         )
     return (
-        f"- Enclosed: the X/Y gantry motors' published ambient ratings do not cover "
-        f"the {chamber:g} °C chamber; fit motors rated for at least that air "
-        "temperature, not just Class H insulation."
+        f"- Enclosed: the X/Y gantry motors are not covered by a published ambient "
+        f"rating or the 60 °C Class H allowance for the {chamber:g} °C chamber; fit "
+        "motors rated for at least that air temperature, or mount them outside the "
+        "heated volume."
     )
 
 
@@ -1563,7 +1564,12 @@ def _motor_temperature_text(motor: dict[str, Any]) -> str:
     elif maximum is not None:
         parts.append(f"published ambient up to {maximum} °C")
     else:
-        parts.append("no published ambient")
+        allowance = class_h_allowance_c(motor)
+        parts.append(
+            f"no published ambient; Class H allowance to {allowance:g} °C"
+            if allowance is not None
+            else "no published ambient"
+        )
     return ", ".join(parts)
 
 
@@ -2299,7 +2305,7 @@ def _bom_rows(sel: Selection, budget: dict[str, Any]) -> list[tuple[str, str, st
         )
         motor_note = (
             f"not cleared for {where}: {_motor_temperature_text(x_motor)}; "
-            "fit an HT motor whose published ambient rating covers it"
+            "fit a motor rated for it or mount the motors outside the heated volume"
         )
     elif sel.enclosed:
         x_motor = motion.get("x") or {}
