@@ -63,18 +63,15 @@ Updated: 2026-12-05
 
 ## Bugs / known gaps
 
-- 48 V maps TMC5160 on Kraken, Leviathan, Octopus Pro, Manta M8P, Octopus Max EZ,
-  Super8/Pro, Spider 2.2/3.0 X/Y (v3.0 M1/M2), Spider King X/X2/Y (55 V) and Super 8 HV (all eight);
-  a board version can override supply, so Spider 1.x rejects 48 V.
+- 48 V maps TMC5160 on Kraken, Leviathan, Octopus Pro, Manta M8P, Octopus Max EZ, Super8/Pro,
+  Spider 2.2/3.0 X/Y (v3.0 M1/M2), Spider King X/X2/Y (55 V) and Super 8 HV; Spider 1.x rejects it.
 - The Actions form can't hide inapplicable fields; Klipper loading proves configs load, not that pins exist (pins are parity-checked, documented variants exempt).
 - Motor ratings are vendor continuous values; check an unusual motor against its label. Fysetc Spider/King/v3.0 and MKS Monster8 publish no BED current, so plans state 10 A. The Slice 450 thermistor is end-of-life; it stays as a labeled legacy choice, not a current recommendation.
 - `printer.cfg` uses the lower of the hotend rating and its thermistor limit (104GT-2 and 104NT reach 300 °C, Klipper's Generic 3950 table stops at 250 °C) and warns when they differ, so no config is emitted above its sensor.
 - Scope is one job: render a bundle from the catalogs, proven by Klipper's parser and `klippy`
-  (`tests/test_klipper_*.py`); never re-implement Klipper, a slicer, firmware builder, host UI
-  or calibration suite. Also not built: an extruder-current override (the LGX/LGX Lite/Sherpa
-  0.6 A cap is documented policy) and anything about building the machine physically — frame-fit
-  checks, extrusion sizing or cut lists, mounting layout, chamber equipment envelopes. The
-  generator stops at the electronics, components and the config they produce.
+  (`tests/test_klipper_*.py`); never re-implement Klipper, a slicer, firmware builder, host UI,
+  calibration suite, physical build work (frame fit, extrusion sizing, cut lists, mounting layout,
+  chamber envelopes) or the LGX/Sherpa 0.6 A extruder-current cap. Electronics and config only.
 
 ## Next step
 
