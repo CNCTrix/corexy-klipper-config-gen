@@ -72,7 +72,7 @@ Updated: 2026-12-05
 - Scope is one job: render a bundle from the catalogs, proven by Klipper's parser and `klippy`
   (`tests/test_klipper_*.py`); never re-implement Klipper, a slicer, firmware builder, host UI
   or calibration suite. Also not built: an extruder-current override (the LGX/LGX Lite/Sherpa
-  0.6 A cap is documented policy) and a generated frame/cut list; the frame fit check only compares measured openings, travel, toolhead clearance and chamber equipment envelopes, with no structural sizing, mounting layout, airflow/heater sizing or electronics layout.
+  0.6 A cap is documented policy), a generated frame/cut list and a structural endorsement of 2020/2040; the frame fit check only compares measured openings, travel, toolhead clearance and chamber equipment envelopes, with no structural sizing, mounting layout, airflow/heater sizing or electronics layout.
 
 ## Next step
 
