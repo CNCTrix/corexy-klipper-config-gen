@@ -83,6 +83,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="measured frame outer depth in mm (outside faces of the extrusions)",
     )
     parser.add_argument(
+        "--frame-outer-z",
+        metavar="MM",
+        help="measured frame outer height in mm (outside faces of the extrusions)",
+    )
+    parser.add_argument(
         "--frame-inner-x",
         metavar="MM",
         help="measured clear frame opening in X in mm (between the extrusions)",
@@ -91,6 +96,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--frame-inner-y",
         metavar="MM",
         help="measured clear frame opening in Y in mm (between the extrusions)",
+    )
+    parser.add_argument(
+        "--frame-inner-z",
+        metavar="MM",
+        help="measured clear internal frame height in mm (between top and bottom extrusions)",
     )
     parser.add_argument(
         "--rail-travel-x",
@@ -121,6 +131,25 @@ def build_parser() -> argparse.ArgumentParser:
         "--toolhead-depth",
         metavar="MM",
         help="measured toolhead carriage depth in mm, including fans and probe",
+    )
+    parser.add_argument(
+        "--toolhead-clearance",
+        action="append",
+        metavar="NAME,LEFT,RIGHT,FRONT,BACK[,HEIGHT]",
+        help=(
+            "per-toolhead clearance from the nozzle to each carriage edge in mm; "
+            "repeat for a toolchanger. Do not combine with --toolhead-width/depth"
+        ),
+    )
+    parser.add_argument(
+        "--chamber-item",
+        action="append",
+        metavar="NAME,WALL,WIDTH,DEPTH,HEIGHT[,QTY]",
+        help=(
+            "measured chamber equipment envelope; wall is left, right, front, rear, "
+            "floor, ceiling or external. Repeat for a PTC heater, filter, fan, CPAP "
+            "blower or other item"
+        ),
     )
     parser.add_argument(
         "--extrusion-width",
@@ -498,14 +527,18 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
             "frame": {
                 "outer_x": selection.frame_outer_x,
                 "outer_y": selection.frame_outer_y,
+                "outer_z": selection.frame_outer_z,
                 "inner_x": selection.frame_inner_x,
                 "inner_y": selection.frame_inner_y,
+                "inner_z": selection.frame_inner_z,
                 "rail_x": selection.frame_rail_x,
                 "rail_y": selection.frame_rail_y,
                 "gantry_x": selection.frame_gantry_x,
                 "gantry_y": selection.frame_gantry_y,
                 "toolhead_width": selection.frame_toolhead_width,
                 "toolhead_depth": selection.frame_toolhead_depth,
+                "toolheads": selection.frame_toolhead_clearances or [],
+                "chamber_items": selection.frame_chamber_items or [],
                 "extrusion_width": selection.frame_extrusion_width,
                 "margin": selection.frame_margin,
             },
@@ -615,14 +648,18 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         rated_z=args.z_rated_current,
         frame_outer_x=args.frame_outer_x,
         frame_outer_y=args.frame_outer_y,
+        frame_outer_z=args.frame_outer_z,
         frame_inner_x=args.frame_inner_x,
         frame_inner_y=args.frame_inner_y,
+        frame_inner_z=args.frame_inner_z,
         frame_rail_x=args.rail_travel_x,
         frame_rail_y=args.rail_travel_y,
         frame_gantry_x=args.gantry_x,
         frame_gantry_y=args.gantry_y,
         frame_toolhead_width=args.toolhead_width,
         frame_toolhead_depth=args.toolhead_depth,
+        frame_toolhead_clearances=args.toolhead_clearance,
+        frame_chamber_items=args.chamber_item,
         frame_extrusion_width=args.extrusion_width,
         frame_margin=args.frame_margin,
     )
@@ -671,14 +708,18 @@ def selection_from_manifest(
     level_points: str | None = None,
     frame_outer_x: str | None = None,
     frame_outer_y: str | None = None,
+    frame_outer_z: str | None = None,
     frame_inner_x: str | None = None,
     frame_inner_y: str | None = None,
+    frame_inner_z: str | None = None,
     frame_rail_x: str | None = None,
     frame_rail_y: str | None = None,
     frame_gantry_x: str | None = None,
     frame_gantry_y: str | None = None,
     frame_toolhead_width: str | None = None,
     frame_toolhead_depth: str | None = None,
+    frame_toolhead_clearances: list[str] | None = None,
+    frame_chamber_items: list[str] | None = None,
     frame_extrusion_width: str | None = None,
     frame_margin: str | None = None,
 ):
@@ -797,11 +838,17 @@ def selection_from_manifest(
         frame_outer_y=(
             frame_outer_y if frame_outer_y is not None else frame.get("outer_y")
         ),
+        frame_outer_z=(
+            frame_outer_z if frame_outer_z is not None else frame.get("outer_z")
+        ),
         frame_inner_x=(
             frame_inner_x if frame_inner_x is not None else frame.get("inner_x")
         ),
         frame_inner_y=(
             frame_inner_y if frame_inner_y is not None else frame.get("inner_y")
+        ),
+        frame_inner_z=(
+            frame_inner_z if frame_inner_z is not None else frame.get("inner_z")
         ),
         frame_rail_x=(
             frame_rail_x if frame_rail_x is not None else frame.get("rail_x")
@@ -824,6 +871,16 @@ def selection_from_manifest(
             frame_toolhead_depth
             if frame_toolhead_depth is not None
             else frame.get("toolhead_depth")
+        ),
+        frame_toolhead_clearances=(
+            frame_toolhead_clearances
+            if frame_toolhead_clearances is not None
+            else frame.get("toolheads")
+        ),
+        frame_chamber_items=(
+            frame_chamber_items
+            if frame_chamber_items is not None
+            else frame.get("chamber_items")
         ),
         frame_extrusion_width=(
             frame_extrusion_width
@@ -1004,14 +1061,18 @@ def main(argv: list[str] | None = None) -> int:
                 level_points=args.level_points,
                 frame_outer_x=args.frame_outer_x,
                 frame_outer_y=args.frame_outer_y,
+                frame_outer_z=args.frame_outer_z,
                 frame_inner_x=args.frame_inner_x,
                 frame_inner_y=args.frame_inner_y,
+                frame_inner_z=args.frame_inner_z,
                 frame_rail_x=args.rail_travel_x,
                 frame_rail_y=args.rail_travel_y,
                 frame_gantry_x=args.gantry_x,
                 frame_gantry_y=args.gantry_y,
                 frame_toolhead_width=args.toolhead_width,
                 frame_toolhead_depth=args.toolhead_depth,
+                frame_toolhead_clearances=args.toolhead_clearance,
+                frame_chamber_items=args.chamber_item,
                 frame_extrusion_width=args.extrusion_width,
                 frame_margin=args.frame_margin,
             )

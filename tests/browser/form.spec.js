@@ -158,19 +158,25 @@ test('custom machine and geometry overrides reach the generated config', async (
   expect(printerCfg).toContain('   150,245');
 });
 
-test('measured frame and toolhead sizes produce a fit report', async ({ page }) => {
+test('measured frame, toolhead clearance and chamber equipment produce a fit report', async ({ page }) => {
   generationOnly();
   test.setTimeout(180000);
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
   await page.locator('#advanced-mode').check();
-  await page.fill('#frame_outer_x', '460');
-  await page.fill('#frame_outer_y', '460');
+  await page.fill('#frame_outer_x', '480');
+  await page.fill('#frame_outer_y', '520');
+  await page.fill('#frame_outer_z', '500');
   await page.fill('#frame_extrusion_width', '20');
-  await page.fill('#frame_gantry_x', '420');
-  await page.fill('#frame_gantry_y', '420');
-  await page.fill('#frame_toolhead_width', '100');
-  await page.fill('#frame_toolhead_depth', '100');
+  await page.fill('#frame_gantry_x', '440');
+  await page.fill('#frame_gantry_y', '480');
+  await page.fill('#frame_toolhead_clearances', 'Stealthburner,45,45,55,45,60');
+  await page.fill('#frame_chamber_items', [
+    'PTC heater,rear,120,60,140,1',
+    'carbon filter,rear,120,60,120,1',
+    'circulation fan,left,25,120,120,1',
+    'CPAP blower,external,120,100,80,1',
+  ].join('\n'));
   await page.fill('#frame_margin', '5');
   await page.fill('#frame_rail_x', '300');
   await page.fill('#frame_rail_y', '300');
@@ -181,13 +187,25 @@ test('measured frame and toolhead sizes produce a fit report', async ({ page }) 
   await expect(page.locator('#downloads a')).toHaveCount(7, { timeout: 120000 });
 
   const report = await downloadText(page, 'FRAME_FIT.md');
-  expect(report).toContain('Frame clear opening | 420 mm | 420 mm');
+  expect(report).toContain('Frame clear opening | 440 mm | 480 mm | 460 mm');
+  expect(report).toContain('Stealthburner');
+  expect(report).toContain('PTC heater');
+  expect(report).toContain('CPAP blower');
+  expect(report).toContain('not counted');
   expect(report).toContain('All supplied measurements pass');
   const manifest = JSON.parse(await downloadText(page, 'manifest.json'));
   expect(manifest.selection.frame).toEqual({
-    outer_x: '460', outer_y: '460', inner_x: '', inner_y: '',
-    rail_x: '300', rail_y: '300', gantry_x: '420', gantry_y: '420',
-    toolhead_width: '100', toolhead_depth: '100',
+    outer_x: '480', outer_y: '520', outer_z: '500',
+    inner_x: '', inner_y: '', inner_z: '',
+    rail_x: '300', rail_y: '300', gantry_x: '440', gantry_y: '480',
+    toolhead_width: '', toolhead_depth: '',
+    toolheads: ['Stealthburner,45,45,55,45,60'],
+    chamber_items: [
+      'PTC heater,rear,120,60,140,1',
+      'carbon filter,rear,120,60,120,1',
+      'circulation fan,left,25,120,120,1',
+      'CPAP blower,external,120,100,80,1',
+    ],
     extrusion_width: '20', margin: '5',
   });
 });

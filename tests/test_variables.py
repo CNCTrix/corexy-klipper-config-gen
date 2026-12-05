@@ -100,14 +100,18 @@ RESOLVE_FLAGS = {
     "rated_z": "--z-rated-current",
     "frame_outer_x": "--frame-outer-x",
     "frame_outer_y": "--frame-outer-y",
+    "frame_outer_z": "--frame-outer-z",
     "frame_inner_x": "--frame-inner-x",
     "frame_inner_y": "--frame-inner-y",
+    "frame_inner_z": "--frame-inner-z",
     "frame_rail_x": "--rail-travel-x",
     "frame_rail_y": "--rail-travel-y",
     "frame_gantry_x": "--gantry-x",
     "frame_gantry_y": "--gantry-y",
     "frame_toolhead_width": "--toolhead-width",
     "frame_toolhead_depth": "--toolhead-depth",
+    "frame_toolhead_clearances": "--toolhead-clearance",
+    "frame_chamber_items": "--chamber-item",
     "frame_extrusion_width": "--extrusion-width",
     "frame_margin": "--frame-margin",
 }
@@ -737,10 +741,13 @@ class SelectionSweepTests(unittest.TestCase):
                 "--max-z-velocity", "20", "--max-z-accel", "400",
                 "--square-corner-velocity", "8", "--no-starters",
                 "--frame-outer-x", "460", "--frame-outer-y", "460",
+                "--frame-outer-z", "500",
                 "--frame-inner-x", "420", "--frame-inner-y", "420",
+                "--frame-inner-z", "460",
                 "--rail-travel-x", "360", "--rail-travel-y", "340",
                 "--gantry-x", "420", "--gantry-y", "420",
-                "--toolhead-width", "100", "--toolhead-depth", "100",
+                "--toolhead-clearance", "Stealthburner,45,45,55,45,60",
+                "--chamber-item", "PTC heater,rear,120,60,140,1",
                 "--extrusion-width", "20", "--frame-margin", "5",
             ]
         )
@@ -769,7 +776,19 @@ class SelectionSweepTests(unittest.TestCase):
         self.assertEqual(selection.frame_inner_y, "420")
         self.assertEqual(selection.frame_rail_x, "360")
         self.assertEqual(selection.frame_gantry_y, "420")
-        self.assertEqual(selection.frame_toolhead_width, "100")
+        self.assertEqual(selection.frame_toolhead_width, "")
+        self.assertEqual(selection.frame_fit["toolhead_mm"]["width"], 90.0)
+        self.assertEqual(selection.frame_fit["toolhead_mm"]["depth"], 100.0)
+        self.assertEqual(
+            selection.frame_toolhead_clearances,
+            ["Stealthburner,45,45,55,45,60"],
+        )
+        self.assertEqual(
+            selection.frame_chamber_items,
+            ["PTC heater,rear,120,60,140,1"],
+        )
+        self.assertEqual(selection.frame_outer_z, "500")
+        self.assertEqual(selection.frame_inner_z, "460")
         self.assertEqual(selection.frame_extrusion_width, "20")
         self.assertEqual(selection.frame_margin, "5")
         self.assertTrue(selection.frame_fit["checks"])

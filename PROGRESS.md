@@ -12,7 +12,7 @@ Updated: 2026-12-05
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`;
   every action is pinned by commit SHA and Dependabot proposes weekly bumps.
-- **Tests:** `unittest` (388 tests, 8 skipped without Klipper env vars) and Playwright (144 tests; 130 run, 14 Android generation/offline tests skip).
+- **Tests:** `unittest` (392 tests, 8 skipped without Klipper env vars) and Playwright (144 tests; 130 run, 14 Android generation/offline tests skip).
 
 ## What works
 
@@ -50,7 +50,7 @@ Updated: 2026-12-05
   other bed sizes derive QGL/Z-tilt corners. AWD emits `generic_cartesian` carriages with
   `axis:` on twelve boards; eight-driver boards reuse E0 and need a toolhead. Start macros,
   mesh and bed soak live in `essential_macros.cfg`; a physical Z switch homes at bed centre.
-- `WIRING_AND_BOM.md` per bundle: bed parts (an AC SSR, fuse and wire sized for the selected mains) plus the 24 V wattage/MOSFET check, fuses and wire, 24 V (or 24 + 48 V) HV-rated supplies, a BOM, pins and the toolhead link. Optional `FRAME_FIT.md` checks measured frame outer/inner sizes, rail travel, gantry cuts and toolhead envelope.
+- `WIRING_AND_BOM.md` per bundle: bed parts (an AC SSR, fuse and wire sized for the selected mains) plus the 24 V wattage/MOSFET check, fuses and wire, 24 V (or 24 + 48 V) HV-rated supplies, a BOM, pins and the toolhead link. Optional `FRAME_FIT.md` checks measured frame outer/inner sizes in X/Y/Z, rail travel, gantry cuts, per-toolhead clearance and wall-mounted chamber equipment; external items such as a CPAP blower are recorded but not counted.
 - The plan adds the PSU mains inlet current and fuse, sizes supplies at the 80 % load rule
   (250–1000 W) and warns when bed and supplies exceed a typical branch; thermistor, pulley and
   filament choices reach printer.cfg; enclosure and X/Y motor location are one choice.
@@ -72,7 +72,7 @@ Updated: 2026-12-05
 - Scope is one job: render a bundle from the catalogs, proven by Klipper's parser and `klippy`
   (`tests/test_klipper_*.py`); never re-implement Klipper, a slicer, firmware builder, host UI
   or calibration suite. Also not built: an extruder-current override (the LGX/LGX Lite/Sherpa
-  0.6 A cap is documented policy) and a generated frame/cut list; the frame fit check only compares measured openings, travel and toolhead envelope, with no structural sizing, Z/electronics layout or chamber options.
+  0.6 A cap is documented policy) and a generated frame/cut list; the frame fit check only compares measured openings, travel, toolhead clearance and chamber equipment envelopes, with no structural sizing, mounting layout, airflow/heater sizing or electronics layout.
 
 ## Next step
 

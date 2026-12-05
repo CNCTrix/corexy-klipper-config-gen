@@ -11,7 +11,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .geometry import derive_geometry, frame_fit, parse_pairs
+from .geometry import (
+    ChamberItem,
+    ToolheadClearance,
+    derive_geometry,
+    frame_fit,
+    parse_pairs,
+)
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
@@ -432,14 +438,18 @@ class Selection:
     z_endstop_y: str = ""
     frame_outer_x: str = ""
     frame_outer_y: str = ""
+    frame_outer_z: str = ""
     frame_inner_x: str = ""
     frame_inner_y: str = ""
+    frame_inner_z: str = ""
     frame_rail_x: str = ""
     frame_rail_y: str = ""
     frame_gantry_x: str = ""
     frame_gantry_y: str = ""
     frame_toolhead_width: str = ""
     frame_toolhead_depth: str = ""
+    frame_toolhead_clearances: list[str] | None = None
+    frame_chamber_items: list[str] | None = None
     frame_extrusion_width: str = ""
     frame_margin: str = ""
     frame_fit: dict[str, Any] | None = None
@@ -662,14 +672,18 @@ class Catalog:
         xy_motor_mount: str | None = None,
         frame_outer_x: str | None = None,
         frame_outer_y: str | None = None,
+        frame_outer_z: str | None = None,
         frame_inner_x: str | None = None,
         frame_inner_y: str | None = None,
+        frame_inner_z: str | None = None,
         frame_rail_x: str | None = None,
         frame_rail_y: str | None = None,
         frame_gantry_x: str | None = None,
         frame_gantry_y: str | None = None,
         frame_toolhead_width: str | None = None,
         frame_toolhead_depth: str | None = None,
+        frame_toolhead_clearances: list[str] | None = None,
+        frame_chamber_items: list[str] | None = None,
         frame_extrusion_width: str | None = None,
         frame_margin: str | None = None,
     ) -> Selection:
@@ -993,8 +1007,10 @@ class Catalog:
         resolved_frame = {
             "outer_x": _optional_text(frame_outer_x, "frame outer X"),
             "outer_y": _optional_text(frame_outer_y, "frame outer Y"),
+            "outer_z": _optional_text(frame_outer_z, "frame outer Z"),
             "inner_x": _optional_text(frame_inner_x, "frame inner X"),
             "inner_y": _optional_text(frame_inner_y, "frame inner Y"),
+            "inner_z": _optional_text(frame_inner_z, "frame inner Z"),
             "rail_x": _optional_text(frame_rail_x, "rail travel X"),
             "rail_y": _optional_text(frame_rail_y, "rail travel Y"),
             "gantry_x": _optional_text(frame_gantry_x, "X gantry length"),
@@ -1006,6 +1022,32 @@ class Catalog:
             ),
             "margin": _optional_text(frame_margin, "frame margin", positive=False),
         }
+        toolhead_clearances: list[ToolheadClearance] = []
+        for entry in frame_toolhead_clearances or []:
+            if str(entry).strip():
+                try:
+                    toolhead_clearances.append(ToolheadClearance.parse(str(entry)))
+                except ValueError as exc:
+                    raise ConfigError(
+                        str(exc), reason="frame-fit", field="frame"
+                    ) from exc
+        chamber_items: list[ChamberItem] = []
+        for entry in frame_chamber_items or []:
+            if str(entry).strip():
+                try:
+                    chamber_items.append(ChamberItem.parse(str(entry)))
+                except ValueError as exc:
+                    raise ConfigError(
+                        str(exc), reason="frame-fit", field="frame"
+                    ) from exc
+        if toolhead_clearances and (
+            resolved_frame["toolhead_width"] or resolved_frame["toolhead_depth"]
+        ):
+            raise ConfigError(
+                "use either per-toolhead clearance or toolhead width/depth, not both",
+                reason="frame-fit",
+                field="frame",
+            )
         try:
             fit = frame_fit(
                 bed_x=bed_number,
@@ -1022,6 +1064,11 @@ class Catalog:
                     if resolved_frame["outer_y"]
                     else None
                 ),
+                outer_z=(
+                    float(resolved_frame["outer_z"])
+                    if resolved_frame["outer_z"]
+                    else None
+                ),
                 inner_x=(
                     float(resolved_frame["inner_x"])
                     if resolved_frame["inner_x"]
@@ -1030,6 +1077,11 @@ class Catalog:
                 inner_y=(
                     float(resolved_frame["inner_y"])
                     if resolved_frame["inner_y"]
+                    else None
+                ),
+                inner_z=(
+                    float(resolved_frame["inner_z"])
+                    if resolved_frame["inner_z"]
                     else None
                 ),
                 rail_travel_x=(
@@ -1062,6 +1114,8 @@ class Catalog:
                     if resolved_frame["toolhead_depth"]
                     else None
                 ),
+                toolheads=toolhead_clearances,
+                chamber_items=chamber_items,
                 extrusion_width=(
                     float(resolved_frame["extrusion_width"])
                     if resolved_frame["extrusion_width"]
@@ -1748,14 +1802,22 @@ class Catalog:
             filament=resolved_filament,
             frame_outer_x=resolved_frame["outer_x"],
             frame_outer_y=resolved_frame["outer_y"],
+            frame_outer_z=resolved_frame["outer_z"],
             frame_inner_x=resolved_frame["inner_x"],
             frame_inner_y=resolved_frame["inner_y"],
+            frame_inner_z=resolved_frame["inner_z"],
             frame_rail_x=resolved_frame["rail_x"],
             frame_rail_y=resolved_frame["rail_y"],
             frame_gantry_x=resolved_frame["gantry_x"],
             frame_gantry_y=resolved_frame["gantry_y"],
             frame_toolhead_width=resolved_frame["toolhead_width"],
             frame_toolhead_depth=resolved_frame["toolhead_depth"],
+            frame_toolhead_clearances=(
+                [toolhead.as_text() for toolhead in toolhead_clearances] or None
+            ),
+            frame_chamber_items=(
+                [item.as_text() for item in chamber_items] or None
+            ),
             frame_extrusion_width=resolved_frame["extrusion_width"],
             frame_margin=resolved_frame["margin"],
             frame_fit=fit.as_dict() if fit is not None else None,
