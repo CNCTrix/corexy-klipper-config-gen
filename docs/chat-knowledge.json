@@ -205,12 +205,13 @@
       "rated current",
       "nema 17",
       "ldo",
+      "phytron",
       "x",
       "y",
       "z",
       "torque"
     ],
-    "answer": "Klipper's run_current is set by the mainboard, so this choice checks whether that current is safe for the motor on each axis. Pick a listed NEMA 17 (the LDO and StepperOnline ratings come from their datasheets) or choose Custom and type the rated current per phase from the motor label. The generator warns when run_current is above the rating; it never changes run_current itself. Motors marked (HT) are chamber-rated for enclosed printers, and the catalog records their Class H insulation and any published ambient range. Listed 0.9 degree motors get full_steps_per_rotation: 400 in printer.cfg, because without it they move half the commanded distance; a custom rating assumes 1.8 degrees.",
+    "answer": "Klipper's run_current is set by the mainboard, so this choice checks whether that current is safe for the motor on each axis. Pick a listed NEMA 17 (the LDO and StepperOnline ratings come from their datasheets) or choose Custom and type the rated current per phase from the motor label. The generator warns when run_current is above the rating; it never changes run_current itself. Motors marked (HT) are chamber-rated for enclosed printers, and the catalog records their insulation class and any published ambient range. The Phytron ZSS 43.200.2,5 is rated -30 to +80 °C ambient, so it covers a 60-80 °C chamber even though its Class F insulation is lower than the LDO's Class H; check its torque and cost. Listed 0.9 degree motors get full_steps_per_rotation: 400 in printer.cfg, because without it they move half the commanded distance; a custom rating assumes 1.8 degrees.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#x-y-and-z-motors"
   },
   {
@@ -419,9 +420,11 @@
       "chamber",
       "ambient",
       "hot enclosure",
+      "motor outside",
+      "extended rails",
       "psu headroom"
     ],
-    "answer": "An enclosure does not change the supply budget: supplies are always sized so they run at no more than 80 % of their rating at full load. The X/Y gantry motors (AB or AWD) sit in the chamber, so enter the chamber's peak air temperature and pick a catalog motor marked (HT) for both axes. The warning in printer.cfg/FIRMWARE.md and the wiring note clear only when both motors publish an ambient range that includes that temperature; insulation class alone never clears it. LDO publishes Class H 180 °C insulation but no ambient figure, so it keeps the warning. The StepperOnline 17HS19-2504S-H publishes -10 to +50 °C, so it clears a 50 °C chamber but not 60 °C. Nothing else in printer.cfg changes.",
+    "answer": "An enclosure does not change the supply budget: supplies are always sized so they run at no more than 80 % of their rating at full load. Enter the chamber's peak air temperature, then say where the X/Y motors sit. Inside the heated chamber (default), the warning in printer.cfg/FIRMWARE.md and the wiring note clear only when both motors publish an ambient range that includes that temperature; insulation class alone never clears it. LDO publishes Class H 180 °C insulation but no ambient figure, so it keeps the warning. The StepperOnline 17HS19-2504S-H publishes -10 to +50 °C, so it clears a 50 °C chamber but not 60 °C. The Phytron ZSS 43.200.2,5 publishes -30 to +80 °C ambient, so it covers a 60-80 °C chamber. Outside the heated chamber means longer rails or a belt path through the chamber wall put the motors beyond the heated volume; the chamber check then does not apply, but measure the local air at each motor with the chamber hot and keep it within the published range. Nothing else in printer.cfg changes.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#enclosure"
   },
   {

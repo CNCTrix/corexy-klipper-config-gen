@@ -32,7 +32,7 @@ const helpMap = {
   z_endstop_y: 'z_endstop_position',
   bed_power: 'bed_power', bed_watts: 'bed_watts', hotend_watts: 'hotend_watts',
   psu_voltage: 'psu_voltage', mains: 'mains', enclosed: 'enclosed',
-  chamber_temp: 'enclosed',
+  chamber_temp: 'enclosed', xy_motor_mount: 'enclosed',
   bed_thermistor: 'bed_thermistor', xy_pulley: 'xy_pulley', filament: 'filament',
   z_rotation_distance: 'z_rotation_distance', z_gear_ratio: 'z_gear_ratio',
   max_velocity: 'max_velocity', max_accel: 'max_accel',
@@ -267,7 +267,8 @@ const state = {
   xy_diag_x: '', xy_diag_y: '',
   z_endstop_position: 'center', z_endstop_x: '', z_endstop_y: '',
   bed_power: 'dc', bed_watts: '', hotend_watts: '', psu_voltage: '24', mains: 'na_120_60',
-  enclosed: 'no', chamber_temp: '60', bed_thermistor: '', xy_pulley: '', filament: '1.75',
+  enclosed: 'no', chamber_temp: '60', xy_motor_mount: 'chamber',
+  bed_thermistor: '', xy_pulley: '', filament: '1.75',
   starters: 'yes', output_name: 'configuration', bed_soak: '', advanced: false,
 };
 
@@ -465,6 +466,8 @@ function sanitizeState() {
   }
   if (!['no', 'yes'].includes(state.enclosed)) state.enclosed = 'no';
   if (!/^-?\d+(\.\d+)?$/.test(state.chamber_temp)) state.chamber_temp = '60';
+  if (!['chamber', 'outside'].includes(state.xy_motor_mount)) state.xy_motor_mount = 'chamber';
+  if (state.enclosed !== 'yes') state.xy_motor_mount = 'chamber';
   if (!['1.75', '2.85'].includes(state.filament)) state.filament = '1.75';
   if (!['', '16', '20'].includes(state.xy_pulley)) state.xy_pulley = '';
   if (state.bed_thermistor
@@ -643,8 +646,12 @@ function renderMachine() {
     ${select('enclosed', 'Enclosure', [
       ['no', 'Open frame'],
       ['yes', 'Enclosed — the chamber gets hot'],
-    ], state.enclosed, 'The supply is sized at the 80 % load rule either way; the enclosure warning clears only when both X/Y motors publish an ambient rating at least as high as the chamber temperature.')}
-    ${state.enclosed === 'yes' ? text('chamber_temp', 'Chamber temperature (°C)', state.chamber_temp, 'Peak air temperature around the X/Y motors. The warning clears only when both motors publish an ambient rating at least this high; 60 °C suits a heated chamber.') : ''}
+    ], state.enclosed, 'The supply is sized at the 80 % load rule either way; with the motors inside, the enclosure warning clears only when both X/Y motors publish an ambient rating at least as high as the chamber temperature.')}
+    ${state.enclosed === 'yes' ? text('chamber_temp', 'Chamber temperature (°C)', state.chamber_temp, 'Peak air temperature in the heated volume. The warning compares it with both X/Y motors\' published ambient range unless they are mounted outside; 60 °C suits a heated chamber.') : ''}
+    ${state.enclosed === 'yes' ? select('xy_motor_mount', 'X/Y motor location', [
+      ['chamber', 'Inside the heated chamber'],
+      ['outside', 'Outside the heated chamber — extended rails'],
+    ], state.xy_motor_mount, 'Outside means the motors sit beyond the heated volume, for example on rails extended through the chamber wall. The chamber check then does not apply, but measure the air at the motors with the chamber hot and keep it within their published ambient range.') : ''}
     ${select('bed_thermistor', 'Bed thermistor',
       [['', 'Leave the placeholder to fill in']].concat(
         (data.thermistors || []).map((t) => [t.id, t.label])),
@@ -717,8 +724,12 @@ function renderMachine() {
     .forEach((key) => { if ($(key)) bindText(key, key); });
   bind('bed_power', 'bed_power');
   bind('mains', 'mains');
-  ['enclosed', 'bed_thermistor', 'filament', 'xy_pulley'].forEach((key) => bind(key, key));
+  bind('enclosed', 'enclosed', () => {
+    if (state.enclosed !== 'yes') state.xy_motor_mount = 'chamber';
+  });
+  ['bed_thermistor', 'filament', 'xy_pulley'].forEach((key) => bind(key, key));
   if (state.enclosed === 'yes') {
+    bind('xy_motor_mount', 'xy_motor_mount');
     bindNumeric('chamber_temp', 'chamber_temp');
     applyFieldError('chamber_temp');
   }
@@ -981,7 +992,9 @@ function renderReview() {
     'PSU': state.psu_voltage === '48'
       ? '24 V board + 48 V driver rail' : '24 V',
     'Enclosure': state.enclosed === 'yes'
-      ? `Enclosed — ${state.chamber_temp} °C` : 'Open frame',
+      ? `Enclosed — ${state.chamber_temp} °C`
+        + (state.xy_motor_mount === 'outside' ? ' · X/Y motors outside' : '')
+      : 'Open frame',
     'Bed thermistor': ((data.thermistors || [])
       .find((t) => t.id === state.bed_thermistor) || {}).label || 'placeholder to set',
     'Filament': `${state.filament} mm`,
@@ -1083,6 +1096,7 @@ function buildArgs() {
   if (state.enclosed === 'yes') {
     args.push('--enclosed');
     add('--chamber-temp', state.chamber_temp);
+    if (state.xy_motor_mount === 'outside') args.push('--xy-motor-mount', 'outside');
   }
   add('--bed-thermistor', state.bed_thermistor);
   if (state.filament !== '1.75') args.push('--filament', state.filament);

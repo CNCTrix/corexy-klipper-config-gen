@@ -346,6 +346,7 @@ class Selection:
     mains: dict[str, Any] | None = None
     enclosed: bool = False
     chamber_temp: str = ""
+    xy_motor_mount: str = "chamber"
     bed_thermistor: dict[str, Any] | None = None
     xy_pulley: str = ""
     filament: str = "1.75"
@@ -577,6 +578,7 @@ class Catalog:
         xy_pulley: str | None = None,
         filament: str | None = None,
         chamber_temp: str | None = None,
+        xy_motor_mount: str | None = None,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -833,6 +835,21 @@ class Catalog:
                     details={"chamber_temp": str(chamber_temp)},
                 )
             resolved_chamber_temp = f"{chamber_c:g}"
+
+        resolved_motor_mount = str(xy_motor_mount or "chamber").strip().lower()
+        if resolved_motor_mount not in ("chamber", "outside"):
+            raise ConfigError(
+                "--xy-motor-mount must be chamber or outside",
+                reason="xy-motor-mount",
+                field="enclosed",
+                details={"xy_motor_mount": str(xy_motor_mount)},
+            )
+        if resolved_motor_mount == "outside" and not enclosed:
+            raise ConfigError(
+                "--xy-motor-mount outside requires --enclosed",
+                reason="xy-motor-mount",
+                field="enclosed",
+            )
 
         if resolved_filament not in ("1.75", "2.85"):
             raise ConfigError(
@@ -1302,7 +1319,7 @@ class Catalog:
             motion_motors[axis] = self.motion_motors[motor_choice]
 
         chamber_c = _celsius(resolved_chamber_temp)
-        if enclosed:
+        if enclosed and resolved_motor_mount == "chamber":
             gantry = (motion_motors["x"], motion_motors["y"])
             if not all(motor_covers_chamber(motor, chamber_c) for motor in gantry):
                 if chamber_c is None:
@@ -1501,6 +1518,7 @@ class Catalog:
             mains=resolved_mains,
             enclosed=bool(enclosed),
             chamber_temp=resolved_chamber_temp,
+            xy_motor_mount=resolved_motor_mount,
             bed_thermistor=resolved_thermistor,
             xy_pulley=resolved_pulley,
             filament=resolved_filament,

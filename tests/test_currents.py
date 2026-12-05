@@ -116,7 +116,7 @@ class DriverCurrentTests(unittest.TestCase):
         self.assertGreaterEqual(len(chamber_rated), 4)
         for motor in chamber_rated:
             with self.subTest(motor=motor["id"]):
-                self.assertEqual(motor["insulation_class_c"], "180")
+                self.assertGreaterEqual(float(motor["insulation_class_c"]), 155)
                 self.assertIn("max_ambient_c", motor)
                 self.assertTrue(motor["temperature_source"].startswith("https://"))
 

@@ -101,6 +101,19 @@
       "max_ambient_c": "50",
       "temperature_source": "https://www.osmtec.com/catalog/Download/17HS19-2504S-H.pdf",
       "notes": "Voron high-temperature motor: Class H 180 °C insulation and 55 N·cm holding torque. Its datasheet rates ambient at -10 to +50 °C, so check a hotter chamber rather than relying on the insulation class alone."
+    },
+    {
+      "id": "phytron_zss_43_200_25",
+      "name": "Phytron ZSS 43.200.2,5 — 42 mm flange, 1.8°, 2.5 A/phase",
+      "rated_current": "2.5",
+      "full_steps_per_rotation": "200",
+      "source": "https://www.phytron.eu/fileadmin/user_upload/produkte/motoren_aktuatoren/pdf/ds-zss-en.pdf",
+      "chamber_rated": true,
+      "insulation_class_c": "155",
+      "min_ambient_c": "-30",
+      "max_ambient_c": "80",
+      "temperature_source": "https://www.phytron.eu/fileadmin/user_upload/produkte/motoren_aktuatoren/pdf/ds-zss-en.pdf",
+      "notes": "Industrial 42 mm motor rated -30 to +80 °C ambient (Class F 155 °C), so it covers a 60–80 °C chamber; 79 mm body, 5 mm shaft, 260 mN·m holding torque. Check its torque, 8-lead wiring and price against a printer-specific motor before choosing it."
     }
   ]
 }

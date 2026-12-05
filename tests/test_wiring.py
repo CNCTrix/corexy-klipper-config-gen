@@ -216,6 +216,49 @@ class WiringPlanTests(unittest.TestCase):
         )
         self.assertNotIn("chamber 50 °C", render_printer_cfg(cleared, TODAY))
 
+    def test_published_ambient_above_50_covers_a_hotter_chamber(self):
+        # Phytron's 42 mm ZSS is rated -30 to +80 °C, not just Class H insulation.
+        phytron = dict(
+            motor_x="phytron_zss_43_200_25",
+            motor_y="phytron_zss_43_200_25",
+        )
+        covered = self.plan(enclosed=True, chamber_temp="80", **phytron)
+        self.assertNotIn("Enclosed:", covered)
+        self.assertIn("HT motor for the 80 °C chamber", covered)
+        self.assertIn("published ambient -30 to 80 °C", covered)
+        self.assertIn("Class F 155 °C", covered)
+
+        hot = self.plan(enclosed=True, chamber_temp="81", **phytron)
+        self.assertIn("published ambient ratings do not cover the 81 °C chamber", hot)
+        self.assertIn("published ambient -30 to 80 °C", hot)
+
+    def test_motors_outside_the_heated_chamber_skip_the_chamber_check(self):
+        text = self.plan(
+            enclosed=True,
+            chamber_temp="60",
+            xy_motor_mount="outside",
+            motor_x="stepperonline_17hs19_2504s_h",
+            motor_y="stepperonline_17hs19_2504s_h",
+        )
+        self.assertNotIn("not cleared", text)
+        self.assertIn("Enclosed: the X/Y motors are mounted outside", text)
+        self.assertIn("measure the air at each motor", text)
+
+        selection = self.catalog.resolve(
+            "flying_gantry", "r2_d", "350", "octopus_v1_1", None, None,
+            "btt_ebb36_gen2", None, "can", None, enclosed=True,
+            chamber_temp="60", xy_motor_mount="outside",
+        )
+        verify = render_verify_md(selection)
+        self.assertIn("measure the air at the X/Y", verify)
+        self.assertNotIn("run inside the chamber", render_printer_cfg(selection, TODAY))
+
+    def test_xy_motor_mount_validation(self):
+        with self.assertRaises(ConfigError):
+            self.plan(enclosed=True, xy_motor_mount="elsewhere")
+        with self.assertRaises(ConfigError):
+            self.plan(xy_motor_mount="outside")
+
     def test_chamber_temperature_validation(self):
         with self.assertRaises(ConfigError):
             self.plan(chamber_temp="60")

@@ -241,13 +241,18 @@ when the board's `run_current` for that driver role is higher,
 `run_current`.
 
 `chamber_rated` marks a motor the vendor sells for high-temperature or enclosed
-3D-printer use. The enclosure warning clears only when both the selected X and Y
-motors publish a `max_ambient_c` (and, when present, a `min_ambient_c`) that
-includes the `--chamber-temp` value; a `null` ambient never clears it.
-`insulation_class_c` records the vendor's class, and `temperature_source` links
-the data. The StepperOnline 17HS19-2504S-H, for example, is Class H 180 °C but
-its drawing rates ambient at -10 to +50 °C, so it clears a 50 °C chamber and
-warns at 60 °C; the LDO HT motors publish no ambient figure and always warn.
+3D-printer use. With `--xy-motor-mount chamber` (the default), the enclosure
+warning clears only when both the selected X and Y motors publish a
+`max_ambient_c` (and, when present, a `min_ambient_c`) that includes the
+`--chamber-temp` value; a `null` ambient never clears it. With
+`--xy-motor-mount outside`, the motors are declared to sit outside the heated
+volume, so the chamber check does not apply; the bundle instead asks for the
+local air at the motors to be measured. `insulation_class_c` records the
+vendor's class, and `temperature_source` links the data. The StepperOnline
+17HS19-2504S-H, for example, is Class H 180 °C but its drawing rates ambient at
+-10 to +50 °C, so it clears a 50 °C chamber and warns at 60 °C. The Phytron ZSS
+43.200.2,5 is Class F 155 °C but rated -30 to +80 °C ambient, so it covers an
+80 °C chamber; the LDO HT motors publish no ambient figure and always warn.
 
 `data/motor_vendors.json` is a sourcing reference: each vendor's NEMA 17 and
 NEMA 14 lineups, their role (manufacturer, OEM, kit supplier) and any known kit
@@ -271,7 +276,7 @@ selection            printer, revision, bed/build area, board, variant, firmware
                      motion_motors (per axis: a catalog id or custom rating)
                      probe_pins/probe_offsets, diag_pins, z_endstop, bed_soak
                      power (bed type and watts, hotend_watts, psu_voltage,
-                            enclosed and chamber_temp)
+                            enclosed, chamber_temp and xy_motor_mount)
                      geometry (gantry_corners, z_positions or points overrides)
                      machine (z_rotation_distance, z_gear_ratio and motion limits)
 assumptions          toolhead_accelerometer: chip and axes_map the bundle was
