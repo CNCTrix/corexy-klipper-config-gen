@@ -35,6 +35,15 @@ const helpMap = {
   chamber_temp: 'enclosed',
   bed_thermistor: 'bed_thermistor', xy_pulley: 'xy_pulley', filament: 'filament',
   z_rotation_distance: 'z_rotation_distance', z_gear_ratio: 'z_gear_ratio',
+  frame_outer_x: 'frame_fit', frame_outer_y: 'frame_fit',
+  frame_outer_z: 'frame_fit',
+  frame_inner_x: 'frame_fit', frame_inner_y: 'frame_fit',
+  frame_inner_z: 'frame_fit',
+  frame_rail_x: 'frame_fit', frame_rail_y: 'frame_fit',
+  frame_gantry_x: 'frame_fit', frame_gantry_y: 'frame_fit',
+  frame_toolhead_width: 'frame_fit', frame_toolhead_depth: 'frame_fit',
+  frame_toolhead_clearances: 'frame_fit', frame_chamber_items: 'frame_fit',
+  frame_extrusion_width: 'frame_fit', frame_margin: 'frame_fit',
   max_velocity: 'max_velocity', max_accel: 'max_accel',
   max_z_velocity: 'max_z_velocity', max_z_accel: 'max_z_accel',
   square_corner_velocity: 'square_corner_velocity',
@@ -46,6 +55,20 @@ const numericFields = {
   build_x: { label: 'Build width X', positive: true },
   build_y: { label: 'Build depth Y', positive: true },
   build_z: { label: 'Build height Z', positive: true },
+  frame_outer_x: { label: 'Frame outer X', positive: true },
+  frame_outer_y: { label: 'Frame outer Y', positive: true },
+  frame_outer_z: { label: 'Frame outer Z', positive: true },
+  frame_inner_x: { label: 'Frame inner X', positive: true },
+  frame_inner_y: { label: 'Frame inner Y', positive: true },
+  frame_inner_z: { label: 'Frame inner Z', positive: true },
+  frame_rail_x: { label: 'Rail travel X', positive: true },
+  frame_rail_y: { label: 'Rail travel Y', positive: true },
+  frame_gantry_x: { label: 'X gantry length', positive: true },
+  frame_gantry_y: { label: 'Y gantry length', positive: true },
+  frame_toolhead_width: { label: 'Toolhead width', positive: true },
+  frame_toolhead_depth: { label: 'Toolhead depth', positive: true },
+  frame_extrusion_width: { label: 'Extrusion width', positive: true },
+  frame_margin: { label: 'Frame margin', nonnegative: true },
   probe_x_offset: { label: 'Probe X offset' },
   probe_y_offset: { label: 'Probe Y offset' },
   z_endstop_x: { label: 'Z switch X' },
@@ -79,12 +102,41 @@ const textFields = {
   },
 };
 
+const lineFields = {
+  frame_toolhead_clearances: {
+    label: 'Toolhead clearances',
+    pattern: /^[^,\n]+,\s*\d+(?:\.\d+)?\s*,\s*\d+(?:\.\d+)?\s*,\s*\d+(?:\.\d+)?\s*,\s*\d+(?:\.\d+)?(?:\s*,\s*\d+(?:\.\d+)?)?$/,
+    message: 'Use one line per toolhead: name,left,right,front,back[,height] in mm.',
+  },
+  frame_chamber_items: {
+    label: 'Chamber equipment',
+    pattern: /^[^,\n]+,\s*(?:left|right|front|rear|back|floor|ceiling|top|bottom|external|outside)\s*,\s*\d+(?:\.\d+)?\s*,\s*\d+(?:\.\d+)?\s*,\s*\d+(?:\.\d+)?(?:\s*,\s*\d+)?$/i,
+    message: 'Use one line per item: name,wall,width,depth,height[,quantity] in mm; wall is left, right, front, rear, floor, ceiling or external.',
+  },
+};
+
 const errorFields = [
   { pattern: /chamber temperature/i, field: 'chamber_temp', step: 0 },
   { pattern: /bed size/i, field: 'custom_bed_size', step: 0 },
   { pattern: /build x/i, field: 'build_x', step: 0 },
   { pattern: /build y/i, field: 'build_y', step: 0 },
   { pattern: /build z/i, field: 'build_z', step: 0 },
+  { pattern: /frame outer x/i, field: 'frame_outer_x', step: 0 },
+  { pattern: /frame outer y/i, field: 'frame_outer_y', step: 0 },
+  { pattern: /frame outer z/i, field: 'frame_outer_z', step: 0 },
+  { pattern: /frame inner x/i, field: 'frame_inner_x', step: 0 },
+  { pattern: /frame inner y/i, field: 'frame_inner_y', step: 0 },
+  { pattern: /frame inner z/i, field: 'frame_inner_z', step: 0 },
+  { pattern: /rail travel x/i, field: 'frame_rail_x', step: 0 },
+  { pattern: /rail travel y/i, field: 'frame_rail_y', step: 0 },
+  { pattern: /x gantry/i, field: 'frame_gantry_x', step: 0 },
+  { pattern: /y gantry/i, field: 'frame_gantry_y', step: 0 },
+  { pattern: /toolhead width/i, field: 'frame_toolhead_width', step: 0 },
+  { pattern: /toolhead depth/i, field: 'frame_toolhead_depth', step: 0 },
+  { pattern: /toolhead clearance/i, field: 'frame_toolhead_clearances', step: 0 },
+  { pattern: /chamber item/i, field: 'frame_chamber_items', step: 0 },
+  { pattern: /extrusion width/i, field: 'frame_extrusion_width', step: 0 },
+  { pattern: /frame margin/i, field: 'frame_margin', step: 0 },
   { pattern: /probe x offset/i, field: 'probe_x_offset', step: 4 },
   { pattern: /probe y offset/i, field: 'probe_y_offset', step: 4 },
   { pattern: /--z-rotation-distance|z rotation distance/i, field: 'z_rotation_distance', step: 0 },
@@ -125,6 +177,12 @@ function validateField(id, value) {
   }
   const textRule = textFields[id];
   if (textRule) return textRule.pattern.test(text) ? '' : textRule.message;
+  const lineRule = lineFields[id];
+  if (lineRule) {
+    const lines = text.split('\n').map((line) => line.trim()).filter(Boolean);
+    const bad = lines.findIndex((line) => !lineRule.pattern.test(line));
+    return bad === -1 ? '' : `${lineRule.label} line ${bad + 1}: ${lineRule.message}`;
+  }
   const rule = numericFields[id];
   if (!rule) return '';
   if (rule.required && !text) return `${rule.label} is required.`;
@@ -251,6 +309,12 @@ function printerProfile() {
 const state = {
   printer: '', bed: '300', z_motors: '3',
   build_x: '', build_y: '', build_z: '',
+  frame_outer_x: '', frame_outer_y: '', frame_inner_x: '', frame_inner_y: '',
+  frame_outer_z: '', frame_inner_z: '',
+  frame_rail_x: '', frame_rail_y: '', frame_gantry_x: '', frame_gantry_y: '',
+  frame_toolhead_width: '', frame_toolhead_depth: '',
+  frame_toolhead_clearances: '', frame_chamber_items: '',
+  frame_extrusion_width: '', frame_margin: '',
   z_rotation_distance: '', z_gear_ratio: '',
   max_velocity: '', max_accel: '', max_z_velocity: '', max_z_accel: '',
   square_corner_velocity: '',
@@ -482,7 +546,13 @@ function sanitizeState() {
   }
   if (!['yes', 'no'].includes(state.starters)) state.starters = 'yes';
   if (!state.output_name) state.output_name = 'configuration';
-  for (const key of ['build_x', 'build_y', 'build_z', 'probe_pin', 'probe_control_pin',
+  for (const key of ['build_x', 'build_y', 'build_z',
+    'frame_outer_x', 'frame_outer_y', 'frame_inner_x', 'frame_inner_y',
+    'frame_outer_z', 'frame_inner_z',
+    'frame_rail_x', 'frame_rail_y', 'frame_gantry_x', 'frame_gantry_y',
+    'frame_toolhead_width', 'frame_toolhead_depth',
+    'frame_toolhead_clearances', 'frame_chamber_items',
+    'frame_extrusion_width', 'frame_margin', 'probe_pin', 'probe_control_pin',
     'probe_x_offset', 'probe_y_offset', 'xy_diag_x', 'xy_diag_y',
     'z_endstop_x', 'z_endstop_y', 'bed_soak', 'chamber_temp',
     'z_rotation_distance', 'z_gear_ratio', 'max_velocity', 'max_accel',
@@ -595,6 +665,11 @@ function text(id, label, value, hint, type = 'text') {
     `<input id="${id}" type="${type}" value="${escapeHtml(value)}">`, hint);
 }
 
+function textarea(id, label, value, hint, rows = 3) {
+  return field(id, label,
+    `<textarea id="${id}" rows="${rows}">${escapeHtml(value)}</textarea>`, hint);
+}
+
 function bind(id, key, after) {
   const element = $(id);
   if (!element) return;
@@ -683,6 +758,24 @@ function renderMachine() {
     ${text('build_x', 'Build width X (mm)', state.build_x, 'Leave blank to use the bed size.')}
     ${text('build_y', 'Build depth Y (mm)', state.build_y, 'Leave blank to use the bed size.')}
     ${text('build_z', 'Build height Z (mm)', state.build_z, 'Leave blank for the standard height.')}
+    <h3>Frame fit (optional)</h3>
+    <p class="hint">Measure the frame and the toolhead if you want a fit check. The generator compares the clear opening, rail travel and gantry cut lengths with the space this bed and toolhead need, and writes FRAME_FIT.md. It does not generate cut lists or choose an extrusion series. Leave all fields blank to skip.</p>
+    ${text('frame_outer_x', 'Frame outer X (mm)', state.frame_outer_x, 'Outside faces of the left and right extrusions.')}
+    ${text('frame_outer_y', 'Frame outer Y (mm)', state.frame_outer_y, 'Outside faces of the front and rear extrusions.')}
+    ${text('frame_outer_z', 'Frame outer Z (mm)', state.frame_outer_z, 'Outside faces of the top and bottom extrusions.')}
+    ${text('frame_inner_x', 'Frame inner X (mm)', state.frame_inner_x, 'Clear opening between the left and right extrusions.')}
+    ${text('frame_inner_y', 'Frame inner Y (mm)', state.frame_inner_y, 'Clear opening between the front and rear extrusions.')}
+    ${text('frame_inner_z', 'Frame inner Z (mm)', state.frame_inner_z, 'Clear internal height between the top and bottom extrusions.')}
+    ${text('frame_rail_x', 'X rail travel (mm)', state.frame_rail_x, 'Usable carriage travel on the X rail, not the rail overall length.')}
+    ${text('frame_rail_y', 'Y rail travel (mm)', state.frame_rail_y, 'Usable carriage travel on the Y rail, not the rail overall length.')}
+    ${text('frame_gantry_x', 'X gantry cut length (mm)', state.frame_gantry_x, 'Measured length of the extrusion that carries the X rail.')}
+    ${text('frame_gantry_y', 'Y gantry cut length (mm)', state.frame_gantry_y, 'Measured length of the extrusion that carries the Y rail.')}
+    ${textarea('frame_toolhead_clearances', 'Toolhead clearances (one per line)', state.frame_toolhead_clearances, 'name,left,right,front,back[,height] in mm. Measure from the nozzle to each carriage edge with the fans, probe and cable chain fitted. Add one line per toolhead in a toolchanger. Examples: Stealthburner,45,45,55,45,60; Galileo,40,40,50,42,55.')}
+    ${text('frame_toolhead_width', 'Single-toolhead width (mm)', state.frame_toolhead_width, 'Shorthand for one centred toolhead: width includes fans, probe and cable chain. Leave blank when using the clearances above.')}
+    ${text('frame_toolhead_depth', 'Single-toolhead depth (mm)', state.frame_toolhead_depth, 'Shorthand for one centred toolhead: depth includes fans, probe and cable chain. Leave blank when using the clearances above.')}
+    ${textarea('frame_chamber_items', 'Chamber equipment space (one per line)', state.frame_chamber_items, 'name,wall,width,depth,height[,quantity] in mm. Wall is left, right, front, rear, floor, ceiling or external. Examples: PTC heater,rear,120,60,140,1; carbon filter,rear,120,60,120,1; circulation fan,left,25,120,120,1; CPAP blower,external,120,100,80,1. Wall items add their protrusion to the required opening; external items are recorded but not counted.')}
+    ${text('frame_extrusion_width', 'Extrusion width (mm)', state.frame_extrusion_width, 'Profile width, for example 20 for 2020 or 30 for 3030; used to convert outer and inner sizes.')}
+    ${text('frame_margin', 'Edge clearance (mm)', state.frame_margin, 'Space to leave between the bed edge and the frame on each side; blank uses 0.')}
     <h3>X and Y axis</h3>
     <p class="hint">Klipper has one velocity, acceleration and square corner velocity limit shared by X and Y. Blank keeps the profile default shown.</p>
     ${text('max_velocity', 'Max velocity, X/Y (mm/s)', state.max_velocity, 'Blank keeps ' + profileDefaults.max_velocity + '.')}
@@ -719,10 +812,18 @@ function renderMachine() {
     const value = $('bed').value;
     state.bed = value === 'custom' ? '' : value;
   });
-  ['build_x', 'build_y', 'build_z', 'z_rotation_distance', 'max_velocity',
+  ['build_x', 'build_y', 'build_z',
+    'frame_outer_x', 'frame_outer_y', 'frame_inner_x', 'frame_inner_y',
+    'frame_outer_z', 'frame_inner_z',
+    'frame_rail_x', 'frame_rail_y', 'frame_gantry_x', 'frame_gantry_y',
+    'frame_toolhead_width', 'frame_toolhead_depth',
+    'frame_extrusion_width', 'frame_margin',
+    'z_rotation_distance', 'max_velocity',
     'max_accel', 'max_z_velocity', 'max_z_accel', 'square_corner_velocity']
     .forEach((key) => bindNumeric(key, key));
   ['gantry_corners', 'z_positions', 'level_points', 'z_gear_ratio']
+    .forEach((key) => { if ($(key)) bindText(key, key); });
+  ['frame_toolhead_clearances', 'frame_chamber_items']
     .forEach((key) => { if ($(key)) bindText(key, key); });
   bind('bed_power', 'bed_power');
   bind('mains', 'mains');
@@ -986,6 +1087,31 @@ function motionMotorSummary() {
   }).join(', ');
 }
 
+function frameSummary() {
+  const parts = [];
+  const pair = (label, x, y) => {
+    if (x || y) parts.push(`${label} ${x || '?'}x${y || '?'} mm`);
+  };
+  pair('outer', state.frame_outer_x, state.frame_outer_y);
+  pair('inner', state.frame_inner_x, state.frame_inner_y);
+  pair('rail travel', state.frame_rail_x, state.frame_rail_y);
+  pair('gantry', state.frame_gantry_x, state.frame_gantry_y);
+  if (state.frame_toolhead_width || state.frame_toolhead_depth) {
+    parts.push(`toolhead ${state.frame_toolhead_width || '?'}x${state.frame_toolhead_depth || '?'} mm`);
+  }
+  const toolheadLines = (state.frame_toolhead_clearances || '').split('\n').filter((line) => line.trim());
+  if (toolheadLines.length) {
+    parts.push(`${toolheadLines.length} toolhead clearance${toolheadLines.length > 1 ? 's' : ''}`);
+  }
+  const chamberLines = (state.frame_chamber_items || '').split('\n').filter((line) => line.trim());
+  if (chamberLines.length) {
+    parts.push(`${chamberLines.length} chamber item${chamberLines.length > 1 ? 's' : ''}`);
+  }
+  if (state.frame_extrusion_width) parts.push(`extrusion ${state.frame_extrusion_width} mm`);
+  if (state.frame_margin) parts.push(`margin ${state.frame_margin} mm`);
+  return parts.join(' · ');
+}
+
 function renderReview() {
   const profile = printerProfile();
   const geometryFields = profile.leveling === 'quad_gantry_level'
@@ -997,6 +1123,7 @@ function renderReview() {
       ? `AWD — ${awdLabel(currentBoard())}` : 'AB motors',
     'Bed': state.bed,
     'Build area': [state.build_x, state.build_y, state.build_z].filter(Boolean).join(' x ') || 'presets',
+    ...(frameSummary() ? { 'Frame fit': frameSummary() } : {}),
     ...(state.z_rotation_distance || state.z_gear_ratio
       ? { 'Z drive': [state.z_rotation_distance, state.z_gear_ratio].filter(Boolean).join(' / ') } : {}),
     ...(state.max_velocity || state.max_accel || state.max_z_velocity || state.max_z_accel
@@ -1058,7 +1185,7 @@ function renderStep() {
   for (const id of Object.keys(fieldErrors)) {
     if (!$(id)) delete fieldErrors[id];
   }
-  const allFieldRules = { ...numericFields, ...pairFields, ...textFields };
+  const allFieldRules = { ...numericFields, ...pairFields, ...textFields, ...lineFields };
   for (const id of Object.keys(allFieldRules)) {
     if ($(id)) showFieldError(id, fieldErrors[id] || '');
   }
@@ -1080,6 +1207,26 @@ function buildArgs() {
   add('--build-x', state.build_x);
   add('--build-y', state.build_y);
   add('--build-z', state.build_z);
+  add('--frame-outer-x', state.frame_outer_x);
+  add('--frame-outer-y', state.frame_outer_y);
+  add('--frame-outer-z', state.frame_outer_z);
+  add('--frame-inner-x', state.frame_inner_x);
+  add('--frame-inner-y', state.frame_inner_y);
+  add('--frame-inner-z', state.frame_inner_z);
+  add('--rail-travel-x', state.frame_rail_x);
+  add('--rail-travel-y', state.frame_rail_y);
+  add('--gantry-x', state.frame_gantry_x);
+  add('--gantry-y', state.frame_gantry_y);
+  add('--toolhead-width', state.frame_toolhead_width);
+  add('--toolhead-depth', state.frame_toolhead_depth);
+  for (const line of (state.frame_toolhead_clearances || '').split('\n')) {
+    if (line.trim()) args.push('--toolhead-clearance', line.trim());
+  }
+  for (const line of (state.frame_chamber_items || '').split('\n')) {
+    if (line.trim()) args.push('--chamber-item', line.trim());
+  }
+  add('--extrusion-width', state.frame_extrusion_width);
+  add('--frame-margin', state.frame_margin);
   add('--z-rotation-distance', state.z_rotation_distance);
   add('--z-gear-ratio', state.z_gear_ratio);
   add('--max-velocity', state.max_velocity);
@@ -1213,7 +1360,7 @@ rc = generate.main(list(argv))
     }
 
     const folder = `/work/out/${safeName}`;
-    const files = ['printer.cfg', 'essential_macros.cfg', 'FIRMWARE.md', 'VERIFY.md', 'WIRING_AND_BOM.md', 'manifest.json']
+    const files = ['printer.cfg', 'essential_macros.cfg', 'FIRMWARE.md', 'VERIFY.md', 'WIRING_AND_BOM.md', 'FRAME_FIT.md', 'manifest.json']
       .filter((name) => pyodide.FS.analyzePath(`${folder}/${name}`).exists);
     const manifest = JSON.parse(new TextDecoder().decode(
       pyodide.FS.readFile(`${folder}/manifest.json`)

@@ -32,7 +32,8 @@ class WebFormTests(unittest.TestCase):
             "state.z_homing = 'endstop'",
             "./generate.py", "./corexycfg/model.py", "./data/printers.json",
             "printer.cfg", "essential_macros.cfg", "FIRMWARE.md", "VERIFY.md",
-            "WIRING_AND_BOM.md", "manifest.json",
+            "WIRING_AND_BOM.md", "FRAME_FIT.md", "manifest.json",
+            "--frame-outer-x", "--toolhead-width",
             "Machine and size", "Probe and homing",
             "chat-knowledge.json", "helpButton", "bindHelpButtons", "data-field",
             "help-box", "custom_bed_size", "rawData", "dataFiles",
@@ -55,6 +56,7 @@ class WebFormTests(unittest.TestCase):
             "max_z_velocity", "max_z_accel", "square_corner_velocity",
             "z_endstop_position", "bed_soak", "motion_motors",
             "bed_power", "bed_watts", "hotend_watts", "psu_voltage", "wiring",
+            "frame_fit",
         }
         self.assertTrue(expected.issubset(ids))
         for entry in entries:
