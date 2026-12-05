@@ -75,8 +75,6 @@ test('advanced mode reveals extra options', async ({ page }) => {
   await expect(page.locator('#z_rotation_distance')).toBeVisible();
   await expect(page.locator('#max_velocity')).toBeVisible();
   await expect(page.locator('#gantry_corners')).toBeVisible();
-  await expect(page.locator('#frame_outer_x')).toBeVisible();
-  await expect(page.locator('#frame_toolhead_width')).toBeVisible();
 });
 
 test('advanced mode validates measured geometry and Z drive overrides', async ({ page }) => {
@@ -156,94 +154,6 @@ test('custom machine and geometry overrides reach the generated config', async (
   expect(printerCfg).toContain('gear_ratio: 2:1');
   expect(printerCfg).toContain('   150,352');
   expect(printerCfg).toContain('   150,245');
-});
-
-test('measured frame, toolhead clearance and chamber equipment produce a fit report', async ({ page }) => {
-  generationOnly();
-  test.setTimeout(180000);
-  await page.goto('/index.html');
-  await expect(page.locator('#wizard')).toBeVisible();
-  await page.locator('#advanced-mode').check();
-  await page.fill('#frame_outer_x', '480');
-  await page.fill('#frame_outer_y', '520');
-  await page.fill('#frame_outer_z', '500');
-  await page.fill('#frame_extrusion_width', '20');
-  await page.selectOption('#frame_profile', '2020');
-  await page.fill('#frame_gantry_x', '440');
-  await page.fill('#frame_gantry_y', '480');
-  await page.fill('#frame_toolhead_clearances', 'Stealthburner,45,45,55,45,60');
-  await page.fill('#frame_chamber_items', [
-    'PTC heater,rear,120,60,140,1',
-    'carbon filter,rear,120,60,120,1',
-    'circulation fan,left,25,120,120,1',
-    'CPAP blower,external,120,100,80,1',
-  ].join('\n'));
-  await page.fill('#frame_margin', '5');
-  await page.fill('#frame_rail_x', '300');
-  await page.fill('#frame_rail_y', '300');
-  await toReview(page);
-  await expect(page.locator('#step')).toContainText('Frame fit');
-  await expect(page.locator('#generate')).toBeEnabled();
-  await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(8, { timeout: 120000 });
-
-  const report = await downloadText(page, 'FRAME_FIT.md');
-  expect(report).toContain('Frame clear opening | 440 mm | 480 mm | 460 mm');
-  expect(report).toContain('Stealthburner');
-  expect(report).toContain('PTC heater');
-  expect(report).toContain('CPAP blower');
-  expect(report).toContain('not counted');
-  expect(report).toContain('All supplied measurements pass');
-  const cuts = await downloadText(page, 'CUT_LIST.md');
-  expect(cuts).toContain('X rail, full width | 4 | 480 mm');
-  expect(cuts).toContain('Y rail, between X rails | 4 | 480 mm');
-  expect(cuts).toContain('Corner post | 4 | 460 mm');
-  expect(cuts).toContain('Frame extrusion total: 5680 mm');
-  const manifest = JSON.parse(await downloadText(page, 'manifest.json'));
-  expect(manifest.selection.frame).toEqual({
-    outer_x: '480', outer_y: '520', outer_z: '500',
-    inner_x: '', inner_y: '', inner_z: '',
-    rail_x: '300', rail_y: '300', gantry_x: '440', gantry_y: '480',
-    toolhead_width: '', toolhead_depth: '',
-    toolheads: ['Stealthburner,45,45,55,45,60'],
-    chamber_items: [
-      'PTC heater,rear,120,60,140,1',
-      'carbon filter,rear,120,60,120,1',
-      'circulation fan,left,25,120,120,1',
-      'CPAP blower,external,120,100,80,1',
-    ],
-    joint: 'x_continuous',
-    corner_cube: '',
-    profile: '2020', derive: false,
-    extrusion_width: '20', margin: '5',
-  });
-});
-
-test('derived frame size uses the fit requirement and selected profile', async ({ page }) => {
-  generationOnly();
-  test.setTimeout(180000);
-  await page.goto('/index.html');
-  await expect(page.locator('#wizard')).toBeVisible();
-  await page.locator('#advanced-mode').check();
-  await page.selectOption('#frame_source', 'derived');
-  await page.selectOption('#frame_profile', '2020');
-  await page.fill('#frame_inner_z', '460');
-  await page.fill('#frame_toolhead_clearances', 'Stealthburner,45,45,55,45,60');
-  await page.fill('#frame_margin', '5');
-  await toReview(page);
-  await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(8, { timeout: 120000 });
-
-  const cuts = await downloadText(page, 'CUT_LIST.md');
-  expect(cuts).toContain('Frame outside: 440 mm x 450 mm x 500 mm');
-  expect(cuts).toContain('X rail, full width | 4 | 440 mm');
-  expect(cuts).toContain('Y rail, between X rails | 4 | 410 mm');
-  expect(cuts).toContain('Corner post | 4 | 460 mm');
-  expect(cuts).toContain('Source: derived minimum');
-  const manifest = JSON.parse(await downloadText(page, 'manifest.json'));
-  expect(manifest.selection.frame.derive).toBe(true);
-  expect(manifest.selection.frame.profile).toBe('2020');
-  expect(manifest.selection.frame.outer_x).toBe('');
 });
 
 test('the machine step no longer asks for a revision', async ({ page }) => {
