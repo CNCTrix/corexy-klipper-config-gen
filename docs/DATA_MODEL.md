@@ -50,7 +50,7 @@ reproduced by `--from-manifest`. `selection.frame.toolheads` and
 `name,wall,width,depth,height[,quantity]`. `corexycfg.geometry` converts an outer
 size and a clear opening with `outer = inner + 2 x extrusion`, then compares the
 opening, rail travel and gantry cut lengths with
-`max(bed, build) + toolhead clearance + wall equipment protrusion + 2 x margin`.
+`max(bed, build, rail travel) + toolhead clearance + wall equipment protrusion + 2 x margin`.
 Wall length, floor/ceiling area and inner height are checked separately. The
 report is `FRAME_FIT.md`; it is a planning check, not a frame design or mounting
 layout, and the generator never invents a frame dimension.

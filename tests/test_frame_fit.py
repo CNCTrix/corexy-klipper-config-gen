@@ -120,6 +120,21 @@ class FrameFitMathTests(unittest.TestCase):
         self.assertFalse(results["X gantry cut length"])
         self.assertTrue(results["Y gantry cut length"])
 
+    def test_required_opening_includes_travel_beyond_the_bed(self):
+        fit = frame_fit(
+            bed_x=300,
+            bed_y=300,
+            build_x=300,
+            build_y=300,
+            rail_travel_x=340,
+            rail_travel_y=320,
+            toolhead_width=100,
+            toolhead_depth=100,
+            margin=5,
+        )
+        self.assertEqual(fit.required_inner_x, 450)
+        self.assertEqual(fit.required_inner_y, 430)
+
     def test_directional_toolhead_clearance_and_the_governing_toolhead(self):
         fit = frame_fit(
             bed_x=300,
