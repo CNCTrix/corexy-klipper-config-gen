@@ -19,6 +19,7 @@ from datetime import date
 from pathlib import Path
 
 from corexycfg import __version__
+from corexycfg.geometry import FRAME_PROFILES
 from corexycfg.model import Catalog, ConfigError, awd_needs_toolhead
 
 # Bump only when the manifest layout changes in a way that can break a reader.
@@ -174,6 +175,23 @@ def build_parser() -> argparse.ArgumentParser:
         "--frame-corner-cube",
         metavar="MM",
         help="corner cube size in mm, required when --frame-joint corner_cube is used",
+    )
+    parser.add_argument(
+        "--frame-profile",
+        choices=list(FRAME_PROFILES),
+        help=(
+            "extrusion profile for the cut list: 2020, 2040_upright, 2040_flat, "
+            "3030 or 4040; omitted uses the square extrusion width"
+        ),
+    )
+    parser.add_argument(
+        "--frame-derive",
+        action="store_true",
+        help=(
+            "derive the outside frame size from the measured/selected bed, build, "
+            "toolhead and chamber clearance instead of measured outer dimensions; "
+            "requires --frame-inner-z and an extrusion width or profile"
+        ),
     )
     parser.add_argument("--board", help="mainboard id (see --list)")
     parser.add_argument("--variant", help="board variant id (default: first for the board)")
@@ -562,6 +580,8 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
                 "chamber_items": selection.frame_chamber_items or [],
                 "joint": selection.frame_joint,
                 "corner_cube": selection.frame_corner_cube,
+                "profile": selection.frame_profile,
+                "derive": selection.frame_derive,
                 "extrusion_width": selection.frame_extrusion_width,
                 "margin": selection.frame_margin,
             },
@@ -685,6 +705,8 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         frame_chamber_items=args.chamber_item,
         frame_joint=args.frame_joint,
         frame_corner_cube=args.frame_corner_cube,
+        frame_profile=args.frame_profile,
+        frame_derive=args.frame_derive,
         frame_extrusion_width=args.extrusion_width,
         frame_margin=args.frame_margin,
     )
@@ -747,6 +769,8 @@ def selection_from_manifest(
     frame_chamber_items: list[str] | None = None,
     frame_joint: str | None = None,
     frame_corner_cube: str | None = None,
+    frame_profile: str | None = None,
+    frame_derive: bool = False,
     frame_extrusion_width: str | None = None,
     frame_margin: str | None = None,
 ):
@@ -917,6 +941,10 @@ def selection_from_manifest(
             if frame_corner_cube is not None
             else frame.get("corner_cube")
         ),
+        frame_profile=(
+            frame_profile if frame_profile is not None else frame.get("profile")
+        ),
+        frame_derive=frame_derive or bool(frame.get("derive")),
         frame_extrusion_width=(
             frame_extrusion_width
             if frame_extrusion_width is not None
@@ -1110,6 +1138,8 @@ def main(argv: list[str] | None = None) -> int:
                 frame_chamber_items=args.chamber_item,
                 frame_joint=args.frame_joint,
                 frame_corner_cube=args.frame_corner_cube,
+                frame_profile=args.frame_profile,
+                frame_derive=args.frame_derive,
                 frame_extrusion_width=args.extrusion_width,
                 frame_margin=args.frame_margin,
             )

@@ -1750,15 +1750,30 @@ def render_cut_list_md(selection: Selection) -> str:
         f"{_frame_value(outer.get('y'))} x {_frame_value(outer.get('z'))}",
         f"Extrusion profile: {_frame_value(cut.get('extrusion_width_mm'))}",
         f"Joint: {joint_labels.get(cut.get('joint'), cut.get('joint'))}",
+        "Source: " + (
+            "derived minimum outside size from the selected bed/build, toolhead "
+            "and chamber clearances"
+            if cut.get("derived")
+            else "measured outside frame size"
+        ),
         "",
-        "This list is arithmetic from the measured outside frame size and the "
-        "selected joint. It is not a structural check or a CAD drawing.",
+        "This list is arithmetic from the "
+        + ("derived minimum" if cut.get("derived") else "measured")
+        + " outside frame size and the selected joint. It is not a structural "
+        "check or a CAD drawing.",
         "",
         "## Cuts",
         "",
         "| Part | Qty | Cut length | Notes |",
         "| --- | --- | --- | --- |",
     ]
+    profile_dims = cut.get("profile_dims") or {}
+    if profile_dims:
+        lines.insert(
+            4,
+            f"Section: {_frame_value(profile_dims.get('width_mm'))} transverse x "
+            f"{_frame_value(profile_dims.get('height_mm'))} vertical",
+        )
     for piece in pieces:
         lines.append(
             f"| {piece.get('name')} | {piece.get('quantity')} "
@@ -1798,6 +1813,15 @@ def render_cut_list_md(selection: Selection) -> str:
         "",
         "- Check the joint against your actual corner brackets or cubes; a "
         "different joint changes the lengths.",
+        *(
+            [
+                "- The outside size is a minimum derived from the fit "
+                "requirement, with no extra structural safety factor. It is "
+                "not a recommendation to use that profile or size.",
+            ]
+            if cut.get("derived")
+            else []
+        ),
         "- Add your saw kerf, tapping depth, panel grooves and any deliberate "
         "end clearance before cutting. This list does not include them.",
         "- The list assumes square ends and no mitres. A mitred frame needs a "

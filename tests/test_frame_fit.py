@@ -9,6 +9,7 @@ from pathlib import Path
 
 from corexycfg.geometry import (
     ChamberItem,
+    FRAME_PROFILES,
     ToolheadClearance,
     frame_cut_list,
     frame_fit,
@@ -225,6 +226,21 @@ class FrameFitMathTests(unittest.TestCase):
         )
         self.assertEqual(cube_cut.frame_total_mm, 5520)
 
+    def test_a_rectangular_profile_changes_the_fitted_member_lengths(self):
+        profile = FRAME_PROFILES["2040_upright"]
+        cut = frame_cut_list(
+            outer_x=480, outer_y=520, outer_z=500, extrusion_width=20,
+            profile=profile, joint="x_continuous",
+        )
+        self.assertEqual(
+            [piece.length_mm for piece in cut.pieces], [480, 480, 420]
+        )
+        self.assertEqual(cut.frame_total_mm, 5520)
+        self.assertEqual(cut.profile, "2040_upright")
+        self.assertEqual(cut.profile_dims, {
+            "width_mm": 20, "depth_mm": 20, "height_mm": 40,
+        })
+
     def test_cut_list_rejects_an_unknown_joint_or_too_large_cube(self):
         with self.assertRaises(ValueError):
             frame_cut_list(
@@ -304,6 +320,8 @@ class FrameFitSelectionTests(unittest.TestCase):
                 manifest["selection"]["frame"]["outer_x"], "460"
             )
             self.assertEqual(manifest["selection"]["frame"]["joint"], "x_continuous")
+            self.assertEqual(manifest["selection"]["frame"]["profile"], "")
+            self.assertFalse(manifest["selection"]["frame"]["derive"])
             restored = selection_from_manifest(self.catalog, manifest)
         self.assertEqual(restored.frame_fit, self.selection.frame_fit)
         self.assertEqual(restored.frame_cut, self.selection.frame_cut)
@@ -314,6 +332,7 @@ class FrameFitSelectionTests(unittest.TestCase):
             "frame_toolhead_width", "frame_toolhead_depth",
             "frame_toolhead_clearances", "frame_chamber_items",
             "frame_joint", "frame_corner_cube", "frame_cut",
+            "frame_profile", "frame_derive",
             "frame_extrusion_width", "frame_margin",
         ):
             self.assertEqual(getattr(restored, field), getattr(self.selection, field))
@@ -330,6 +349,31 @@ class FrameFitSelectionTests(unittest.TestCase):
             write_bundle(plain, bundle, TODAY)
             self.assertFalse((bundle / "FRAME_FIT.md").exists())
             self.assertFalse((bundle / "CUT_LIST.md").exists())
+
+    def test_a_derived_cut_list_uses_the_required_opening(self):
+        derived = self.catalog.resolve(
+            "flying_gantry", "r2_d", "300", "octopus_v1_1", None, None,
+            frame_inner_z="460",
+            frame_derive=True,
+            frame_profile="2020",
+            frame_toolhead_clearances=["Stealthburner,45,45,55,45,60"],
+            frame_margin="5",
+        )
+        self.assertTrue(derived.frame_cut["derived"])
+        self.assertEqual(derived.frame_cut["profile"], "2020")
+        self.assertEqual(
+            derived.frame_cut["outer_mm"], {"x": 440.0, "y": 450.0, "z": 500.0}
+        )
+        self.assertEqual(
+            [piece["length_mm"] for piece in derived.frame_cut["pieces"]],
+            [440, 410, 460],
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = write_bundle(derived, Path(tmp), TODAY)
+            restored = selection_from_manifest(self.catalog, manifest)
+        self.assertEqual(restored.frame_cut, derived.frame_cut)
+        self.assertTrue(restored.frame_derive)
+        self.assertEqual(restored.frame_profile, "2020")
 
     def test_a_bad_frame_measurement_is_a_config_error(self):
         with self.assertRaises(ConfigError):
