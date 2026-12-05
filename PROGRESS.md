@@ -72,6 +72,7 @@ Updated: 2026-12-05
   Super8/Pro and Spider X/Y; Spider King and Super8 HV still need maps.
 - The Actions form can't hide inapplicable fields; Klipper loading proves configs load, not that pins exist (pins are parity-checked, documented variants exempt).
 - Motor ratings are vendor continuous values; check an unusual motor against its label. Fysetc Spider/King/v3.0 and MKS Monster8 publish no BED current, so plans state 10 A. The Slice 450 thermistor is end-of-life; it stays as a labeled legacy choice, not a current recommendation.
+- Several existing 350 °C hotends pair that limit with the 104GT-2 (rated 300 °C); the new entries stay at 290–300. Review before treating 350 °C as safe.
 
 ## Next step
 
