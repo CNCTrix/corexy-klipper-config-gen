@@ -620,8 +620,8 @@ test('build variables reach printer.cfg and the supply margin', async ({ page })
   expect(cfg).toContain('filament_diameter: 2.850');
   expect(cfg).toContain('rotation_distance: 32');
   const wiring = await downloadText(page, 'WIRING_AND_BOM.md');
-  expect(wiring).toContain('With 35 % headroom');
-  expect(wiring).toContain('Enclosed: keep the supply intake');
+  expect(wiring).toContain('At 80 % load');
+  expect(wiring).toContain('mount the supply outside the heated chamber');
 });
 
 test('48 V is offered only when the board records HV drivers', async ({ page }) => {

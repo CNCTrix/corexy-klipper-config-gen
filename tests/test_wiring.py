@@ -135,14 +135,19 @@ class WiringPlanTests(unittest.TestCase):
         )
         self.assertNotIn("over the 80 % rule", heavy_eu)
 
-    def test_enclosed_build_sizes_the_supplies_with_more_margin(self):
+    def test_enclosed_build_keeps_the_80_percent_load_rule(self):
         open_frame = self.plan(bed_power="ac")
         enclosed = self.plan(bed_power="ac", enclosed=True)
-        self.assertIn("With 25 % headroom", open_frame)
-        self.assertNotIn("Enclosed: keep the supply intake", open_frame)
-        self.assertIn("With 35 % headroom", enclosed)
-        self.assertIn("a chamber that runs the supply hot", enclosed)
-        self.assertIn("Enclosed: keep the supply intake", enclosed)
+        self.assertIn("At 80 % load", open_frame)
+        self.assertNotIn("35 %", open_frame)
+        self.assertNotIn("Enclosed:", open_frame)
+        self.assertIn("At 80 % load", enclosed)
+        self.assertNotIn("35 %", enclosed)
+        self.assertIn("mount the supply outside the heated chamber", enclosed)
+        self.assertIn("check motor and driver temperatures after a heat soak", enclosed)
+        # The enclosure must not change the recommended supply.
+        self.assertIn("350 W at 24 V", open_frame)
+        self.assertIn("350 W at 24 V", enclosed)
 
     def test_build_variables_reach_printer_cfg(self):
         selection = self.catalog.resolve(
@@ -187,7 +192,7 @@ class WiringPlanTests(unittest.TestCase):
     def test_ac_bed_is_left_out_of_the_psu_budget(self):
         text = self.plan(bed_power="ac")
         self.assertIn("| Bed heater | 0 | on mains, not on the 24 V supply |", text)
-        total = re.search(r"\| \*\*With 25 % headroom\*\* \| \*\*(\d+)\*\*", text)
+        total = re.search(r"\| \*\*At 80 % load\*\* \| \*\*(\d+)\*\*", text)
         self.assertIsNotNone(total)
         self.assertGreaterEqual(int(total.group(1)), 100)
         self.assertIn(f"at least {_psu_from(text)} W", text)

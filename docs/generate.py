@@ -137,8 +137,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--enclosed",
         action="store_true",
         help=(
-            "the printer lives in an enclosure: 35 %% supply headroom instead of "
-            "25 %%, plus the ambient note in WIRING_AND_BOM.md"
+            "the printer lives in an enclosure: notes to mount the supply outside "
+            "the chamber and check motor temperatures (supply sizing stays at the "
+            "80 %% load rule)"
         ),
     )
     parser.add_argument(

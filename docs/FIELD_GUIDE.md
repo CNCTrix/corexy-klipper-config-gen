@@ -21,7 +21,7 @@ Pick the supply at your wall socket so the AC bed parts and the PSU note match i
 
 ### Enclosure
 
-Say yes when the printer lives in an enclosure. The 24 V and 48 V supply budgets then use a 35 % margin instead of 25 %, because a chamber keeps the supply and wiring warmer, and `WIRING_AND_BOM.md` adds a note to keep the supply intake and driver heatsinks under about 40 °C and re-check `run_current` if the chamber runs hotter. Nothing in `printer.cfg` changes.
+Say yes when the printer lives in an enclosure. The supply budget does not change: it is always sized so the supply runs at no more than 80 % of its rating at full load, and the supply itself belongs outside the heated chamber. The only effect is a note in `WIRING_AND_BOM.md` to mount the supply outside the chamber and to check motor and driver temperatures after a heat soak, since steppers, belts and printed parts do see chamber temperature. Nothing in `printer.cfg` changes.
 
 ### Bed thermistor
 
