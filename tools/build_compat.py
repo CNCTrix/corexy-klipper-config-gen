@@ -300,7 +300,7 @@ def build() -> str:
         f"{len(toolheads)} toolhead boards, {len(adapters)} USB-to-CAN adapters, "
         f"{len(probes)} probe/homing choices, {len(designs)} mechanical toolhead designs, "
         f"{sum(len(components[key]) for _, key in component_counts)} mechanical components "
-        f"and {len(thermistors)} bed thermistors. "
+        f"and {len(thermistors)} thermistors. "
         f"{len(native)} mainboards have a native CAN bus; the other {len(without)} need an "
         f"adapter for a CAN toolhead. USB toolheads work on every mainboard. "
         f"{len(awd_boards)} mainboards support AWD: {len(awd_direct)} directly and "
@@ -467,7 +467,7 @@ def build() -> str:
         "## Mechanical components",
         "",
         f"Starting values for {sum(len(components[key]) for _, key in component_counts)} "
-        f"components and {len(thermistors)} bed thermistors. Run current, rotation distance "
+        f"components and {len(thermistors)} thermistors. Run current, rotation distance "
         "and pressure advance are tuning points: calibrate them on the printer.",
         "",
         "### Extruders",
@@ -487,13 +487,23 @@ def build() -> str:
         "",
         "### Hotends",
         "",
-        "| Hotend | Max temp | Thermistor | Nozzle | Note |",
-        "| --- | --- | --- | --- | --- |",
+        "Hotend max temp is the part's own rating. The sensor limit is the top of "
+        "its thermistor's published range or Klipper table; `printer.cfg` uses the "
+        "lower of the two and the generator warns when they differ.",
+        "",
+        "| Hotend | Max temp | Thermistor | Sensor limit | Nozzle | Note |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
+    sensor_limits = {
+        str(thermistor["sensor_type"]): thermistor.get("max_temp_c")
+        for thermistor in thermistors
+    }
     for hotend in components["hotends"]:
         lines.append(
             f"| {escape(hotend['name'])} (`{hotend['id']}`) | {optional(hotend.get('max_temp'))} | "
-            f"{optional(hotend.get('thermistor'))} | {optional(hotend.get('nozzle_diameter'))} | "
+            f"{optional(hotend.get('thermistor'))} | "
+            f"{optional(sensor_limits.get(str(hotend.get('thermistor'))))} | "
+            f"{optional(hotend.get('nozzle_diameter'))} | "
             f"{optional(hotend.get('notes'))} |"
         )
 
@@ -501,15 +511,18 @@ def build() -> str:
         "",
         "### Thermistors",
         "",
-        "Bed-sensor choices. The hotend thermistor comes from the selected hotend.",
+        "Bed-sensor choices, plus hotend sensors that are documented here for "
+        "reference (the hotend thermistor comes from the selected hotend). The "
+        "maximum is the published part rating or the top of Klipper's table.",
         "",
-        "| Thermistor | Klipper sensor type | Note |",
-        "| --- | --- | --- |",
+        "| Thermistor | Klipper sensor type | Max temp | Note |",
+        "| --- | --- | --- | --- |",
     ]
     for thermistor in thermistors:
         lines.append(
             f"| {escape(thermistor['label'])} (`{thermistor['id']}`) | "
-            f"`{thermistor['sensor_type']}` | {optional(thermistor.get('note'))} |"
+            f"`{thermistor['sensor_type']}` | {optional(thermistor.get('max_temp_c'))} | "
+            f"{optional(thermistor.get('note'))} |"
         )
 
     lines += [

@@ -84,6 +84,26 @@ class CollectSourcesTests(unittest.TestCase):
         self.assertEqual(sorted(urls["https://example.test/x"]), ["data/boards.json:a", "data/boards.json:b"])
         self.assertEqual(list(paths), ["reference/a.cfg"])
 
+    def test_singular_source_and_temperature_source_are_checked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            write_catalog(
+                Path(tmp),
+                {
+                    "motors": [
+                        {
+                            "id": "a",
+                            "source": "https://example.test/part",
+                            "temperature_source": "https://example.test/thermal",
+                        },
+                        {"id": "b", "source": "community designs"},
+                    ]
+                },
+            )
+            urls, paths = check_sources.collect_sources(tmp)
+        self.assertIn("https://example.test/part", urls)
+        self.assertIn("https://example.test/thermal", urls)
+        self.assertEqual(paths, {})
+
     def test_nested_sources_are_found(self):
         with tempfile.TemporaryDirectory() as tmp:
             write_catalog(

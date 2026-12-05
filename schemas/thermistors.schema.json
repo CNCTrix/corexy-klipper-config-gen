@@ -18,6 +18,12 @@
           "sensor_type": {
             "type": "string"
           },
+          "max_temp_c": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "note": {
             "type": "string"
           },
@@ -28,6 +34,7 @@
         "required": [
           "id",
           "label",
+          "max_temp_c",
           "note",
           "sensor_type"
         ],

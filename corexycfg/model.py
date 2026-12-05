@@ -123,6 +123,16 @@ def _celsius(value: Any) -> float | None:
         return None
 
 
+def thermistor_limit_c(thermistor: dict[str, Any] | None) -> float | None:
+    """Return a thermistor's top usable temperature, or ``None`` when unrecorded.
+
+    The figure is the published part rating or, where Klipper only has a
+    calibration table, the top of that table. A hotend may be rated hotter than
+    the sensor fitted to it, so the driver limit is the lower of the two.
+    """
+    return _celsius((thermistor or {}).get("max_temp_c"))
+
+
 def class_h_allowance_c(motor: dict[str, Any]) -> float | None:
     """The 60 °C engineering allowance for a chamber-rated Class H motor.
 
@@ -517,9 +527,11 @@ class Catalog:
             _load("can_adapters.json")["adapters"], "CAN adapter"
         )
         self.mains = index_by_id(_load("mains.json")["mains"], "mains supply")
-        self.thermistors = index_by_id(
-            _load("thermistors.json")["thermistors"], "thermistor"
-        )
+        thermistor_data = _load("thermistors.json")["thermistors"]
+        self.thermistors = index_by_id(thermistor_data, "thermistor")
+        self.thermistors_by_sensor = {
+            str(item["sensor_type"]): item for item in thermistor_data
+        }
 
     def printer_options(self) -> list[str]:
         return list(self.printers)
@@ -922,6 +934,13 @@ class Catalog:
             resolved_thermistor = self.thermistors[thermistor_id]
 
         compat_warnings: list[str] = []
+        bed_limit = thermistor_limit_c(resolved_thermistor)
+        if bed_limit is not None and bed_limit < 120:
+            compat_warnings.append(
+                f"The {resolved_thermistor['label']} bed thermistor is limited to "
+                f"{bed_limit:g} °C, but [heater_bed] sets max_temp: 120; fit a sensor "
+                "rated for the bed temperature."
+            )
         bed_number = float(bed)
         for axis, value in (("X", build_x), ("Y", build_y)):
             travel = float(value)
@@ -1144,6 +1163,28 @@ class Catalog:
                         f"Physical fit of {toolhead['name']} on {design['name']} is not "
                         "verified; check carriage and board mounting."
                     )
+
+        # A hotend is only usable to the lower of its own rating and the sensor
+        # fitted to it: a 350 °C hotend with a 300 °C thermistor is a 300 °C
+        # hotend in printer.cfg. Keep the catalog rating and clamp the copy the
+        # renderer reads, so the form and docs still show what the part supports.
+        hotend_cfg = component_values.get("hotends")
+        if hotend_cfg:
+            sensor = self.thermistors_by_sensor.get(
+                str(hotend_cfg.get("thermistor") or "")
+            )
+            limit = thermistor_limit_c(sensor)
+            hotend_c = _celsius(hotend_cfg.get("max_temp"))
+            if limit is not None and hotend_c is not None and hotend_c > limit:
+                adjusted = dict(hotend_cfg)
+                adjusted["max_temp"] = f"{limit:g}"
+                component_values["hotends"] = adjusted
+                compat_warnings.append(
+                    f"{hotend_cfg['name']} is rated to {hotend_c:g} °C, but its "
+                    f"{sensor['sensor_type']} thermistor is limited to {limit:g} °C; "
+                    f"printer.cfg sets max_temp to {limit:g} °C. Fit a higher-temperature "
+                    "sensor (PT1000 or thermocouple) to use the full hotend rating."
+                )
 
         if xy_homing not in ("endstop", "sensorless"):
             raise ConfigError(
