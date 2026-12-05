@@ -241,13 +241,13 @@ when the board's `run_current` for that driver role is higher,
 `run_current`.
 
 `chamber_rated` marks a motor the vendor sells for high-temperature or enclosed
-3D-printer use. The enclosure warning is emitted only while the selected X or Y
-motor lacks that flag. `insulation_class_c`, `min_ambient_c` and `max_ambient_c`
-record the vendor's published values, with `null` where the vendor publishes
-none; `temperature_source` links that data. The StepperOnline 17HS19-2504S-H,
-for example, is Class H 180 °C but its drawing rates ambient at -10 to +50 °C,
-so the BOM prints that range instead of implying the insulation class sets the
-chamber limit.
+3D-printer use. The enclosure warning clears only when both the selected X and Y
+motors publish a `max_ambient_c` (and, when present, a `min_ambient_c`) that
+includes the `--chamber-temp` value; a `null` ambient never clears it.
+`insulation_class_c` records the vendor's class, and `temperature_source` links
+the data. The StepperOnline 17HS19-2504S-H, for example, is Class H 180 °C but
+its drawing rates ambient at -10 to +50 °C, so it clears a 50 °C chamber and
+warns at 60 °C; the LDO HT motors publish no ambient figure and always warn.
 
 `data/motor_vendors.json` is a sourcing reference: each vendor's NEMA 17 and
 NEMA 14 lineups, their role (manufacturer, OEM, kit supplier) and any known kit
@@ -270,7 +270,8 @@ selection            printer, revision, bed/build area, board, variant, firmware
                      (extruder, hotend, motor, fans, hotend_fan, rgb)
                      motion_motors (per axis: a catalog id or custom rating)
                      probe_pins/probe_offsets, diag_pins, z_endstop, bed_soak
-                     power (bed type and watts, hotend_watts, psu_voltage)
+                     power (bed type and watts, hotend_watts, psu_voltage,
+                            enclosed and chamber_temp)
                      geometry (gantry_corners, z_positions or points overrides)
                      machine (z_rotation_distance, z_gear_ratio and motion limits)
 assumptions          toolhead_accelerometer: chip and axes_map the bundle was

@@ -421,7 +421,7 @@
       "hot enclosure",
       "psu headroom"
     ],
-    "answer": "An enclosure does not change the supply budget: supplies are always sized so they run at no more than 80 % of their rating at full load. The X/Y gantry motors (AB or AWD) sit in the chamber, so pick a catalog motor marked (HT) for both axes. The enclosure warning in printer.cfg/FIRMWARE.md and the wiring note appear only while an X or Y motor is not chamber-rated; once both are, the BOM prints the vendor's documented temperature data instead. LDO publishes Class H 180 °C insulation but no ambient figure, while the StepperOnline 17HS19-2504S-H also publishes a -10 to +50 °C ambient rating, so check a hotter heated chamber against that number. Nothing else in printer.cfg changes.",
+    "answer": "An enclosure does not change the supply budget: supplies are always sized so they run at no more than 80 % of their rating at full load. The X/Y gantry motors (AB or AWD) sit in the chamber, so enter the chamber's peak air temperature and pick a catalog motor marked (HT) for both axes. The warning in printer.cfg/FIRMWARE.md and the wiring note clear only when both motors publish an ambient range that includes that temperature; insulation class alone never clears it. LDO publishes Class H 180 °C insulation but no ambient figure, so it keeps the warning. The StepperOnline 17HS19-2504S-H publishes -10 to +50 °C, so it clears a 50 °C chamber but not 60 °C. Nothing else in printer.cfg changes.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#enclosure"
   },
   {

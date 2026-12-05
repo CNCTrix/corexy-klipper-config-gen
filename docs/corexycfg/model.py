@@ -105,6 +105,32 @@ def hv_driver_config(
 # typo in the label, and it would silence the warning instead of raising it.
 MOTION_RATED_CURRENT_MAX = 10.0
 DEFAULT_MOTION_MOTOR = "nema17_1_5"
+# Practical chamber range; outside it is a typo, not a 3D printer.
+MIN_CHAMBER_TEMP = -20.0
+MAX_CHAMBER_TEMP = 100.0
+
+
+def _celsius(value: Any) -> float | None:
+    """Parse a catalog temperature, returning ``None`` when it is not published."""
+    try:
+        return float(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def motor_covers_chamber(motor: dict[str, Any], chamber_c: float | None) -> bool:
+    """True when the chamber-rated motor's ambient range includes ``chamber_c``.
+
+    A motor with no published maximum ambient cannot be shown to cover the
+    chamber, however high its insulation class is.
+    """
+    if chamber_c is None or not motor.get("chamber_rated"):
+        return False
+    maximum = _celsius(motor.get("max_ambient_c"))
+    if maximum is None or chamber_c > maximum:
+        return False
+    minimum = _celsius(motor.get("min_ambient_c"))
+    return minimum is None or chamber_c >= minimum
 
 
 def _current_amps(driver: dict[str, Any], role: str | None) -> float | None:
@@ -319,6 +345,7 @@ class Selection:
     psu_voltage: str = "24"
     mains: dict[str, Any] | None = None
     enclosed: bool = False
+    chamber_temp: str = ""
     bed_thermistor: dict[str, Any] | None = None
     xy_pulley: str = ""
     filament: str = "1.75"
@@ -549,6 +576,7 @@ class Catalog:
         bed_thermistor: str | None = None,
         xy_pulley: str | None = None,
         filament: str | None = None,
+        chamber_temp: str | None = None,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -787,6 +815,25 @@ class Catalog:
         resolved_filament = (
             str(filament or "1.75").strip().lower().replace("mm", "").strip()
         )
+        resolved_chamber_temp = ""
+        if chamber_temp is not None and str(chamber_temp).strip() != "":
+            if not enclosed:
+                raise ConfigError(
+                    "--chamber-temp requires --enclosed",
+                    reason="chamber-temp",
+                    field="enclosed",
+                )
+            chamber_c = _number(chamber_temp, "chamber temperature")
+            if not MIN_CHAMBER_TEMP <= chamber_c <= MAX_CHAMBER_TEMP:
+                raise ConfigError(
+                    f"chamber temperature must be between {MIN_CHAMBER_TEMP:g} "
+                    f"and {MAX_CHAMBER_TEMP:g} °C",
+                    reason="chamber-temp",
+                    field="enclosed",
+                    details={"chamber_temp": str(chamber_temp)},
+                )
+            resolved_chamber_temp = f"{chamber_c:g}"
+
         if resolved_filament not in ("1.75", "2.85"):
             raise ConfigError(
                 "--filament must be 1.75 or 2.85 mm",
@@ -1254,15 +1301,26 @@ class Catalog:
                 )
             motion_motors[axis] = self.motion_motors[motor_choice]
 
+        chamber_c = _celsius(resolved_chamber_temp)
         if enclosed:
             gantry = (motion_motors["x"], motion_motors["y"])
-            if not all(motor.get("chamber_rated") for motor in gantry):
-                compat_warnings.append(
-                    "Enclosed: the selected X/Y gantry motors are not chamber-rated. "
-                    "The X/Y motors run inside the chamber (AB or AWD); fit "
-                    "high-temperature (HT) motors there, especially with an actively "
-                    "heated chamber, and check each motor's ambient rating."
-                )
+            if not all(motor_covers_chamber(motor, chamber_c) for motor in gantry):
+                if chamber_c is None:
+                    compat_warnings.append(
+                        "Enclosed: no chamber temperature was supplied, so the X/Y "
+                        "gantry motors' published ambient ratings cannot be checked. "
+                        "The X/Y motors run inside the chamber (AB or AWD); set the "
+                        "chamber temperature and fit HT motors whose published ambient "
+                        "rating covers it."
+                    )
+                else:
+                    compat_warnings.append(
+                        f"Enclosed: chamber {resolved_chamber_temp} °C. The selected "
+                        "X/Y gantry motors' published ambient ratings do not cover it "
+                        "(or none is published). The X/Y motors run inside the chamber "
+                        "(AB or AWD); fit HT motors whose published ambient rating is "
+                        "at least the chamber temperature."
+                    )
 
         # A toolhead board drives the extruder itself, so with one fitted the
         # mainboard only needs X, Y and the printer's Z drivers. E is required
@@ -1442,6 +1500,7 @@ class Catalog:
             psu_voltage=resolved_psu_voltage,
             mains=resolved_mains,
             enclosed=bool(enclosed),
+            chamber_temp=resolved_chamber_temp,
             bed_thermistor=resolved_thermistor,
             xy_pulley=resolved_pulley,
             filament=resolved_filament,
