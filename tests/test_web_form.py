@@ -33,7 +33,7 @@ class WebFormTests(unittest.TestCase):
             "./generate.py", "./corexycfg/model.py", "./data/printers.json",
             "printer.cfg", "essential_macros.cfg", "FIRMWARE.md", "VERIFY.md",
             "WIRING_AND_BOM.md", "FRAME_FIT.md", "manifest.json",
-            "--frame-outer-x", "--toolhead-width",
+            "CUT_LIST.md", "--frame-outer-x", "--frame-joint", "--toolhead-width",
             "Machine and size", "Probe and homing",
             "chat-knowledge.json", "helpButton", "bindHelpButtons", "data-field",
             "help-box", "custom_bed_size", "rawData", "dataFiles",

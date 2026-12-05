@@ -112,6 +112,8 @@ RESOLVE_FLAGS = {
     "frame_toolhead_depth": "--toolhead-depth",
     "frame_toolhead_clearances": "--toolhead-clearance",
     "frame_chamber_items": "--chamber-item",
+    "frame_joint": "--frame-joint",
+    "frame_corner_cube": "--frame-corner-cube",
     "frame_extrusion_width": "--extrusion-width",
     "frame_margin": "--frame-margin",
 }
@@ -748,6 +750,8 @@ class SelectionSweepTests(unittest.TestCase):
                 "--gantry-x", "420", "--gantry-y", "420",
                 "--toolhead-clearance", "Stealthburner,45,45,55,45,60",
                 "--chamber-item", "PTC heater,rear,120,60,140,1",
+                "--frame-joint", "corner_cube",
+                "--frame-corner-cube", "20",
                 "--extrusion-width", "20", "--frame-margin", "5",
             ]
         )
@@ -789,6 +793,9 @@ class SelectionSweepTests(unittest.TestCase):
         )
         self.assertEqual(selection.frame_outer_z, "500")
         self.assertEqual(selection.frame_inner_z, "460")
+        self.assertEqual(selection.frame_joint, "corner_cube")
+        self.assertEqual(selection.frame_corner_cube, "20")
+        self.assertEqual(selection.frame_cut["corner_cube_mm"], 20.0)
         self.assertEqual(selection.frame_extrusion_width, "20")
         self.assertEqual(selection.frame_margin, "5")
         self.assertTrue(selection.frame_fit["checks"])

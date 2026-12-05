@@ -26,6 +26,7 @@ MANIFEST_SCHEMA_VERSION = 1
 from corexycfg.render import (
     render_firmware_md,
     render_frame_fit_md,
+    render_cut_list_md,
     render_macros_cfg,
     render_wiring_md,
     render_printer_cfg,
@@ -160,6 +161,19 @@ def build_parser() -> argparse.ArgumentParser:
         "--frame-margin",
         metavar="MM",
         help="clearance to leave at each bed edge in the frame fit check (default 0)",
+    )
+    parser.add_argument(
+        "--frame-joint",
+        choices=["x_continuous", "y_continuous", "corner_cube"],
+        help=(
+            "frame joint convention for the cut list: X rails continuous (default), "
+            "Y rails continuous, or corner cubes"
+        ),
+    )
+    parser.add_argument(
+        "--frame-corner-cube",
+        metavar="MM",
+        help="corner cube size in mm, required when --frame-joint corner_cube is used",
     )
     parser.add_argument("--board", help="mainboard id (see --list)")
     parser.add_argument("--variant", help="board variant id (default: first for the board)")
@@ -470,6 +484,13 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
     elif frame_path.exists():
         # Regenerating without frame measurements must not leave a stale report.
         frame_path.unlink()
+    cut_report = render_cut_list_md(selection)
+    cut_path = out_dir / "CUT_LIST.md"
+    if cut_report:
+        cut_path.write_text(cut_report, encoding="utf-8")
+    elif cut_path.exists():
+        # Regenerating without a cut list must not leave a stale one.
+        cut_path.unlink()
     manifest = {
         "schema_version": MANIFEST_SCHEMA_VERSION,
         "generator_version": __version__,
@@ -539,6 +560,8 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
                 "toolhead_depth": selection.frame_toolhead_depth,
                 "toolheads": selection.frame_toolhead_clearances or [],
                 "chamber_items": selection.frame_chamber_items or [],
+                "joint": selection.frame_joint,
+                "corner_cube": selection.frame_corner_cube,
                 "extrusion_width": selection.frame_extrusion_width,
                 "margin": selection.frame_margin,
             },
@@ -660,6 +683,8 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         frame_toolhead_depth=args.toolhead_depth,
         frame_toolhead_clearances=args.toolhead_clearance,
         frame_chamber_items=args.chamber_item,
+        frame_joint=args.frame_joint,
+        frame_corner_cube=args.frame_corner_cube,
         frame_extrusion_width=args.extrusion_width,
         frame_margin=args.frame_margin,
     )
@@ -720,6 +745,8 @@ def selection_from_manifest(
     frame_toolhead_depth: str | None = None,
     frame_toolhead_clearances: list[str] | None = None,
     frame_chamber_items: list[str] | None = None,
+    frame_joint: str | None = None,
+    frame_corner_cube: str | None = None,
     frame_extrusion_width: str | None = None,
     frame_margin: str | None = None,
 ):
@@ -881,6 +908,14 @@ def selection_from_manifest(
             frame_chamber_items
             if frame_chamber_items is not None
             else frame.get("chamber_items")
+        ),
+        frame_joint=(
+            frame_joint if frame_joint is not None else frame.get("joint")
+        ),
+        frame_corner_cube=(
+            frame_corner_cube
+            if frame_corner_cube is not None
+            else frame.get("corner_cube")
         ),
         frame_extrusion_width=(
             frame_extrusion_width
@@ -1073,6 +1108,8 @@ def main(argv: list[str] | None = None) -> int:
                 frame_toolhead_depth=args.toolhead_depth,
                 frame_toolhead_clearances=args.toolhead_clearance,
                 frame_chamber_items=args.chamber_item,
+                frame_joint=args.frame_joint,
+                frame_corner_cube=args.frame_corner_cube,
                 frame_extrusion_width=args.extrusion_width,
                 frame_margin=args.frame_margin,
             )

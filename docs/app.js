@@ -43,6 +43,7 @@ const helpMap = {
   frame_gantry_x: 'frame_fit', frame_gantry_y: 'frame_fit',
   frame_toolhead_width: 'frame_fit', frame_toolhead_depth: 'frame_fit',
   frame_toolhead_clearances: 'frame_fit', frame_chamber_items: 'frame_fit',
+  frame_joint: 'frame_fit', frame_corner_cube: 'frame_fit',
   frame_extrusion_width: 'frame_fit', frame_margin: 'frame_fit',
   max_velocity: 'max_velocity', max_accel: 'max_accel',
   max_z_velocity: 'max_z_velocity', max_z_accel: 'max_z_accel',
@@ -68,6 +69,7 @@ const numericFields = {
   frame_toolhead_width: { label: 'Toolhead width', positive: true },
   frame_toolhead_depth: { label: 'Toolhead depth', positive: true },
   frame_extrusion_width: { label: 'Extrusion width', positive: true },
+  frame_corner_cube: { label: 'Corner cube size', positive: true },
   frame_margin: { label: 'Frame margin', nonnegative: true },
   probe_x_offset: { label: 'Probe X offset' },
   probe_y_offset: { label: 'Probe Y offset' },
@@ -135,6 +137,8 @@ const errorFields = [
   { pattern: /toolhead depth/i, field: 'frame_toolhead_depth', step: 0 },
   { pattern: /toolhead clearance/i, field: 'frame_toolhead_clearances', step: 0 },
   { pattern: /chamber item/i, field: 'frame_chamber_items', step: 0 },
+  { pattern: /frame joint/i, field: 'frame_joint', step: 0 },
+  { pattern: /corner cube/i, field: 'frame_corner_cube', step: 0 },
   { pattern: /extrusion width/i, field: 'frame_extrusion_width', step: 0 },
   { pattern: /frame margin/i, field: 'frame_margin', step: 0 },
   { pattern: /probe x offset/i, field: 'probe_x_offset', step: 4 },
@@ -314,6 +318,7 @@ const state = {
   frame_rail_x: '', frame_rail_y: '', frame_gantry_x: '', frame_gantry_y: '',
   frame_toolhead_width: '', frame_toolhead_depth: '',
   frame_toolhead_clearances: '', frame_chamber_items: '',
+  frame_joint: 'x_continuous', frame_corner_cube: '',
   frame_extrusion_width: '', frame_margin: '',
   z_rotation_distance: '', z_gear_ratio: '',
   max_velocity: '', max_accel: '', max_z_velocity: '', max_z_accel: '',
@@ -546,12 +551,16 @@ function sanitizeState() {
   }
   if (!['yes', 'no'].includes(state.starters)) state.starters = 'yes';
   if (!state.output_name) state.output_name = 'configuration';
+  if (!['x_continuous', 'y_continuous', 'corner_cube'].includes(state.frame_joint)) {
+    state.frame_joint = 'x_continuous';
+  }
   for (const key of ['build_x', 'build_y', 'build_z',
     'frame_outer_x', 'frame_outer_y', 'frame_inner_x', 'frame_inner_y',
     'frame_outer_z', 'frame_inner_z',
     'frame_rail_x', 'frame_rail_y', 'frame_gantry_x', 'frame_gantry_y',
     'frame_toolhead_width', 'frame_toolhead_depth',
     'frame_toolhead_clearances', 'frame_chamber_items',
+    'frame_corner_cube',
     'frame_extrusion_width', 'frame_margin', 'probe_pin', 'probe_control_pin',
     'probe_x_offset', 'probe_y_offset', 'xy_diag_x', 'xy_diag_y',
     'z_endstop_x', 'z_endstop_y', 'bed_soak', 'chamber_temp',
@@ -759,7 +768,7 @@ function renderMachine() {
     ${text('build_y', 'Build depth Y (mm)', state.build_y, 'Leave blank to use the bed size.')}
     ${text('build_z', 'Build height Z (mm)', state.build_z, 'Leave blank for the standard height.')}
     <h3>Frame fit (optional)</h3>
-    <p class="hint">Measure the frame and the toolhead if you want a fit check. The generator compares the clear opening, rail travel and gantry cut lengths with the space this bed and toolhead need, and writes FRAME_FIT.md. It does not generate cut lists or choose an extrusion series. Leave all fields blank to skip.</p>
+    <p class="hint">Measure the frame and the toolhead if you want a fit check. The generator compares the clear opening, rail travel and gantry cut lengths with the space this bed and toolhead need, writes FRAME_FIT.md, and can write CUT_LIST.md from the outside frame size and joint. Leave all fields blank to skip.</p>
     ${text('frame_outer_x', 'Frame outer X (mm)', state.frame_outer_x, 'Outside faces of the left and right extrusions.')}
     ${text('frame_outer_y', 'Frame outer Y (mm)', state.frame_outer_y, 'Outside faces of the front and rear extrusions.')}
     ${text('frame_outer_z', 'Frame outer Z (mm)', state.frame_outer_z, 'Outside faces of the top and bottom extrusions.')}
@@ -774,6 +783,12 @@ function renderMachine() {
     ${text('frame_toolhead_width', 'Single-toolhead width (mm)', state.frame_toolhead_width, 'Shorthand for one centred toolhead: width includes fans, probe and cable chain. Leave blank when using the clearances above.')}
     ${text('frame_toolhead_depth', 'Single-toolhead depth (mm)', state.frame_toolhead_depth, 'Shorthand for one centred toolhead: depth includes fans, probe and cable chain. Leave blank when using the clearances above.')}
     ${textarea('frame_chamber_items', 'Chamber equipment space (one per line)', state.frame_chamber_items, 'name,wall,width,depth,height[,quantity] in mm. Wall is left, right, front, rear, floor, ceiling or external. Examples: PTC heater,rear,120,60,140,1; carbon filter,rear,120,60,120,1; circulation fan,left,25,120,120,1; CPAP blower,external,120,100,80,1. Wall items add their protrusion to the required opening; external items are recorded but not counted.')}
+    ${select('frame_joint', 'Frame joint for the cut list', [
+      ['x_continuous', 'X rails full width; Y rails and posts between them'],
+      ['y_continuous', 'Y rails full depth; X rails and posts between them'],
+      ['corner_cube', 'Corner cubes; all members butt into the cubes'],
+    ], state.frame_joint, 'The cut list is arithmetic for this joint. Check it against your actual corner brackets or cubes before cutting.')}
+    ${text('frame_corner_cube', 'Corner cube size (mm)', state.frame_corner_cube, 'Only used with the corner-cube joint: the cube occupies each outside corner, so it is subtracted from both ends of every member.')}
     ${text('frame_extrusion_width', 'Extrusion width (mm)', state.frame_extrusion_width, 'Profile width, for example 20 for 2020 or 30 for 3030; used to convert outer and inner sizes.')}
     ${text('frame_margin', 'Edge clearance (mm)', state.frame_margin, 'Space to leave between the bed edge and the frame on each side; blank uses 0.')}
     <h3>X and Y axis</h3>
@@ -817,7 +832,7 @@ function renderMachine() {
     'frame_outer_z', 'frame_inner_z',
     'frame_rail_x', 'frame_rail_y', 'frame_gantry_x', 'frame_gantry_y',
     'frame_toolhead_width', 'frame_toolhead_depth',
-    'frame_extrusion_width', 'frame_margin',
+    'frame_corner_cube', 'frame_extrusion_width', 'frame_margin',
     'z_rotation_distance', 'max_velocity',
     'max_accel', 'max_z_velocity', 'max_z_accel', 'square_corner_velocity']
     .forEach((key) => bindNumeric(key, key));
@@ -825,6 +840,7 @@ function renderMachine() {
     .forEach((key) => { if ($(key)) bindText(key, key); });
   ['frame_toolhead_clearances', 'frame_chamber_items']
     .forEach((key) => { if ($(key)) bindText(key, key); });
+  bind('frame_joint', 'frame_joint');
   bind('bed_power', 'bed_power');
   bind('mains', 'mains');
   bind('enclosed', 'enclosed', () => {
@@ -1108,6 +1124,7 @@ function frameSummary() {
     parts.push(`${chamberLines.length} chamber item${chamberLines.length > 1 ? 's' : ''}`);
   }
   if (state.frame_extrusion_width) parts.push(`extrusion ${state.frame_extrusion_width} mm`);
+  if (state.frame_joint) parts.push(`joint ${state.frame_joint.replace('_', ' ')}`);
   if (state.frame_margin) parts.push(`margin ${state.frame_margin} mm`);
   return parts.join(' · ');
 }
@@ -1225,6 +1242,8 @@ function buildArgs() {
   for (const line of (state.frame_chamber_items || '').split('\n')) {
     if (line.trim()) args.push('--chamber-item', line.trim());
   }
+  add('--frame-joint', state.frame_joint);
+  add('--frame-corner-cube', state.frame_corner_cube);
   add('--extrusion-width', state.frame_extrusion_width);
   add('--frame-margin', state.frame_margin);
   add('--z-rotation-distance', state.z_rotation_distance);
@@ -1360,7 +1379,7 @@ rc = generate.main(list(argv))
     }
 
     const folder = `/work/out/${safeName}`;
-    const files = ['printer.cfg', 'essential_macros.cfg', 'FIRMWARE.md', 'VERIFY.md', 'WIRING_AND_BOM.md', 'FRAME_FIT.md', 'manifest.json']
+    const files = ['printer.cfg', 'essential_macros.cfg', 'FIRMWARE.md', 'VERIFY.md', 'WIRING_AND_BOM.md', 'FRAME_FIT.md', 'CUT_LIST.md', 'manifest.json']
       .filter((name) => pyodide.FS.analyzePath(`${folder}/${name}`).exists);
     const manifest = JSON.parse(new TextDecoder().decode(
       pyodide.FS.readFile(`${folder}/manifest.json`)

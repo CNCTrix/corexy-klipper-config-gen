@@ -31,6 +31,7 @@ its own board's MCU, on both x86_64 and arm64.
    - `VERIFY.md` (reference only)
    - `WIRING_AND_BOM.md` (reference only; read it before connecting heaters or the toolhead)
    - `FRAME_FIT.md` (reference only, when frame, toolhead or chamber equipment measurements were supplied)
+   - `CUT_LIST.md` (reference only, when the outside frame size, extrusion width and joint were supplied)
    - `manifest.json` (reference only)
 
 ## 2. Build and flash firmware for each MCU

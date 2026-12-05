@@ -1731,6 +1731,85 @@ def render_frame_fit_md(selection: Selection) -> str:
     return "\n".join(lines)
 
 
+def render_cut_list_md(selection: Selection) -> str:
+    """Render the measured extrusion cut list for the selected joint."""
+    cut = selection.frame_cut
+    if not cut:
+        return ""
+    outer = cut.get("outer_mm") or {}
+    pieces = cut.get("pieces") or []
+    measured = cut.get("measured") or []
+    joint_labels = {
+        "x_continuous": "X rails continuous (Y rails and posts between them)",
+        "y_continuous": "Y rails continuous (X rails and posts between them)",
+        "corner_cube": "Corner cubes (all members butt into the cubes)",
+    }
+    lines = [
+        f"# Extrusion cut list: {selection.name}",
+        f"Frame outside: {_frame_value(outer.get('x'))} x "
+        f"{_frame_value(outer.get('y'))} x {_frame_value(outer.get('z'))}",
+        f"Extrusion profile: {_frame_value(cut.get('extrusion_width_mm'))}",
+        f"Joint: {joint_labels.get(cut.get('joint'), cut.get('joint'))}",
+        "",
+        "This list is arithmetic from the measured outside frame size and the "
+        "selected joint. It is not a structural check or a CAD drawing.",
+        "",
+        "## Cuts",
+        "",
+        "| Part | Qty | Cut length | Notes |",
+        "| --- | --- | --- | --- |",
+    ]
+    for piece in pieces:
+        lines.append(
+            f"| {piece.get('name')} | {piece.get('quantity')} "
+            f"| {_frame_value(piece.get('length_mm'))} | {piece.get('note', '')} |"
+        )
+    lines += [
+        "",
+        f"Frame extrusion total: {_frame_value(cut.get('frame_total_mm'))} "
+        f"({(cut.get('frame_total_mm') or 0) / 1000:.2f} m)",
+    ]
+    if measured:
+        lines += [
+            "",
+            "## Measured gantry pieces",
+            "",
+            "| Part | Qty | Length | Notes |",
+            "| --- | --- | --- | --- |",
+        ]
+        for piece in measured:
+            lines.append(
+                f"| {piece.get('name')} | {piece.get('quantity')} "
+                f"| {_frame_value(piece.get('length_mm'))} | {piece.get('note', '')} |"
+            )
+        lines.append(
+            f"\nMeasured gantry total: {_frame_value(cut.get('measured_total_mm'))}"
+        )
+    lines += ["", "## How the cuts were calculated", ""]
+    for note in cut.get("notes") or []:
+        lines.append(f"- {note}")
+    lines += [
+        "- All dimensions are outside dimensions; the cut length is measured "
+        "along the extrusion, not the outside corner-to-corner diagonal.",
+        "- For a corner-cube frame, the cube size is subtracted from both ends "
+        "of every member.",
+        "",
+        "## Before cutting",
+        "",
+        "- Check the joint against your actual corner brackets or cubes; a "
+        "different joint changes the lengths.",
+        "- Add your saw kerf, tapping depth, panel grooves and any deliberate "
+        "end clearance before cutting. This list does not include them.",
+        "- The list assumes square ends and no mitres. A mitred frame needs a "
+        "different cut plan.",
+        "- This does not certify 2020, 2040 or any other section as strong "
+        "enough. Section, orientation, span, joints, bracing and panel shear "
+        "determine deflection; check the design or use a proven frame.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
 def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str:
     """Render the checklist. ``bundle_dir`` is where the bundle is written, so the
     regeneration and ``--from-manifest`` commands point at the real paths."""
@@ -1817,6 +1896,15 @@ def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str
                 )
             ]
             if sel.frame_fit and (sel.frame_fit or {}).get("checks")
+            else []
+        ),
+        *(
+            [
+                "- [ ] Extrusion cut list: check the joint and add saw kerf, "
+                "tapping, panel grooves and end clearance before cutting; see "
+                "`CUT_LIST.md`"
+            ]
+            if sel.frame_cut
             else []
         ),
     ]

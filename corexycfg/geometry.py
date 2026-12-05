@@ -281,6 +281,184 @@ class ChamberItem:
 
 
 @dataclass(frozen=True)
+class CutPiece:
+    """One extrusion cut in a measured frame's cut list."""
+
+    name: str
+    quantity: int
+    length_mm: float
+    note: str = ""
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "name": self.name,
+            "quantity": self.quantity,
+            "length_mm": round(self.length_mm, 3),
+            "note": self.note,
+        }
+
+
+@dataclass(frozen=True)
+class FrameCutList:
+    """Extrusion cuts derived from the measured outside frame dimensions.
+
+    The joint mode is explicit because the same outside size produces different
+    cuts for a full-length rail, a rail between the corner posts, and a frame
+    built around corner cubes. The list is arithmetic, not a structural check.
+    """
+
+    joint: str
+    extrusion_width: float
+    outer_x: float
+    outer_y: float
+    outer_z: float
+    corner_cube: float | None
+    pieces: tuple[CutPiece, ...]
+    measured: tuple[CutPiece, ...]
+    frame_total_mm: float
+    measured_total_mm: float
+    notes: tuple[str, ...] = ()
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "joint": self.joint,
+            "extrusion_width_mm": round(self.extrusion_width, 3),
+            "outer_mm": {
+                "x": round(self.outer_x, 3),
+                "y": round(self.outer_y, 3),
+                "z": round(self.outer_z, 3),
+            },
+            "corner_cube_mm": (
+                None if self.corner_cube is None else round(self.corner_cube, 3)
+            ),
+            "pieces": [piece.as_dict() for piece in self.pieces],
+            "measured": [piece.as_dict() for piece in self.measured],
+            "frame_total_mm": round(self.frame_total_mm, 3),
+            "measured_total_mm": round(self.measured_total_mm, 3),
+            "notes": list(self.notes),
+        }
+
+
+JOINT_MODES = ("x_continuous", "y_continuous", "corner_cube")
+_JOINT_ALIASES = {
+    "x": "x_continuous",
+    "y": "y_continuous",
+    "cube": "corner_cube",
+}
+
+
+def frame_cut_list(
+    *,
+    outer_x: float,
+    outer_y: float,
+    outer_z: float,
+    extrusion_width: float,
+    joint: str = "x_continuous",
+    corner_cube: float | None = None,
+    gantry_x: float | None = None,
+    gantry_y: float | None = None,
+) -> FrameCutList:
+    """Return the 12 frame cuts and optional measured gantry pieces.
+
+    ``x_continuous``: the four X rails run the full outside width and the four
+    Y rails fit between them; the corner posts fit between the top and bottom X
+    rails. ``y_continuous`` swaps those roles. ``corner_cube`` butts all twelve
+    members into eight cubes of the supplied size.
+    """
+    joint = _JOINT_ALIASES.get(str(joint).strip().lower(), str(joint).strip().lower())
+    if joint not in JOINT_MODES:
+        raise ValueError(
+            f"frame joint {joint!r} is not one of {', '.join(JOINT_MODES)}"
+        )
+    for label, value in (
+        ("frame outer X", outer_x),
+        ("frame outer Y", outer_y),
+        ("frame outer Z", outer_z),
+        ("extrusion width", extrusion_width),
+    ):
+        if value <= 0:
+            raise ValueError(f"{label} must be greater than zero")
+    if joint == "corner_cube":
+        if corner_cube is None or corner_cube <= 0:
+            raise ValueError("corner-cube joints need a positive corner cube size")
+        if corner_cube * 2 >= min(outer_x, outer_y, outer_z):
+            raise ValueError("corner cube is too large for the measured frame")
+
+    if joint == "x_continuous":
+        pieces = (
+            CutPiece("X rail, full width", 4, outer_x,
+                     "Runs the full outside X and caps the corner posts."),
+            CutPiece("Y rail, between X rails", 4, outer_y - 2 * extrusion_width,
+                     "Clear depth after both X rails."),
+            CutPiece("Corner post", 4, outer_z - 2 * extrusion_width,
+                     "Fits between the top and bottom X rails."),
+        )
+        notes = (
+            "X rails are continuous across the corners; Y rails and posts are "
+            "cut to fit between them.",
+        )
+    elif joint == "y_continuous":
+        pieces = (
+            CutPiece("Y rail, full depth", 4, outer_y,
+                     "Runs the full outside Y and caps the corner posts."),
+            CutPiece("X rail, between Y rails", 4, outer_x - 2 * extrusion_width,
+                     "Clear width after both Y rails."),
+            CutPiece("Corner post", 4, outer_z - 2 * extrusion_width,
+                     "Fits between the top and bottom Y rails."),
+        )
+        notes = (
+            "Y rails are continuous across the corners; X rails and posts are "
+            "cut to fit between them.",
+        )
+    else:
+        assert corner_cube is not None
+        pieces = (
+            CutPiece("X rail", 4, outer_x - 2 * corner_cube,
+                     "Butts into the corner cubes at both ends."),
+            CutPiece("Y rail", 4, outer_y - 2 * corner_cube,
+                     "Butts into the corner cubes at both ends."),
+            CutPiece("Corner post", 4, outer_z - 2 * corner_cube,
+                     "Butts into the top and bottom corner cubes."),
+        )
+        notes = (
+            f"Eight {corner_cube:g} mm corner cubes occupy the outside corners; "
+            "all twelve members butt into them.",
+        )
+
+    if any(piece.length_mm <= 0 for piece in pieces):
+        raise ValueError(
+            "the measured outside size is too small for this joint and extrusion"
+        )
+    measured: list[CutPiece] = []
+    if gantry_x is not None:
+        if gantry_x <= 0:
+            raise ValueError("measured X gantry length must be greater than zero")
+        measured.append(CutPiece("X gantry beam (measured)", 1, gantry_x,
+                                 "Measured, not derived from the frame size."))
+    if gantry_y is not None:
+        if gantry_y <= 0:
+            raise ValueError("measured Y gantry length must be greater than zero")
+        measured.append(CutPiece("Y gantry beam (measured)", 1, gantry_y,
+                                 "Measured, not derived from the frame size."))
+
+    return FrameCutList(
+        joint=joint,
+        extrusion_width=extrusion_width,
+        outer_x=outer_x,
+        outer_y=outer_y,
+        outer_z=outer_z,
+        corner_cube=corner_cube,
+        pieces=pieces,
+        measured=tuple(measured),
+        frame_total_mm=sum(piece.quantity * piece.length_mm for piece in pieces),
+        measured_total_mm=sum(
+            piece.quantity * piece.length_mm for piece in measured
+        ),
+        notes=notes,
+    )
+
+
+@dataclass(frozen=True)
 class FrameFit:
     """A measured frame/toolhead fit check, not a generated frame design.
 

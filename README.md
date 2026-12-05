@@ -169,7 +169,8 @@ Every generated bundle contains:
 | `FIRMWARE.md` | MCU, bootloader and clock reference for every controller, driver settings, bed/build area, CAN/USB setup, pin-data sources and compatibility warnings |
 | `VERIFY.md` | On-printer commissioning checklist derived from Klipper's Configuration checks, including leveling geometry, a `--from-manifest` rebuild command and acceptance checks |
 | `WIRING_AND_BOM.md` | Wiring and bill of materials from the same selections: bed heater (AC/SSR or DC) with its supporting parts, 24 V supply budget and a separate 48 V driver rail where the board's HV sockets carry HV-rated drivers, every mainboard connection, the toolhead board, USB, USB-to-CAN or direct-wiring link, and a bill of materials |
-| `FRAME_FIT.md` | Optional measured fit check when frame, toolhead or chamber equipment dimensions are supplied: frame outer/inner opening in X/Y/Z, rail travel and gantry cut lengths against the selected bed, build area, per-toolhead clearance, and PTC heater, filter, fan or CPAP blower space. A planning check, not a cut list or mounting layout |
+| `FRAME_FIT.md` | Optional measured fit check when frame, toolhead or chamber equipment dimensions are supplied: frame outer/inner opening in X/Y/Z, rail travel and gantry cut lengths against the selected bed, build area, per-toolhead clearance, and PTC heater, filter, fan or CPAP blower space. A planning check, not a mounting layout |
+| `CUT_LIST.md` | Optional extrusion cut list from the measured outside frame size, extrusion width and joint convention: four X rails, four Y rails and four posts, plus measured gantry beams. Square cuts only; no kerf, tapping, panel grooves, mitres or structural validation |
 | `manifest.json` | Every selection, all warnings, and the exact values you still need to supply |
 
 Copy `printer.cfg` and, if present, `essential_macros.cfg` into your Klipper
@@ -339,7 +340,7 @@ Requires Python 3.10+. No third-party packages.
 | --- | --- |
 | Machine | `--printer`, `--revision`, `--bed`, `--build-x`, `--build-y`, `--build-z`, `--gantry-corners`, `--z-positions`, `--level-points` |
 | Motion | `--z-rotation-distance`, `--z-gear-ratio`, `--max-velocity`, `--max-accel`, `--max-z-velocity`, `--max-z-accel`, `--square-corner-velocity` |
-| Frame fit (optional) | `--frame-outer-x`, `--frame-outer-y`, `--frame-outer-z`, `--frame-inner-x`, `--frame-inner-y`, `--frame-inner-z`, `--rail-travel-x`, `--rail-travel-y`, `--gantry-x`, `--gantry-y`, `--toolhead-clearance`, `--toolhead-width`, `--toolhead-depth`, `--chamber-item`, `--extrusion-width`, `--frame-margin` |
+| Frame fit and cuts (optional) | `--frame-outer-x`, `--frame-outer-y`, `--frame-outer-z`, `--frame-inner-x`, `--frame-inner-y`, `--frame-inner-z`, `--rail-travel-x`, `--rail-travel-y`, `--gantry-x`, `--gantry-y`, `--toolhead-clearance`, `--toolhead-width`, `--toolhead-depth`, `--chamber-item`, `--extrusion-width`, `--frame-margin`, `--frame-joint`, `--frame-corner-cube` |
 | Motion motors | `--x-motor`, `--y-motor`, `--z-motor`, `--x-rated-current`, `--y-rated-current`, `--z-rated-current` |
 | Mainboard | `--board`, `--variant`, `--firmware` |
 | Toolhead electronics | `--toolhead`, `--toolhead-variant`, `--connection`, `--can-adapter` |
@@ -349,6 +350,8 @@ Requires Python 3.10+. No third-party packages.
 | Power and wiring | `--bed-power ac\|dc`, `--bed-watts`, `--hotend-watts`, `--psu-voltage 24\|48`, `--mains <id>`, `--xy-motor-mount chamber\|outside` |
 
 `--toolhead-clearance` takes `name,left,right,front,back[,height]` in millimetres, measured from the nozzle to each carriage edge with the fans, probe and cable chain fitted; repeat it for each toolhead. `--chamber-item` takes `name,wall,width,depth,height[,quantity]`, where wall is `left`, `right`, `front`, `rear`, `floor`, `ceiling` or `external`; repeat it for a PTC heater, filter, fan, CPAP blower or other equipment. Wall items add their protrusion to the required opening, while external items are recorded but not counted inside the chamber.
+
+`--frame-joint` selects how the twelve frame members meet: `x_continuous` (default; X rails run full width, Y rails and posts fit between them), `y_continuous` (the reverse), or `corner_cube` with `--frame-corner-cube <mm>` (all members butt into eight cubes). With outer X/Y/Z and the extrusion width, the generator writes `CUT_LIST.md` with the four X rails, four Y rails and four posts, plus any measured gantry beams, and the total frame extrusion length. It is arithmetic for that joint, not a structural check: saw kerf, tapping, panel grooves and mitres are not included.
 
 `--mains` names the wall supply the build will run on, so the AC bed parts and the PSU note match it: `na_120_60` (default), `na_240_60`, `eu_230_50`, `jp_100_50`, `jp_100_60`, `tw_110_60`, `kr_220_60`, `br_127_60` (see `--list`). The bed wattage is taken as the heater's rating at that voltage.
 

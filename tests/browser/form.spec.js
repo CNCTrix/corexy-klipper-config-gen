@@ -184,7 +184,7 @@ test('measured frame, toolhead clearance and chamber equipment produce a fit rep
   await expect(page.locator('#step')).toContainText('Frame fit');
   await expect(page.locator('#generate')).toBeEnabled();
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(7, { timeout: 120000 });
+  await expect(page.locator('#downloads a')).toHaveCount(8, { timeout: 120000 });
 
   const report = await downloadText(page, 'FRAME_FIT.md');
   expect(report).toContain('Frame clear opening | 440 mm | 480 mm | 460 mm');
@@ -193,6 +193,11 @@ test('measured frame, toolhead clearance and chamber equipment produce a fit rep
   expect(report).toContain('CPAP blower');
   expect(report).toContain('not counted');
   expect(report).toContain('All supplied measurements pass');
+  const cuts = await downloadText(page, 'CUT_LIST.md');
+  expect(cuts).toContain('X rail, full width | 4 | 480 mm');
+  expect(cuts).toContain('Y rail, between X rails | 4 | 480 mm');
+  expect(cuts).toContain('Corner post | 4 | 460 mm');
+  expect(cuts).toContain('Frame extrusion total: 5680 mm');
   const manifest = JSON.parse(await downloadText(page, 'manifest.json'));
   expect(manifest.selection.frame).toEqual({
     outer_x: '480', outer_y: '520', outer_z: '500',
@@ -206,6 +211,8 @@ test('measured frame, toolhead clearance and chamber equipment produce a fit rep
       'circulation fan,left,25,120,120,1',
       'CPAP blower,external,120,100,80,1',
     ],
+    joint: 'x_continuous',
+    corner_cube: '',
     extrusion_width: '20', margin: '5',
   });
 });
