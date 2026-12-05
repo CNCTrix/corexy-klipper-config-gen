@@ -117,7 +117,7 @@
     },
     {
       "id": "siboor_42sth48_2504_h",
-      "name": "SIBOOR 42STH48-2504 Class H — 48 mm body, 1.8°, 2.5 A/phase",
+      "name": "SIBOOR-42STH48 Motor 1.8 Degree (2504 Class H) — 48 mm body, 2.5 A/phase",
       "rated_current": "2.5",
       "full_steps_per_rotation": "200",
       "source": "https://docs.siboor.com/siboor-2.4-r2-aug/bill-of-materials",
@@ -126,7 +126,7 @@
       "min_ambient_c": null,
       "max_ambient_c": null,
       "temperature_source": "https://docs.siboor.com/siboor-2.4-r2-aug/bill-of-materials",
-      "notes": "SIBOOR's Voron 2.4 AUG NEMA 17 motor, listed as Class H (185 °C) insulation; the 2504 suffix denotes 2.5 A/phase. SIBOOR publishes no ambient range, so this motor keeps the chamber warning; check the label on your motor for an ambient figure."
+      "notes": "The Voron 2.4 AUG NEMA 17 motor sold as SIBOOR-42STH48 Motor 1.8 Degree / 42STH48-2504 Class H. SIBOOR lists Class H (185 °C) insulation; the 2504 suffix denotes 2.5 A/phase. SIBOOR publishes no ambient range, so this motor keeps the chamber warning; check the label on your motor for an ambient figure."
     }
   ]
 }
