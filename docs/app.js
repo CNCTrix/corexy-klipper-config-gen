@@ -31,7 +31,8 @@ const helpMap = {
   z_endstop_position: 'z_endstop_position', z_endstop_x: 'z_endstop_position',
   z_endstop_y: 'z_endstop_position',
   bed_power: 'bed_power', bed_watts: 'bed_watts', hotend_watts: 'hotend_watts',
-  psu_voltage: 'psu_voltage', mains: 'mains',
+  psu_voltage: 'psu_voltage', mains: 'mains', enclosed: 'enclosed',
+  bed_thermistor: 'bed_thermistor', xy_pulley: 'xy_pulley', filament: 'filament',
   z_rotation_distance: 'z_rotation_distance', z_gear_ratio: 'z_gear_ratio',
   max_velocity: 'max_velocity', max_accel: 'max_accel',
   max_z_velocity: 'max_z_velocity', max_z_accel: 'max_z_accel',
@@ -257,6 +258,7 @@ const state = {
   xy_diag_x: '', xy_diag_y: '',
   z_endstop_position: 'center', z_endstop_x: '', z_endstop_y: '',
   bed_power: 'dc', bed_watts: '', hotend_watts: '', psu_voltage: '24', mains: 'na_120_60',
+  enclosed: 'no', bed_thermistor: '', xy_pulley: '', filament: '1.75',
   starters: 'yes', output_name: 'configuration', bed_soak: '', advanced: false,
 };
 
@@ -452,6 +454,13 @@ function sanitizeState() {
   if (!(data.mains || []).some((m) => m.id === state.mains)) {
     state.mains = ((data.mains || [])[0] || {}).id || 'na_120_60';
   }
+  if (!['no', 'yes'].includes(state.enclosed)) state.enclosed = 'no';
+  if (!['1.75', '2.85'].includes(state.filament)) state.filament = '1.75';
+  if (!['', '16', '20'].includes(state.xy_pulley)) state.xy_pulley = '';
+  if (state.bed_thermistor
+    && !(data.thermistors || []).some((t) => t.id === state.bed_thermistor)) {
+    state.bed_thermistor = '';
+  }
   if (!['24', '48'].includes(state.psu_voltage)) state.psu_voltage = '24';
   if (state.psu_voltage === '48' && !(hvDriversReady(board) && (board.supply || {}).driver_hv)) {
     state.psu_voltage = '24';
@@ -504,6 +513,7 @@ async function boot() {
       components: './data/toolhead_components.json',
       probes: './data/probes.json',
       mains: './data/mains.json',
+      thermistors: './data/thermistors.json',
     };
     const entries = await Promise.all(Object.entries(names).map(async ([key, path]) => [
       key, JSON.parse(await fetchText(path)),
@@ -519,6 +529,7 @@ async function boot() {
       components: rawData.components,
       probes: rawData.probes.probes,
       mains: rawData.mains.mains,
+      thermistors: rawData.thermistors.thermistors,
     };
     knowledge = await (await fetch('./chat-knowledge.json')).json();
 
@@ -618,7 +629,25 @@ function renderMachine() {
         ? `Blank uses the typical ${typicalBedWatts} W for this bed size; check the heater label.`
         : 'Check the heater label; the power budget needs the real rating.')}
     ${text('hotend_watts', 'Hotend heater rating (W)', state.hotend_watts,
-      'Blank assumes 100 W; check the cartridge label.')}`;
+      'Blank assumes 100 W; check the cartridge label.')}
+    ${select('enclosed', 'Enclosure', [
+      ['no', 'Open frame'],
+      ['yes', 'Enclosed — the chamber gets hot'],
+    ], state.enclosed, 'An enclosure sizes the supplies with 35 % margin instead of 25 % and adds an ambient note to WIRING_AND_BOM.md.')}
+    ${select('bed_thermistor', 'Bed thermistor',
+      [['', 'Leave the placeholder to fill in']].concat(
+        (data.thermistors || []).map((t) => [t.id, t.label])),
+      state.bed_thermistor,
+      'The sensor type written to [heater_bed]; pick the sensor fitted to the bed plate, or leave it as the placeholder.')}
+    ${select('filament', 'Filament diameter', [
+      ['1.75', '1.75 mm'],
+      ['2.85', '2.85 mm'],
+    ], state.filament, 'Written to [extruder]; 1.75 mm covers almost every desktop printer.')}
+    ${select('xy_pulley', 'XY pulley teeth', [
+      ['', 'Printer profile (20T)'],
+      ['16', '16T — 32 mm per motor turn'],
+      ['20', '20T — 40 mm per motor turn'],
+    ], state.xy_pulley, 'Only change this if the XY motors drive 16T pulleys; it changes rotation_distance.')}`;
   const motorOptions = (data.motionMotors || []).map((m) => [m.id, m.name])
     .concat([['custom', 'Custom — enter the rated current from the label']]);
   const motors = ['x', 'y', 'z'].map((axis) => select(
@@ -677,6 +706,7 @@ function renderMachine() {
     .forEach((key) => { if ($(key)) bindText(key, key); });
   bind('bed_power', 'bed_power');
   bind('mains', 'mains');
+  ['enclosed', 'bed_thermistor', 'filament', 'xy_pulley'].forEach((key) => bind(key, key));
   ['bed_watts', 'hotend_watts'].forEach((key) => bindNumeric(key, key));
   ['bed_watts', 'hotend_watts']
     .forEach((key) => { if ($(key)) applyFieldError(key); });
@@ -935,6 +965,11 @@ function renderReview() {
       + (state.hotend_watts ? ` / hotend ${state.hotend_watts} W` : ''),
     'PSU': state.psu_voltage === '48'
       ? '24 V board + 48 V driver rail' : '24 V',
+    'Enclosure': state.enclosed === 'yes' ? 'Enclosed' : 'Open frame',
+    'Bed thermistor': ((data.thermistors || [])
+      .find((t) => t.id === state.bed_thermistor) || {}).label || 'placeholder to set',
+    'Filament': `${state.filament} mm`,
+    'XY pulleys': state.xy_pulley ? `${state.xy_pulley}T` : '20T (profile)',
     'Mains': ((data.mains || []).find((m) => m.id === state.mains) || {}).label
       || `${state.mains}`,
     'Mainboard': [state.board, state.variant, state.firmware].filter(Boolean).join(' / '),
@@ -1029,6 +1064,10 @@ function buildArgs() {
   if (state.bed_power !== 'dc') args.push('--bed-power', state.bed_power);
   if (state.psu_voltage !== '24') args.push('--psu-voltage', state.psu_voltage);
   if (state.mains && state.mains !== 'na_120_60') args.push('--mains', state.mains);
+  if (state.enclosed === 'yes') args.push('--enclosed');
+  add('--bed-thermistor', state.bed_thermistor);
+  if (state.filament !== '1.75') args.push('--filament', state.filament);
+  if (state.xy_pulley) args.push('--xy-pulley', state.xy_pulley);
   add('--bed-watts', state.bed_watts);
   add('--hotend-watts', state.hotend_watts);
   ['x', 'y', 'z'].forEach((axis) => {
@@ -1085,7 +1124,7 @@ async function generate() {
         printers: 'printers', motionMotors: 'motion_motors', boards: 'boards', toolheads: 'toolheads',
         canAdapters: 'can_adapters',
         designs: 'toolhead_designs', components: 'toolhead_components', probes: 'probes',
-        mains: 'mains',
+        mains: 'mains', thermistors: 'thermistors',
       };
       for (const [name, value] of Object.entries(rawData)) {
         pyodide.FS.writeFile(

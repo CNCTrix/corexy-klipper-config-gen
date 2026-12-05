@@ -74,6 +74,10 @@ RESOLVE_FLAGS = {
     "hotend_watts": "--hotend-watts",
     "psu_voltage": "--psu-voltage",
     "mains": "--mains",
+    "enclosed": "--enclosed",
+    "bed_thermistor": "--bed-thermistor",
+    "xy_pulley": "--xy-pulley",
+    "filament": "--filament",
     "z_motors": "--z-motors",
     "xy_drive": "--xy-drive",
     "gantry_corners": "--gantry-corners",
@@ -703,7 +707,10 @@ class SelectionSweepTests(unittest.TestCase):
                 "--xy-diag-y", "PG9", "--z-endstop-x", "5",
                 "--z-endstop-y", "345", "--bed-soak", "0",
                 "--bed-power", "ac", "--bed-watts", "600",
-                "--hotend-watts", "120", "--mains", "eu_230_50", "--z-motors", "2",
+                "--hotend-watts", "120", "--mains", "eu_230_50",
+                "--enclosed", "--bed-thermistor", "semitec_104gt",
+                "--xy-pulley", "16", "--filament", "2.85",
+                "--z-motors", "2",
                 "--z-positions", "0,100;360,100",
                 "--level-points", "40,100;320,100",
                 "--z-rotation-distance", "4", "--z-gear-ratio", "none",
@@ -719,6 +726,10 @@ class SelectionSweepTests(unittest.TestCase):
         self.assertEqual(selection.bed_watts, "600")
         self.assertEqual(selection.hotend_watts, "120")
         self.assertEqual(selection.mains["id"], "eu_230_50")
+        self.assertTrue(selection.enclosed)
+        self.assertEqual(selection.bed_thermistor["id"], "semitec_104gt")
+        self.assertEqual(selection.xy_pulley, "16")
+        self.assertEqual(selection.filament, "2.85")
         self.assertEqual(selection.z_motors, 2)
         self.assertEqual(selection.xy_homing, "sensorless")
         self.assertEqual(selection.z_homing, "endstop")

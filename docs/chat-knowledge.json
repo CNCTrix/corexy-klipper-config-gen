@@ -411,6 +411,40 @@
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#mains-supply"
   },
   {
+    "id": "enclosure",
+    "title": "Enclosed printer",
+    "keywords": [
+      "enclosure",
+      "enclosed",
+      "chamber",
+      "ambient",
+      "hot enclosure",
+      "psu headroom"
+    ],
+    "answer": "Marking the printer as enclosed sizes the 24 V and 48 V supplies with 35 % headroom instead of 25 %, because a chamber keeps the supply and wiring warm. WIRING_AND_BOM.md then asks you to keep the supply intake and driver heatsinks under about 40 °C and to re-check run_current if the chamber runs hotter. printer.cfg does not change.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#enclosure"
+  },
+  {
+    "id": "build_variables",
+    "title": "Bed thermistor, XY pulleys and filament",
+    "keywords": [
+      "thermistor",
+      "sensor type",
+      "bed sensor",
+      "3950",
+      "104gt",
+      "epcos",
+      "pulley",
+      "16t",
+      "20t",
+      "rotation distance",
+      "filament diameter",
+      "2.85"
+    ],
+    "answer": "The bed thermistor choice writes a real [heater_bed] sensor_type (Generic 3950, Semitec 104GT-2 or 104NT-4, EPCOS 100K, Honeywell 100K, NTC MGB18); leaving it blank keeps the REPLACE_WITH_YOUR_THERMISTOR placeholder. The XY pulley choice sets rotation_distance to 32 mm for 16T or 40 mm for 20T GT2 pulleys; blank keeps the printer profile (20T). Filament diameter is 1.750 mm by default and 2.850 mm for 3 mm filament. All three only change printer.cfg; the wiring and BOM are unaffected.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#xy-pulleys-and-filament"
+  },
+  {
     "id": "bed_watts",
     "title": "Bed heater wattage",
     "keywords": [

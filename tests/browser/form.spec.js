@@ -600,6 +600,30 @@ test('the mains supply sizes the AC bed parts', async ({ page }) => {
   expect(wiring).toContain('5 A on the live conductor');
 });
 
+test('build variables reach printer.cfg and the supply margin', async ({ page }) => {
+  generationOnly();
+  test.setTimeout(240000);
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.selectOption('#bed_thermistor', 'semitec_104gt');
+  await page.selectOption('#xy_pulley', '16');
+  await page.selectOption('#filament', '2.85');
+  await page.selectOption('#enclosed', 'yes');
+  await toReview(page);
+  await expect(page.locator('#step')).toContainText('Semitec 104GT-2');
+  await expect(page.locator('#step')).toContainText('16T');
+  await page.locator('#generate').click();
+  await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 180000 });
+
+  const cfg = await downloadText(page, 'printer.cfg');
+  expect(cfg).toContain('sensor_type: ATC Semitec 104GT-2');
+  expect(cfg).toContain('filament_diameter: 2.850');
+  expect(cfg).toContain('rotation_distance: 32');
+  const wiring = await downloadText(page, 'WIRING_AND_BOM.md');
+  expect(wiring).toContain('With 35 % headroom');
+  expect(wiring).toContain('Enclosed: keep the supply intake');
+});
+
 test('48 V is offered only when the board records HV drivers', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();

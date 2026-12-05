@@ -134,6 +134,31 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--enclosed",
+        action="store_true",
+        help=(
+            "the printer lives in an enclosure: 35 %% supply headroom instead of "
+            "25 %%, plus the ambient note in WIRING_AND_BOM.md"
+        ),
+    )
+    parser.add_argument(
+        "--bed-thermistor",
+        help=(
+            "bed thermistor id for the [heater_bed] sensor_type "
+            "(default: leave the placeholder to fill in); see --list"
+        ),
+    )
+    parser.add_argument(
+        "--xy-pulley",
+        choices=["16", "20"],
+        help="XY pulley teeth (16 or 20; default keeps the printer profile, 20T)",
+    )
+    parser.add_argument(
+        "--filament",
+        choices=["1.75", "2.85"],
+        help="filament diameter in mm for [extruder] (default 1.75)",
+    )
+    parser.add_argument(
         "--x-motor",
         help="X motor id for the rated-current check (see --list; default nema17_1_5)",
     )
@@ -272,6 +297,9 @@ def show_catalog(catalog: Catalog) -> None:
     for adapter_id, adapter in catalog.can_adapters.items():
         print(f"  {adapter_id:22} {adapter['manufacturer']} {adapter['name']} ({adapter['mcu']})")
     print("\nProbes: " + ", ".join(catalog.probe_options()))
+    print("\nBed thermistors (for the [heater_bed] sensor_type):")
+    for thermistor_id, thermistor in catalog.thermistors.items():
+        print(f"  {thermistor_id:16} {thermistor['sensor_type']}")
     print("\nMains supplies (for the AC bed parts and the PSU input):")
     for mains_id, mains in catalog.mains.items():
         print(f"  {mains_id:14} {mains['label']}")
@@ -374,7 +402,10 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
                 "hotend_watts": selection.hotend_watts,
                 "psu_voltage": selection.psu_voltage,
                 "mains": (selection.mains or {}).get("id"),
+                "enclosed": selection.enclosed,
             },
+            "filament": selection.filament,
+            "xy_pulley": selection.xy_pulley,
             "geometry": selection.geometry_overrides,
             "machine": selection.defaults_overrides,
             "motion_motors": {
@@ -387,6 +418,9 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
             },
             "toolhead_design": selection.design["id"] if selection.design else None,
             "components": {
+                "bed_thermistor": (
+                    selection.bed_thermistor["id"] if selection.bed_thermistor else None
+                ),
                 "extruder": selection.extruder["id"] if selection.extruder else None,
                 "hotend": selection.hotend["id"] if selection.hotend else None,
                 "motor": selection.motor["id"] if selection.motor else None,
@@ -464,6 +498,10 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         hotend_watts=args.hotend_watts,
         psu_voltage=args.psu_voltage,
         mains=args.mains,
+        enclosed=args.enclosed,
+        bed_thermistor=args.bed_thermistor,
+        xy_pulley=args.xy_pulley,
+        filament=args.filament,
         motor_x=args.x_motor,
         motor_y=args.y_motor,
         motor_z=args.z_motor,
@@ -551,6 +589,10 @@ def selection_from_manifest(
     hotend_watts = power.get("hotend_watts")
     psu_voltage = power.get("psu_voltage")
     mains = power.get("mains")
+    enclosed = bool(power.get("enclosed"))
+    bed_thermistor = components.get("bed_thermistor")
+    xy_pulley = selection.get("xy_pulley")
+    filament = selection.get("filament")
     probe = catalog.probes.get(selection.get("probe")) or {}
     return catalog.resolve(
         selection.get("printer"),
@@ -611,6 +653,10 @@ def selection_from_manifest(
         hotend_watts=hotend_watts,
         psu_voltage=psu_voltage,
         mains=mains,
+        enclosed=enclosed,
+        bed_thermistor=bed_thermistor,
+        xy_pulley=xy_pulley,
+        filament=filament,
     )
 
 def matrix_selections(catalog: Catalog):
@@ -678,6 +724,10 @@ SELECTION_FLAGS = (
     ("hotend_watts", "--hotend-watts"),
     ("psu_voltage", "--psu-voltage"),
     ("mains", "--mains"),
+    ("enclosed", "--enclosed"),
+    ("bed_thermistor", "--bed-thermistor"),
+    ("xy_pulley", "--xy-pulley"),
+    ("filament", "--filament"),
     ("fans", "--fans"),
     ("hotend_fan", "--hotend-fan"),
     ("rgb", "--rgb"),
