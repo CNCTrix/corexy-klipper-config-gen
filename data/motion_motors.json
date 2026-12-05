@@ -114,6 +114,19 @@
       "max_ambient_c": "80",
       "temperature_source": "https://www.phytron.eu/fileadmin/user_upload/produkte/motoren_aktuatoren/pdf/ds-zss-en.pdf",
       "notes": "Industrial 42 mm motor rated -30 to +80 °C ambient (Class F 155 °C), so it covers a 60–80 °C chamber; 79 mm body, 5 mm shaft, 260 mN·m holding torque. Check its torque, 8-lead wiring and price against a printer-specific motor before choosing it."
+    },
+    {
+      "id": "siboor_42sth48_2504_h",
+      "name": "SIBOOR 42STH48-2504 Class H — 48 mm body, 1.8°, 2.5 A/phase",
+      "rated_current": "2.5",
+      "full_steps_per_rotation": "200",
+      "source": "https://docs.siboor.com/siboor-2.4-r2-aug/bill-of-materials",
+      "chamber_rated": true,
+      "insulation_class_c": "185",
+      "min_ambient_c": null,
+      "max_ambient_c": null,
+      "temperature_source": "https://docs.siboor.com/siboor-2.4-r2-aug/bill-of-materials",
+      "notes": "SIBOOR's Voron 2.4 AUG NEMA 17 motor, listed as Class H (185 °C) insulation; the 2504 suffix denotes 2.5 A/phase. SIBOOR publishes no ambient range, so this motor keeps the chamber warning; check the label on your motor for an ambient figure."
     }
   ]
 }
