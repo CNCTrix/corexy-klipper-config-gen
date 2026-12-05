@@ -25,6 +25,7 @@ class CompatPageTests(unittest.TestCase):
         cls.probes = build_compat.load("probes.json")["probes"]
         cls.designs = build_compat.load("toolhead_designs.json")["designs"]
         cls.components = build_compat.load("toolhead_components.json")
+        cls.thermistors = build_compat.load("thermistors.json")["thermistors"]
 
     def test_page_matches_the_data(self):
         self.assertTrue(build_compat.TARGET.exists(), "docs/HARDWARE.md is missing")
@@ -58,6 +59,10 @@ class CompatPageTests(unittest.TestCase):
         for key in ("extruders", "hotends", "motors", "fans", "hotend_fans", "rgb"):
             for component in self.components[key]:
                 self.assertIn(f"`{component['id']}`", text, f"{component['id']} is missing")
+        for thermistor in self.thermistors:
+            self.assertIn(
+                f"`{thermistor['id']}`", text, f"{thermistor['id']} is missing"
+            )
 
     def test_firmware_choices_are_listed(self):
         text = build_compat.build()

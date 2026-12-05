@@ -6,7 +6,12 @@ from copy import deepcopy
 from datetime import date
 from typing import Any
 
-from .model import Selection, class_h_allowance_c, motor_covers_chamber
+from .model import (
+    Selection,
+    class_h_allowance_c,
+    effective_extruder_current,
+    motor_covers_chamber,
+)
 
 SERIAL_PLACEHOLDER = "/dev/serial/by-id/REPLACE_WITH_YOUR_MCU_ID"
 THERMISTOR_PLACEHOLDER = "REPLACE_WITH_YOUR_THERMISTOR"
@@ -589,8 +594,9 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             )
 
     effective_driver = deepcopy(driver)
-    if motor_cfg.get("run_current"):
-        effective_driver.setdefault("run_current", {})["e"] = motor_cfg["run_current"]
+    extruder_current = effective_extruder_current(motor_cfg, extruder_cfg)
+    if extruder_current:
+        effective_driver.setdefault("run_current", {})["e"] = extruder_current
     if awd:
         awd_drivers = [("a0", "x"), ("a1", "x1"), ("b0", "y"), ("b1", "y1")] + [
             ("z" if index == 0 else f"z{index}", f"z{index}")
@@ -613,7 +619,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     if th:
         out.append(
             _toolhead_driver_section(
-                sel.toolhead_driver, tp["extruder"], mcu, motor_cfg.get("run_current")
+                sel.toolhead_driver, tp["extruder"], mcu, extruder_current
             )
         )
 

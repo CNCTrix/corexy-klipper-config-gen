@@ -20,6 +20,9 @@
           },
           "note": {
             "type": "string"
+          },
+          "source": {
+            "type": "string"
           }
         },
         "required": [

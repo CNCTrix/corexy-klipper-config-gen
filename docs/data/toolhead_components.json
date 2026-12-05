@@ -41,11 +41,12 @@
     {
       "id": "lgx_lite",
       "name": "Bondtech LGX Lite",
-      "gear_ratio": "50:10",
-      "rotation_distance": "22.6789511",
+      "gear_ratio": "44:10, 37:17",
+      "rotation_distance": "55",
       "full_steps_per_rotation": "200",
-      "run_current": "0.8",
-      "source": "https://www.bondtech.se/product/lgx-lite/"
+      "run_current": "0.6",
+      "source": "https://www.bondtech.se/product/lgx-lite-large-gears-extruder",
+      "notes": "Bondtech gives rotation_distance 55 with gear_ratio 44:10, 37:17, or 5.7 without the ratio; it recommends 0.45–0.60 A."
     },
     {
       "id": "ww_bmg",
@@ -80,8 +81,9 @@
       "gear_ratio": "44:14, 37:17",
       "rotation_distance": "55",
       "full_steps_per_rotation": "200",
-      "run_current": "0.8",
-      "source": "https://www.bondtech.se/product/lgx-large-gears-extruder/"
+      "run_current": "0.6",
+      "source": "https://www.bondtech.se/product/lgx-large-gears-extruder/",
+      "notes": "Klipper values: rotation_distance 55 with gear_ratio 44:14, 37:17, or 8 without the ratio. Bondtech recommends 0.45–0.65 A."
     }
   ],
   "hotends": [
@@ -179,17 +181,17 @@
       "max_temp": "300",
       "thermistor": "ATC Semitec 104GT-2",
       "nozzle_diameter": "0.400",
-      "source": "https://e3d-online.com/pages/volcano-support-volcano-hotend",
+      "source": "https://e3d-online.com/pages/e3d-classics-support-volcano-hotend",
       "notes": "V6 mount, but the heater block is about 8.5 mm longer: check toolhead clearance and part-cooling duct height."
     },
     {
       "id": "rapido_uhf",
-      "name": "Phaetus Rapido UHF",
+      "name": "Phaetus Rapido 2 UHF",
       "max_temp": "290",
       "thermistor": "ATC Semitec 104NT-4-R025H42G",
       "nozzle_diameter": "0.400",
-      "source": "https://www.3djake.com/phaetus/rapido-hotend-2-uhf",
-      "notes": "290 °C with the supplied 104NT thermistor; the 350 °C PT1000 configuration is not modeled here."
+      "source": "https://www.phaetus.com/products/rapido2",
+      "notes": "Rapido 2 UHF: 290 °C with the supplied 104NT thermistor; the 350 °C Plus/PT1000 configuration is not modeled here."
     },
     {
       "id": "slice_mosquito",
@@ -289,7 +291,7 @@
       "full_steps_per_rotation": "400",
       "run_current": "0.5",
       "rated_current": "0.6",
-      "source": "https://www.moonsindustries.com/c/hybrid-stepper-motors-a0201/stepangle-0.9%C2%B0",
+      "source": "https://www.moonsindustries.com/p/nema-14-smooth-hybrid-stepper-motors/14hk2406n-000004611110015001",
       "notes": "20.2 mm NEMA 14 with 0.12 N·m holding torque and Class B 130 °C insulation. The 0.9° step angle writes full_steps_per_rotation: 400; 0.5 A run current stays below the 0.6 A rating."
     }
   ],
