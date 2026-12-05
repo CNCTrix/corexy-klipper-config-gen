@@ -56,8 +56,11 @@ report is `FRAME_FIT.md`; it is a planning check, not a frame design or mounting
 layout, and the generator never invents a frame dimension.
 
 `selection.frame.joint` (`x_continuous`, `y_continuous` or `corner_cube`) and
-`selection.frame.corner_cube` select the extrusion joint. When the outside
-X/Y/Z, extrusion width and joint are present, `corexycfg.geometry.frame_cut_list`
+`selection.frame.corner_cube` select the extrusion joint. `selection.frame.profile`
+names a `2020`, `2040_upright`, `2040_flat`, `3030` or `4040` profile, and
+`selection.frame.derive` makes the outside size a minimum built from the fit's
+required opening plus the profile dimensions. When the outside X/Y/Z, extrusion
+width or profile, and joint are present, `corexycfg.geometry.frame_cut_list`
 derives four X rails, four Y rails and four posts (plus any measured gantry
 beams) and `CUT_LIST.md` records the arithmetic. These are calculated cuts for
 the stated joint, not a structural check; kerf, tapping, panel grooves, mitres

@@ -168,6 +168,7 @@ test('measured frame, toolhead clearance and chamber equipment produce a fit rep
   await page.fill('#frame_outer_y', '520');
   await page.fill('#frame_outer_z', '500');
   await page.fill('#frame_extrusion_width', '20');
+  await page.selectOption('#frame_profile', '2020');
   await page.fill('#frame_gantry_x', '440');
   await page.fill('#frame_gantry_y', '480');
   await page.fill('#frame_toolhead_clearances', 'Stealthburner,45,45,55,45,60');
@@ -213,8 +214,36 @@ test('measured frame, toolhead clearance and chamber equipment produce a fit rep
     ],
     joint: 'x_continuous',
     corner_cube: '',
+    profile: '2020', derive: false,
     extrusion_width: '20', margin: '5',
   });
+});
+
+test('derived frame size uses the fit requirement and selected profile', async ({ page }) => {
+  generationOnly();
+  test.setTimeout(180000);
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.locator('#advanced-mode').check();
+  await page.selectOption('#frame_source', 'derived');
+  await page.selectOption('#frame_profile', '2020');
+  await page.fill('#frame_inner_z', '460');
+  await page.fill('#frame_toolhead_clearances', 'Stealthburner,45,45,55,45,60');
+  await page.fill('#frame_margin', '5');
+  await toReview(page);
+  await page.locator('#generate').click();
+  await expect(page.locator('#downloads a')).toHaveCount(8, { timeout: 120000 });
+
+  const cuts = await downloadText(page, 'CUT_LIST.md');
+  expect(cuts).toContain('Frame outside: 440 mm x 450 mm x 500 mm');
+  expect(cuts).toContain('X rail, full width | 4 | 440 mm');
+  expect(cuts).toContain('Y rail, between X rails | 4 | 410 mm');
+  expect(cuts).toContain('Corner post | 4 | 460 mm');
+  expect(cuts).toContain('Source: derived minimum');
+  const manifest = JSON.parse(await downloadText(page, 'manifest.json'));
+  expect(manifest.selection.frame.derive).toBe(true);
+  expect(manifest.selection.frame.profile).toBe('2020');
+  expect(manifest.selection.frame.outer_x).toBe('');
 });
 
 test('the machine step no longer asks for a revision', async ({ page }) => {

@@ -12,7 +12,7 @@ Updated: 2026-12-05
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`;
   every action is pinned by commit SHA and Dependabot proposes weekly bumps.
-- **Tests:** `unittest` (395 tests, 8 skipped without Klipper env vars) and Playwright (144 tests; 130 run, 14 Android generation/offline tests skip).
+- **Tests:** `unittest` (397 tests, 8 skipped without Klipper env vars) and Playwright (147 tests; 132 run, 15 Android generation/offline tests skip).
 
 ## What works
 
@@ -72,8 +72,8 @@ Updated: 2026-12-05
 - Scope is one job: render a bundle from the catalogs, proven by Klipper's parser and `klippy`
   (`tests/test_klipper_*.py`); never re-implement Klipper, a slicer, firmware builder, host UI
   or calibration suite. Also not built: an extruder-current override (the LGX/LGX Lite/Sherpa
-  0.6 A cap is documented policy) and a structural endorsement of 2020/2040; the cut list is arithmetic for a measured outside size and explicit joint, and the frame fit only compares openings, travel, toolhead clearance and chamber equipment envelopes, with no structural sizing, mounting layout, airflow/heater sizing or electronics layout.
+  0.6 A cap is documented policy) and a structural endorsement of 2020/2040; the cut list is arithmetic for a measured or derived outside size, explicit profile and joint, and the frame fit only compares openings, travel, toolhead clearance and chamber equipment envelopes, with no structural sizing, mounting layout, airflow/heater sizing or electronics layout.
 
 ## Next step
 
-Next: add the beginner field-help pass and the bring-up/tuning split; the frame fit and cut list are measured-input arithmetic only.
+Next: add the beginner field-help pass and the bring-up/tuning split; the frame fit and cut list remain input arithmetic, not structural sizing.

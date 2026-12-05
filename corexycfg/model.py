@@ -14,6 +14,8 @@ from typing import Any
 from .geometry import (
     ChamberItem,
     FrameCutList,
+    FRAME_PROFILES,
+    FrameProfile,
     JOINT_MODES,
     ToolheadClearance,
     derive_geometry,
@@ -455,6 +457,8 @@ class Selection:
     frame_chamber_items: list[str] | None = None
     frame_joint: str = "x_continuous"
     frame_corner_cube: str = ""
+    frame_profile: str = ""
+    frame_derive: bool = False
     frame_cut: dict[str, Any] | None = None
     frame_extrusion_width: str = ""
     frame_margin: str = ""
@@ -692,6 +696,8 @@ class Catalog:
         frame_chamber_items: list[str] | None = None,
         frame_joint: str | None = None,
         frame_corner_cube: str | None = None,
+        frame_profile: str | None = None,
+        frame_derive: bool = False,
         frame_extrusion_width: str | None = None,
         frame_margin: str | None = None,
     ) -> Selection:
@@ -1032,6 +1038,8 @@ class Catalog:
             "corner_cube": _optional_text(
                 frame_corner_cube, "corner cube", positive=True
             ),
+            "profile": (frame_profile or "").strip().lower(),
+            "derive": bool(frame_derive),
             "margin": _optional_text(frame_margin, "frame margin", positive=False),
         }
         toolhead_clearances: list[ToolheadClearance] = []
@@ -1150,20 +1158,60 @@ class Catalog:
             raise ConfigError(str(exc), reason="frame-fit", field="frame") from exc
         if fit is not None:
             compat_warnings.extend(fit.warnings)
+        profile_id = resolved_frame["profile"]
+        profile = FRAME_PROFILES.get(profile_id) if profile_id else None
+        if profile_id and profile is None:
+            raise ConfigError(
+                f"unknown frame profile {profile_id!r}; choose from "
+                f"{', '.join(FRAME_PROFILES)}",
+                reason="frame-fit",
+                field="frame",
+            )
         cut: FrameCutList | None = None
-        if (
+        cut_width = (
+            profile.width
+            if profile is not None
+            else (fit.extrusion_width if fit is not None else None)
+        )
+        if resolved_frame["derive"]:
+            if (
+                fit is None
+                or fit.required_inner_x is None
+                or fit.required_inner_y is None
+                or fit.inner_z is None
+                or cut_width is None
+            ):
+                raise ConfigError(
+                    "a derived cut list needs a fit requirement (bed/build, "
+                    "toolhead or chamber clearance), an inner frame height and "
+                    "an extrusion width or profile",
+                    reason="frame-fit",
+                    field="frame",
+                )
+            outer_x = fit.required_inner_x + 2 * cut_width
+            outer_y = fit.required_inner_y + 2 * cut_width
+            outer_z = fit.inner_z + 2 * (
+                profile.height if profile is not None else cut_width
+            )
+        elif (
             fit is not None
             and fit.outer_x is not None
             and fit.outer_y is not None
             and fit.outer_z is not None
-            and fit.extrusion_width is not None
+            and cut_width is not None
         ):
+            outer_x, outer_y, outer_z = fit.outer_x, fit.outer_y, fit.outer_z
+        else:
+            outer_x = outer_y = outer_z = None
+        if outer_x is not None and outer_y is not None and outer_z is not None:
             try:
                 cut = frame_cut_list(
-                    outer_x=fit.outer_x,
-                    outer_y=fit.outer_y,
-                    outer_z=fit.outer_z,
-                    extrusion_width=fit.extrusion_width,
+                    outer_x=outer_x,
+                    outer_y=outer_y,
+                    outer_z=outer_z,
+                    extrusion_width=cut_width,
+                    profile=profile,
+                    derived=resolved_frame["derive"],
                     joint=resolved_frame["joint"],
                     corner_cube=(
                         float(resolved_frame["corner_cube"])
@@ -1874,6 +1922,8 @@ class Catalog:
             ),
             frame_joint=resolved_frame["joint"],
             frame_corner_cube=resolved_frame["corner_cube"],
+            frame_profile=resolved_frame["profile"],
+            frame_derive=resolved_frame["derive"],
             frame_cut=cut.as_dict() if cut is not None else None,
             frame_extrusion_width=resolved_frame["extrusion_width"],
             frame_margin=resolved_frame["margin"],

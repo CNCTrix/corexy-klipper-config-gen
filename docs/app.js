@@ -44,6 +44,7 @@ const helpMap = {
   frame_toolhead_width: 'frame_fit', frame_toolhead_depth: 'frame_fit',
   frame_toolhead_clearances: 'frame_fit', frame_chamber_items: 'frame_fit',
   frame_joint: 'frame_fit', frame_corner_cube: 'frame_fit',
+  frame_profile: 'frame_fit', frame_source: 'frame_fit',
   frame_extrusion_width: 'frame_fit', frame_margin: 'frame_fit',
   max_velocity: 'max_velocity', max_accel: 'max_accel',
   max_z_velocity: 'max_z_velocity', max_z_accel: 'max_z_accel',
@@ -319,6 +320,7 @@ const state = {
   frame_toolhead_width: '', frame_toolhead_depth: '',
   frame_toolhead_clearances: '', frame_chamber_items: '',
   frame_joint: 'x_continuous', frame_corner_cube: '',
+  frame_profile: '', frame_derive: false,
   frame_extrusion_width: '', frame_margin: '',
   z_rotation_distance: '', z_gear_ratio: '',
   max_velocity: '', max_accel: '', max_z_velocity: '', max_z_accel: '',
@@ -554,6 +556,10 @@ function sanitizeState() {
   if (!['x_continuous', 'y_continuous', 'corner_cube'].includes(state.frame_joint)) {
     state.frame_joint = 'x_continuous';
   }
+  if (!['', '2020', '2040_upright', '2040_flat', '3030', '4040'].includes(state.frame_profile)) {
+    state.frame_profile = '';
+  }
+  state.frame_derive = Boolean(state.frame_derive);
   for (const key of ['build_x', 'build_y', 'build_z',
     'frame_outer_x', 'frame_outer_y', 'frame_inner_x', 'frame_inner_y',
     'frame_outer_z', 'frame_inner_z',
@@ -789,6 +795,18 @@ function renderMachine() {
       ['corner_cube', 'Corner cubes; all members butt into the cubes'],
     ], state.frame_joint, 'The cut list is arithmetic for this joint. Check it against your actual corner brackets or cubes before cutting.')}
     ${text('frame_corner_cube', 'Corner cube size (mm)', state.frame_corner_cube, 'Only used with the corner-cube joint: the cube occupies each outside corner, so it is subtracted from both ends of every member.')}
+    ${select('frame_profile', 'Extrusion profile for the cut list', [
+      ['', 'Use the extrusion width (square profile)'],
+      ['2020', '2020 — 20 x 20 mm'],
+      ['2040_upright', '2040 upright — 20 x 40 mm'],
+      ['2040_flat', '2040 flat — 40 x 20 mm'],
+      ['3030', '3030 — 30 x 30 mm'],
+      ['4040', '4040 — 40 x 40 mm'],
+    ], state.frame_profile, 'The profile changes the cut lengths and the section shown in CUT_LIST.md. It does not choose a structurally adequate section; that remains a design check.')}
+    ${select('frame_source', 'Frame size source', [
+      ['measured', 'Use the measured outside frame sizes above'],
+      ['derived', 'Derive the minimum outside size from the bed/build, toolhead and chamber clearance'],
+    ], state.frame_derive ? 'derived' : 'measured', 'Derived uses the required opening from the fit check, the inner frame height and the profile/wall thickness. It does not add a structural safety factor.')}
     ${text('frame_extrusion_width', 'Extrusion width (mm)', state.frame_extrusion_width, 'Profile width, for example 20 for 2020 or 30 for 3030; used to convert outer and inner sizes.')}
     ${text('frame_margin', 'Edge clearance (mm)', state.frame_margin, 'Space to leave between the bed edge and the frame on each side; blank uses 0.')}
     <h3>X and Y axis</h3>
@@ -841,6 +859,10 @@ function renderMachine() {
   ['frame_toolhead_clearances', 'frame_chamber_items']
     .forEach((key) => { if ($(key)) bindText(key, key); });
   bind('frame_joint', 'frame_joint');
+  bind('frame_profile', 'frame_profile');
+  bind('frame_source', 'frame_source', () => {
+    state.frame_derive = $('frame_source').value === 'derived';
+  });
   bind('bed_power', 'bed_power');
   bind('mains', 'mains');
   bind('enclosed', 'enclosed', () => {
@@ -1125,6 +1147,8 @@ function frameSummary() {
   }
   if (state.frame_extrusion_width) parts.push(`extrusion ${state.frame_extrusion_width} mm`);
   if (state.frame_joint) parts.push(`joint ${state.frame_joint.replace('_', ' ')}`);
+  if (state.frame_profile) parts.push(`profile ${state.frame_profile.replace('_', ' ')}`);
+  if (state.frame_derive) parts.push('derived frame size');
   if (state.frame_margin) parts.push(`margin ${state.frame_margin} mm`);
   return parts.join(' · ');
 }
@@ -1244,6 +1268,8 @@ function buildArgs() {
   }
   add('--frame-joint', state.frame_joint);
   add('--frame-corner-cube', state.frame_corner_cube);
+  add('--frame-profile', state.frame_profile);
+  if (state.frame_derive) args.push('--frame-derive');
   add('--extrusion-width', state.frame_extrusion_width);
   add('--frame-margin', state.frame_margin);
   add('--z-rotation-distance', state.z_rotation_distance);

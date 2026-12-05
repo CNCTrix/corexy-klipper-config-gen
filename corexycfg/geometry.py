@@ -299,6 +299,41 @@ class CutPiece:
 
 
 @dataclass(frozen=True)
+class FrameProfile:
+    """Cross-section dimensions used by the cut arithmetic.
+
+    ``width`` and ``depth`` are the transverse thicknesses of the X and Y
+    rails; ``height`` is the vertical thickness of the top and bottom rails.
+    For square profiles all three are equal. A 2040 upright has 20 mm
+    transverse faces and a 40 mm vertical face; the flat entry swaps those.
+    """
+
+    id: str
+    name: str
+    width: float
+    depth: float
+    height: float
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "name": self.name,
+            "width_mm": self.width,
+            "depth_mm": self.depth,
+            "height_mm": self.height,
+        }
+
+
+FRAME_PROFILES = {
+    "2020": FrameProfile("2020", "2020 (20 x 20 mm)", 20, 20, 20),
+    "2040_upright": FrameProfile("2040_upright", "2040 upright (20 x 40 mm)", 20, 20, 40),
+    "2040_flat": FrameProfile("2040_flat", "2040 flat (40 x 20 mm)", 40, 40, 20),
+    "3030": FrameProfile("3030", "3030 (30 x 30 mm)", 30, 30, 30),
+    "4040": FrameProfile("4040", "4040 (40 x 40 mm)", 40, 40, 40),
+}
+
+
+@dataclass(frozen=True)
 class FrameCutList:
     """Extrusion cuts derived from the measured outside frame dimensions.
 
@@ -309,6 +344,9 @@ class FrameCutList:
 
     joint: str
     extrusion_width: float
+    profile: str | None
+    profile_dims: dict[str, float] | None
+    derived: bool
     outer_x: float
     outer_y: float
     outer_z: float
@@ -323,6 +361,9 @@ class FrameCutList:
         return {
             "joint": self.joint,
             "extrusion_width_mm": round(self.extrusion_width, 3),
+            "profile": self.profile,
+            "profile_dims": self.profile_dims,
+            "derived": self.derived,
             "outer_mm": {
                 "x": round(self.outer_x, 3),
                 "y": round(self.outer_y, 3),
@@ -353,10 +394,12 @@ def frame_cut_list(
     outer_y: float,
     outer_z: float,
     extrusion_width: float,
+    profile: FrameProfile | None = None,
     joint: str = "x_continuous",
     corner_cube: float | None = None,
     gantry_x: float | None = None,
     gantry_y: float | None = None,
+    derived: bool = False,
 ) -> FrameCutList:
     """Return the 12 frame cuts and optional measured gantry pieces.
 
@@ -384,13 +427,25 @@ def frame_cut_list(
         if corner_cube * 2 >= min(outer_x, outer_y, outer_z):
             raise ValueError("corner cube is too large for the measured frame")
 
+    profile_width = profile.width if profile is not None else extrusion_width
+    profile_height = profile.height if profile is not None else extrusion_width
+    profile_dims = (
+        {
+            "width_mm": profile.width,
+            "depth_mm": profile.depth,
+            "height_mm": profile.height,
+        }
+        if profile is not None
+        else None
+    )
+
     if joint == "x_continuous":
         pieces = (
             CutPiece("X rail, full width", 4, outer_x,
                      "Runs the full outside X and caps the corner posts."),
-            CutPiece("Y rail, between X rails", 4, outer_y - 2 * extrusion_width,
+            CutPiece("Y rail, between X rails", 4, outer_y - 2 * profile_width,
                      "Clear depth after both X rails."),
-            CutPiece("Corner post", 4, outer_z - 2 * extrusion_width,
+            CutPiece("Corner post", 4, outer_z - 2 * profile_height,
                      "Fits between the top and bottom X rails."),
         )
         notes = (
@@ -401,9 +456,9 @@ def frame_cut_list(
         pieces = (
             CutPiece("Y rail, full depth", 4, outer_y,
                      "Runs the full outside Y and caps the corner posts."),
-            CutPiece("X rail, between Y rails", 4, outer_x - 2 * extrusion_width,
+            CutPiece("X rail, between Y rails", 4, outer_x - 2 * profile_width,
                      "Clear width after both Y rails."),
-            CutPiece("Corner post", 4, outer_z - 2 * extrusion_width,
+            CutPiece("Corner post", 4, outer_z - 2 * profile_height,
                      "Fits between the top and bottom Y rails."),
         )
         notes = (
@@ -444,6 +499,9 @@ def frame_cut_list(
     return FrameCutList(
         joint=joint,
         extrusion_width=extrusion_width,
+        profile=profile.id if profile is not None else None,
+        profile_dims=profile_dims,
+        derived=derived,
         outer_x=outer_x,
         outer_y=outer_y,
         outer_z=outer_z,

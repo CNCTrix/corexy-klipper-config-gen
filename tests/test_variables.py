@@ -114,6 +114,8 @@ RESOLVE_FLAGS = {
     "frame_chamber_items": "--chamber-item",
     "frame_joint": "--frame-joint",
     "frame_corner_cube": "--frame-corner-cube",
+    "frame_profile": "--frame-profile",
+    "frame_derive": "--frame-derive",
     "frame_extrusion_width": "--extrusion-width",
     "frame_margin": "--frame-margin",
 }
