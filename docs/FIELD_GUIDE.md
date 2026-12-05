@@ -55,6 +55,14 @@ DC (the default) means a 24 V bed pad switched by the mainboard's bed output. AC
 
 These are the software travel limits. By default X and Y follow the bed size and Z follows the family preset. Override them if your frame allows more or less travel than a square bed implies. Overrides or a custom bed derive the QGL/Z-tilt geometry from the new dimensions, keeping probe points on the bed; verify it against your frame or enter measured values in the advanced form fields (`--gantry-corners`, `--z-positions` and `--level-points` on the CLI).
 
+### Frame fit check
+
+This is an optional measured check, not a frame design. Enter the frame's outer size (outside faces of the extrusions) or its clear inner opening, the usable rail travel, the X and Y gantry cut lengths, and the toolhead width and depth with its fans, probe and cable chain fitted. Add the extrusion width (20 for 2020, 30 for 3030) when you want the outer and inner sizes converted, and an edge clearance if you want space left at each bed edge. The CLI fields are `--frame-outer-x/y`, `--frame-inner-x/y`, `--rail-travel-x/y`, `--gantry-x/y`, `--toolhead-width/depth`, `--extrusion-width` and `--frame-margin`.
+
+The required opening is `max(bed, build) + toolhead width or depth + 2 x margin`. The report compares that with the clear opening, compares the rail travel with the build width and depth, and compares each gantry cut length with the opening it has to span. It writes `FRAME_FIT.md` beside the config and adds any failure to the bundle warnings. All values come from you or the selected profile; nothing is inferred from the bed size alone.
+
+The check deliberately stops at clearances. It does not generate a cut list, choose 2020/3030/4040, validate beam deflection, or check Z height, the electronics bay, a chamber heater, a filter, panels or doors. Those remain design decisions for your printer's CAD/BOM and, for structure, an engineer. Outer and inner measurements are converted with `outer = inner + 2 x extrusion width`; if you supply both, the report checks them against each other. Rail travel is usable carriage travel, not the rail's overall length, and gantry lengths are compared with the clear opening, so the joint or corner overlap still depends on your frame.
+
 ### Z rotation distance
 
 The distance Z moves in one motor revolution: 8 mm for a TR8x8 leadscrew, 4 for TR8x4, 2 for TR8x2, and 40 mm for the Voron 2.4 Z belts. A wrong value scales every Z move and ruins the first layer. The advanced form field (`--z-rotation-distance`) replaces the profile value; blank keeps the profile.
