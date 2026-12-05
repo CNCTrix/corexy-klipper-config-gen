@@ -118,20 +118,20 @@ class WiringPlanTests(unittest.TestCase):
 
     def test_psu_mains_fuse_and_circuit_follow_the_mains(self):
         us = self.plan(bed_power="ac", mains="na_120_60")
-        self.assertIn("The supply draws about 3.4 A at 120 V / 60 Hz", us)
+        self.assertIn("The supply draws about 2.5 A at 120 V / 60 Hz", us)
         self.assertIn("fit a 5 A inlet fuse or breaker", us)
         self.assertNotIn("over the 80 % rule", us)
 
         heavy = self.plan(
-            bed_power="ac", board="leviathan_v1_2", psu_voltage="48",
-            mains="na_120_60",
+            bed_power="ac", bed_watts="1000", board="leviathan_v1_2",
+            psu_voltage="48", mains="na_120_60",
         )
-        self.assertIn("draw about 12.7 A on the mains", heavy)
+        self.assertIn("draw about 14.2 A on the mains", heavy)
         self.assertIn("over the 80 % rule for a 15 A branch at 120 V", heavy)
 
         heavy_eu = self.plan(
-            bed_power="ac", board="leviathan_v1_2", psu_voltage="48",
-            mains="eu_230_50",
+            bed_power="ac", bed_watts="1000", board="leviathan_v1_2",
+            psu_voltage="48", mains="eu_230_50",
         )
         self.assertNotIn("over the 80 % rule", heavy_eu)
 
@@ -146,8 +146,8 @@ class WiringPlanTests(unittest.TestCase):
         self.assertIn("mount the supply outside the heated chamber", enclosed)
         self.assertIn("check motor and driver temperatures after a heat soak", enclosed)
         # The enclosure must not change the recommended supply.
-        self.assertIn("350 W at 24 V", open_frame)
-        self.assertIn("350 W at 24 V", enclosed)
+        self.assertIn("250 W at 24 V", open_frame)
+        self.assertIn("250 W at 24 V", enclosed)
 
     def test_build_variables_reach_printer_cfg(self):
         selection = self.catalog.resolve(
@@ -185,7 +185,7 @@ class WiringPlanTests(unittest.TestCase):
         self.assertIn("Required: the bed draws 490 W at 24 V (20.4 A)", text)
         self.assertIn("external MOSFET or SSR rated for at least 30 A", text)
         self.assertIn("own supply of at least 612 W", text)
-        self.assertIn("run the rest on 350 W (14.6 A)", text)
+        self.assertIn("run the rest on 250 W (10.4 A)", text)
         self.assertIn("bundled-harness ampacities", text)
         self.assertIn("BED-", text)
 
@@ -205,10 +205,10 @@ class WiringPlanTests(unittest.TestCase):
 
     def test_psu_wiring_is_sized_from_the_budget(self):
         text = self.plan(bed_power="ac")
-        self.assertIn("at least 350 W (14.6 A) continuous", text)
+        self.assertIn("at least 250 W (10.4 A) continuous", text)
         self.assertIn("**24 V and PSU wiring**", text)
-        self.assertIn("main fuse or breaker of 20 A", text)
-        self.assertIn("12 AWG minimum for the 20 A fuse", text)
+        self.assertIn("main fuse or breaker of 13 A", text)
+        self.assertIn("14 AWG minimum for the 13 A fuse", text)
         self.assertIn("Fused branches from the block", text)
         self.assertIn("The PSU's mains input needs its own fuse or switch", text)
         dc = self.plan(bed_power="dc")
@@ -218,7 +218,7 @@ class WiringPlanTests(unittest.TestCase):
     def test_hotend_wattage_moves_the_psu_size(self):
         small = self.plan(bed_power="ac", hotend_watts="50")
         large = self.plan(bed_power="ac", hotend_watts="300")
-        self.assertIn("at least 350 W", small)
+        self.assertIn("at least 250 W", small)
         self.assertIn("at least 500 W", large)
         self.assertIn("| Hotend heater | 300 |", large)
 
@@ -296,7 +296,7 @@ class WiringPlanTests(unittest.TestCase):
         self.assertIn("Toolhead board: BigTreeTech EBB36 GEN2", text)
         self.assertIn("Bed heater: 750 W, AC", text)
         self.assertIn("SSR, heatsink and thermal fuse", text)
-        self.assertIn("| 24 V PSU: 350 W | 1 | needed |", text)
+        self.assertIn("| 24 V PSU: 250 W | 1 | needed |", text)
         self.assertIn("Klipper host", text)
 
     def test_dc_bed_bom_includes_bed_fuse_and_wire(self):

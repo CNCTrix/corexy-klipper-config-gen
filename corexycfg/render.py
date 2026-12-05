@@ -1665,7 +1665,7 @@ WIRE_GAUGES = (
     (7, "18 AWG"), (10, "16 AWG"), (15, "14 AWG"), (20, "12 AWG"),
     (30, "10 AWG"), (40, "8 AWG"), (55, "6 AWG"), (70, "4 AWG"),
 )
-STANDARD_PSU_WATTS = (350, 500, 600, 750, 1000)
+STANDARD_PSU_WATTS = (250, 300, 350, 500, 600, 750, 1000)
 HV_PSU_WATTS = (200, 350, 500)
 FUSE_SIZES = (5, 6, 10, 13, 15, 16, 20, 25, 30, 40, 50, 60, 80, 100, 125, 150, 200)
 # Most boards switch the bed through a 10 A (12 A peak) MOSFET even when the
