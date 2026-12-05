@@ -216,6 +216,17 @@ class WiringPlanTests(unittest.TestCase):
         )
         self.assertNotIn("chamber 50 °C", render_printer_cfg(cleared, TODAY))
 
+    def test_siboor_class_h_without_an_ambient_rating_keeps_the_warning(self):
+        text = self.plan(
+            enclosed=True,
+            chamber_temp="60",
+            motor_x="siboor_42sth48_2504_h",
+            motor_y="siboor_42sth48_2504_h",
+        )
+        self.assertIn("published ambient ratings do not cover the 60 °C chamber", text)
+        self.assertIn("Class H 185 °C", text)
+        self.assertIn("no published ambient", text)
+
     def test_published_ambient_above_50_covers_a_hotter_chamber(self):
         # Phytron's 42 mm ZSS is rated -30 to +80 °C, not just Class H insulation.
         phytron = dict(

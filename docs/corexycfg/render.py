@@ -1551,7 +1551,7 @@ def _motor_temperature_text(motor: dict[str, Any]) -> str:
     parts: list[str] = []
     if motor.get("insulation_class_c"):
         value = str(motor["insulation_class_c"])
-        letters = {"130": "B", "155": "F", "180": "H"}
+        letters = {"130": "B", "155": "F", "180": "H", "185": "H"}
         if value in letters:
             parts.append(f"Class {letters[value]} {value} °C")
         else:

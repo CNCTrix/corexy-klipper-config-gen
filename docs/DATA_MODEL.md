@@ -252,7 +252,8 @@ vendor's class, and `temperature_source` links the data. The StepperOnline
 17HS19-2504S-H, for example, is Class H 180 °C but its drawing rates ambient at
 -10 to +50 °C, so it clears a 50 °C chamber and warns at 60 °C. The Phytron ZSS
 43.200.2,5 is Class F 155 °C but rated -30 to +80 °C ambient, so it covers an
-80 °C chamber; the LDO HT motors publish no ambient figure and always warn.
+80 °C chamber. The LDO HT motors and SIBOOR's 42STH48-2504 Class H (185 °C)
+publish no ambient figure, so they always warn despite their insulation class.
 
 `data/motor_vendors.json` is a sourcing reference: each vendor's NEMA 17 and
 NEMA 14 lineups, their role (manufacturer, OEM, kit supplier) and any known kit
