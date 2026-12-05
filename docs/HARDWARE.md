@@ -311,7 +311,7 @@ Rated currents for the X, Y and Z steppers. The form and the CLI use them to war
 | LDO 42STH48-2004MAH(VRN) (HT) — 48 mm body, 0.9°, 2.0 A/phase (`ldo_42sth48_2004mah_vrn`) | 2.0 A | 400 | 0.9° HT Voron A/B motor that LDO lists for enclosed printers and high-temperature chambers: Class H 180 °C insulation and FEP lead wire rated 200 °C. LDO publishes no numeric ambient rating. |
 | StepperOnline 17HS19-2504S-H (HT) — 48 mm body, 1.8°, 2.5 A/phase (`stepperonline_17hs19_2504s_h`) | 2.5 A | 200 | Voron high-temperature motor: Class H 180 °C insulation and 55 N·cm holding torque. Its datasheet rates ambient at -10 to +50 °C, so check a hotter chamber rather than relying on the insulation class alone. |
 | Phytron ZSS 43.200.2,5 — 42 mm flange, 1.8°, 2.5 A/phase (`phytron_zss_43_200_25`) | 2.5 A | 200 | Industrial 42 mm motor rated -30 to +80 °C ambient (Class F 155 °C), so it covers a 60–80 °C chamber; 79 mm body, 5 mm shaft, 260 mN·m holding torque. Check its torque, 8-lead wiring and price against a printer-specific motor before choosing it. |
-| SIBOOR 42STH48-2504 Class H — 48 mm body, 1.8°, 2.5 A/phase (`siboor_42sth48_2504_h`) | 2.5 A | 200 | SIBOOR's Voron 2.4 AUG NEMA 17 motor, listed as Class H (185 °C) insulation; the 2504 suffix denotes 2.5 A/phase. SIBOOR publishes no ambient range, so this motor keeps the chamber warning; check the label on your motor for an ambient figure. |
+| SIBOOR-42STH48 Motor 1.8 Degree (2504 Class H) — 48 mm body, 2.5 A/phase (`siboor_42sth48_2504_h`) | 2.5 A | 200 | The Voron 2.4 AUG NEMA 17 motor sold as SIBOOR-42STH48 Motor 1.8 Degree / 42STH48-2504 Class H. SIBOOR lists Class H (185 °C) insulation; the 2504 suffix denotes 2.5 A/phase. SIBOOR publishes no ambient range, so this motor keeps the chamber warning; check the label on your motor for an ambient figure. |
 
 ### Motor vendors
 
@@ -333,7 +333,7 @@ Sourcing reference for the NEMA 17 and NEMA 14 motors these vendors are known fo
 | Phaetus | extruder motor applications | compact extruder applications | Hotend and extruder manufacturer |
 | SIBOOR | standard, short-body, integrated lead-screw | standard, pancake | 3D printer manufacturer / Voron kit supplier / motor supplier |
 
-SIBOOR kit motors: 14STH20-1004A — NEMA 14 pancake; 35STH52-1204A — NEMA 14, 52 mm; 42STH48-2504 — NEMA 17, 48 mm; 42STH48-2504 Class H (185 °C) — NEMA 17, 48 mm; 42STH26-0804A-200 — NEMA 17, integrated lead screw.
+SIBOOR kit motors: 14STH20-1004A — NEMA 14 pancake; 35STH52-1204A — NEMA 14, 52 mm; 42STH48-2504 — NEMA 17, 48 mm; SIBOOR-42STH48 Motor 1.8 Degree / 42STH48-2504 Class H (185 °C) — NEMA 17, 48 mm; 42STH26-0804A-200 — NEMA 17, integrated lead screw.
 
 ### Part-cooling fans
 
