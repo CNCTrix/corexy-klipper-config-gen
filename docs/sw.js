@@ -8,7 +8,7 @@
  * cache-first because the pinned version never changes.
  */
 
-const CACHE = 'corexy-form-v4';
+const CACHE = 'corexy-form-v5';
 
 const SHELL = [
   './index.html',
@@ -23,6 +23,7 @@ const SHELL = [
   './data/toolhead_designs.json',
   './data/toolhead_components.json',
   './data/probes.json',
+  './data/mains.json',
   './generate.py',
   './corexycfg/__init__.py',
   './corexycfg/model.py',

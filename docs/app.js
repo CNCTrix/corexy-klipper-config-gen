@@ -31,7 +31,7 @@ const helpMap = {
   z_endstop_position: 'z_endstop_position', z_endstop_x: 'z_endstop_position',
   z_endstop_y: 'z_endstop_position',
   bed_power: 'bed_power', bed_watts: 'bed_watts', hotend_watts: 'hotend_watts',
-  psu_voltage: 'psu_voltage',
+  psu_voltage: 'psu_voltage', mains: 'mains',
   z_rotation_distance: 'z_rotation_distance', z_gear_ratio: 'z_gear_ratio',
   max_velocity: 'max_velocity', max_accel: 'max_accel',
   max_z_velocity: 'max_z_velocity', max_z_accel: 'max_z_accel',
@@ -256,7 +256,7 @@ const state = {
   xy_homing: 'endstop', z_homing: 'probe',
   xy_diag_x: '', xy_diag_y: '',
   z_endstop_position: 'center', z_endstop_x: '', z_endstop_y: '',
-  bed_power: 'dc', bed_watts: '', hotend_watts: '', psu_voltage: '24',
+  bed_power: 'dc', bed_watts: '', hotend_watts: '', psu_voltage: '24', mains: 'na_120_60',
   starters: 'yes', output_name: 'configuration', bed_soak: '', advanced: false,
 };
 
@@ -449,6 +449,9 @@ function sanitizeState() {
     state.z_endstop_y = '';
   }
   if (!['ac', 'dc'].includes(state.bed_power)) state.bed_power = 'dc';
+  if (!(data.mains || []).some((m) => m.id === state.mains)) {
+    state.mains = ((data.mains || [])[0] || {}).id || 'na_120_60';
+  }
   if (!['24', '48'].includes(state.psu_voltage)) state.psu_voltage = '24';
   if (state.psu_voltage === '48' && !(hvDriversReady(board) && (board.supply || {}).driver_hv)) {
     state.psu_voltage = '24';
@@ -500,6 +503,7 @@ async function boot() {
       designs: './data/toolhead_designs.json',
       components: './data/toolhead_components.json',
       probes: './data/probes.json',
+      mains: './data/mains.json',
     };
     const entries = await Promise.all(Object.entries(names).map(async ([key, path]) => [
       key, JSON.parse(await fetchText(path)),
@@ -514,6 +518,7 @@ async function boot() {
       designs: rawData.designs.designs,
       components: rawData.components,
       probes: rawData.probes.probes,
+      mains: rawData.mains.mains,
     };
     knowledge = await (await fetch('./chat-knowledge.json')).json();
 
@@ -606,6 +611,8 @@ function renderMachine() {
     ], state.bed_power, state.bed_power === 'ac'
       ? 'An AC bed draws mains wattage and the board only switches the SSR control. WIRING_AND_BOM.md sizes the SSR, fuse and mains wire; mains wiring needs a competent person.'
       : `A DC bed draws its wattage at 24 V; the board's BED output handles up to ${bedOutputNote}. A bed above that needs the external MOSFET listed in WIRING_AND_BOM.md.`)}
+    ${select('mains', 'Mains supply', (data.mains || []).map((m) => [m.id, m.label]), state.mains,
+      'Sizes the AC bed SSR, fuse and wire, and checks the PSU input. Pick the supply at your wall socket; the bed wattage is its rating at that voltage.')}
     ${text('bed_watts', 'Bed heater rating (W)', state.bed_watts,
       typicalBedWatts
         ? `Blank uses the typical ${typicalBedWatts} W for this bed size; check the heater label.`
@@ -669,6 +676,7 @@ function renderMachine() {
   ['gantry_corners', 'z_positions', 'level_points', 'z_gear_ratio']
     .forEach((key) => { if ($(key)) bindText(key, key); });
   bind('bed_power', 'bed_power');
+  bind('mains', 'mains');
   ['bed_watts', 'hotend_watts'].forEach((key) => bindNumeric(key, key));
   ['bed_watts', 'hotend_watts']
     .forEach((key) => { if ($(key)) applyFieldError(key); });
@@ -927,6 +935,8 @@ function renderReview() {
       + (state.hotend_watts ? ` / hotend ${state.hotend_watts} W` : ''),
     'PSU': state.psu_voltage === '48'
       ? '24 V board + 48 V driver rail' : '24 V',
+    'Mains': ((data.mains || []).find((m) => m.id === state.mains) || {}).label
+      || `${state.mains}`,
     'Mainboard': [state.board, state.variant, state.firmware].filter(Boolean).join(' / '),
     'Toolhead wiring': state.toolhead === 'none' ? 'Traditional cable bundle' : state.toolhead,
     'Connection': state.toolhead === 'none' ? 'n/a' : state.connection,
@@ -1018,6 +1028,7 @@ function buildArgs() {
   if (state.hotend_fan !== 'default') args.push('--hotend-fan', state.hotend_fan);
   if (state.bed_power !== 'dc') args.push('--bed-power', state.bed_power);
   if (state.psu_voltage !== '24') args.push('--psu-voltage', state.psu_voltage);
+  if (state.mains && state.mains !== 'na_120_60') args.push('--mains', state.mains);
   add('--bed-watts', state.bed_watts);
   add('--hotend-watts', state.hotend_watts);
   ['x', 'y', 'z'].forEach((axis) => {
@@ -1074,6 +1085,7 @@ async function generate() {
         printers: 'printers', motionMotors: 'motion_motors', boards: 'boards', toolheads: 'toolheads',
         canAdapters: 'can_adapters',
         designs: 'toolhead_designs', components: 'toolhead_components', probes: 'probes',
+        mains: 'mains',
       };
       for (const [name, value] of Object.entries(rawData)) {
         pyodide.FS.writeFile(

@@ -15,9 +15,13 @@ in the form's chat helper. For full installation steps see
 
 Use 250, 300 or 350 mm to keep the built-in preset tables. Any other number is a custom bed: the generator derives the QGL/Z-tilt corners, positions and points from the build dimensions and warns you to measure them against your frame. The travel limits default to the bed size, so a custom bed also gives a custom build area.
 
+### Mains supply
+
+Pick the supply at your wall socket so the AC bed parts and the PSU note match it: North America is 120 V / 60 Hz (240 V split-phase is listed too), Europe, the UK, Australia and most of Asia and Africa are 230 V / 50 Hz, Japan is 100 V at 50 Hz in the east and 60 Hz in the west, Taiwan is 110 V / 60 Hz, South Korea 220 V / 60 Hz and Brazil 127 V / 60 Hz. `WIRING_AND_BOM.md` sizes the AC bed SSR, fuse and mains wire from watts ÷ the selected voltage, and states that the PSU input must accept the same voltage and frequency. `printer.cfg` does not change. The bed wattage is taken as the heater's rating at that voltage, so a heater rated for another mains voltage delivers the voltage ratio squared of its rating.
+
 ### Bed heater power
 
-DC (the default) means a 24 V bed pad switched by the mainboard's bed output. AC means a mains silicone heater switched by an SSR, with the board bed output driving the SSR's DC control input. The choice changes `WIRING_AND_BOM.md` only: `printer.cfg` keeps the same `[heater_bed]` section either way, and the bed output is still the pin Klipper switches. An AC bed needs a fuse or breaker, an SSR on a heatsink, mains-rated wire, a thermal fuse and protective earth bonding; `WIRING_AND_BOM.md` lists those parts and the wiring order.
+DC (the default) means a 24 V bed pad switched by the mainboard's bed output. AC means a mains silicone heater switched by an SSR, with the board bed output driving the SSR's DC control input. The choice changes `WIRING_AND_BOM.md` only: `printer.cfg` keeps the same `[heater_bed]` section either way, and the bed output is still the pin Klipper switches. An AC bed needs a fuse or breaker, an SSR on a heatsink, mains-rated wire, a thermal fuse and protective earth bonding; `WIRING_AND_BOM.md` lists those parts and the wiring order, sized for the selected mains voltage.
 
 ### Bed and hotend heater wattage
 

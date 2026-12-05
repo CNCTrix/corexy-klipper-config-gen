@@ -384,8 +384,31 @@
       "110v",
       "mosfet"
     ],
-    "answer": "DC is a 24 V bed pad switched by the mainboard bed output; AC is a mains silicone heater switched by an SSR that the same bed output drives. printer.cfg is identical either way, because Klipper still switches the bed pin. WIRING_AND_BOM.md lists what changes: for AC, a fuse or breaker, a 25 A class zero-cross SSR on a heatsink, mains-rated wire, a thermal fuse and protective earth bonding, plus the live/neutral/earth order. For DC it sizes the fuse, wire gauge and connector from the bed's wattage at 24 V and states the board's BED output as the wattage it can switch (240 W on a 10 A output), adding an external MOSFET above that; an AC bed's requirements come from its mains wattage and voltage, not the board's BED limit.",
+    "answer": "DC is a 24 V bed pad switched by the mainboard bed output; AC is a mains silicone heater switched by an SSR that the same bed output drives. printer.cfg is identical either way, because Klipper still switches the bed pin. WIRING_AND_BOM.md lists what changes: for AC, a fuse or breaker, a 25 A class zero-cross SSR on a heatsink, mains-rated wire, a thermal fuse and protective earth bonding, plus the live/neutral/earth order. For DC it sizes the fuse, wire gauge and connector from the bed's wattage at 24 V and states the board's BED output as the wattage it can switch (240 W on a 10 A output), adding an external MOSFET above that; an AC bed's requirements come from its mains wattage and the mains supply you select, not the board's BED limit.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#bed-heater-power"
+  },
+  {
+    "id": "mains",
+    "title": "Mains supply by region",
+    "keywords": [
+      "mains voltage",
+      "wall voltage",
+      "mains frequency",
+      "110v",
+      "120v",
+      "220v",
+      "230v",
+      "240v",
+      "100v",
+      "50hz",
+      "60hz",
+      "north america",
+      "europe",
+      "japan",
+      "region"
+    ],
+    "answer": "Choose the wall supply the printer will run on. The form lists 100 V / 50 Hz and 100 V / 60 Hz (Japan's two grids), 110 V / 60 Hz (Taiwan), 120 V / 60 Hz and 240 V / 60 Hz split-phase (North America), 127 V / 60 Hz (Brazil), 220 V / 60 Hz (South Korea) and 230 V / 50 Hz (Europe, UK, Australia, most of Asia and Africa). WIRING_AND_BOM.md takes the bed wattage as the heater's rating at that voltage, then sizes the AC bed's SSR, fuse and mains wire from watts ÷ volts and states that the PSU input must accept the same voltage and frequency (most are 100–240 V, 50/60 Hz; a 115/230 V selector model must be set correctly). printer.cfg does not change. A heater rated for a different mains voltage delivers the voltage ratio squared of its rating, so check the label.",
+    "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#mains-supply"
   },
   {
     "id": "bed_watts",

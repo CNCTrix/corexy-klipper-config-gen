@@ -126,6 +126,14 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--mains",
+        help=(
+            "mains supply id for the AC bed parts and PSU input, e.g. "
+            "na_120_60 (default), eu_230_50, jp_100_50, jp_100_60; "
+            "see --list"
+        ),
+    )
+    parser.add_argument(
         "--x-motor",
         help="X motor id for the rated-current check (see --list; default nema17_1_5)",
     )
@@ -264,6 +272,9 @@ def show_catalog(catalog: Catalog) -> None:
     for adapter_id, adapter in catalog.can_adapters.items():
         print(f"  {adapter_id:22} {adapter['manufacturer']} {adapter['name']} ({adapter['mcu']})")
     print("\nProbes: " + ", ".join(catalog.probe_options()))
+    print("\nMains supplies (for the AC bed parts and the PSU input):")
+    for mains_id, mains in catalog.mains.items():
+        print(f"  {mains_id:14} {mains['label']}")
 
 
 def _manifest_assumptions(selection) -> dict:
@@ -362,6 +373,7 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
                 "bed": {"type": selection.bed_power, "watts": selection.bed_watts},
                 "hotend_watts": selection.hotend_watts,
                 "psu_voltage": selection.psu_voltage,
+                "mains": (selection.mains or {}).get("id"),
             },
             "geometry": selection.geometry_overrides,
             "machine": selection.defaults_overrides,
@@ -451,6 +463,7 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         bed_watts=args.bed_watts,
         hotend_watts=args.hotend_watts,
         psu_voltage=args.psu_voltage,
+        mains=args.mains,
         motor_x=args.x_motor,
         motor_y=args.y_motor,
         motor_z=args.z_motor,
@@ -537,6 +550,7 @@ def selection_from_manifest(
     bed_watts = (power.get("bed") or {}).get("watts")
     hotend_watts = power.get("hotend_watts")
     psu_voltage = power.get("psu_voltage")
+    mains = power.get("mains")
     probe = catalog.probes.get(selection.get("probe")) or {}
     return catalog.resolve(
         selection.get("printer"),
@@ -596,6 +610,7 @@ def selection_from_manifest(
         bed_watts=bed_watts,
         hotend_watts=hotend_watts,
         psu_voltage=psu_voltage,
+        mains=mains,
     )
 
 def matrix_selections(catalog: Catalog):
@@ -662,6 +677,7 @@ SELECTION_FLAGS = (
     ("bed_watts", "--bed-watts"),
     ("hotend_watts", "--hotend-watts"),
     ("psu_voltage", "--psu-voltage"),
+    ("mains", "--mains"),
     ("fans", "--fans"),
     ("hotend_fan", "--hotend-fan"),
     ("rgb", "--rgb"),

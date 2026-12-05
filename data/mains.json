@@ -1,0 +1,52 @@
+{
+  "mains": [
+    {
+      "id": "jp_100_50",
+      "label": "100 V / 50 Hz — Japan (eastern grid)",
+      "voltage": "100",
+      "frequency": "50"
+    },
+    {
+      "id": "jp_100_60",
+      "label": "100 V / 60 Hz — Japan (western grid)",
+      "voltage": "100",
+      "frequency": "60"
+    },
+    {
+      "id": "tw_110_60",
+      "label": "110 V / 60 Hz — Taiwan",
+      "voltage": "110",
+      "frequency": "60"
+    },
+    {
+      "id": "na_120_60",
+      "label": "120 V / 60 Hz — North America",
+      "voltage": "120",
+      "frequency": "60"
+    },
+    {
+      "id": "br_127_60",
+      "label": "127 V / 60 Hz — Brazil",
+      "voltage": "127",
+      "frequency": "60"
+    },
+    {
+      "id": "kr_220_60",
+      "label": "220 V / 60 Hz — South Korea",
+      "voltage": "220",
+      "frequency": "60"
+    },
+    {
+      "id": "eu_230_50",
+      "label": "230 V / 50 Hz — Europe, UK, Australia, most of Asia and Africa",
+      "voltage": "230",
+      "frequency": "50"
+    },
+    {
+      "id": "na_240_60",
+      "label": "240 V / 60 Hz — North America (split-phase)",
+      "voltage": "240",
+      "frequency": "60"
+    }
+  ]
+}

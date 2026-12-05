@@ -33,6 +33,9 @@ TMC_SUPPLY_LIMIT = {
     "tmc2240": 36,
 }
 HV_DRIVER_TYPES = {"tmc5160", "tmc2160"}
+# Mains supply assumed when the user does not name one; only sizes the AC bed
+# parts and the PSU input note, so every other selection keeps its output.
+DEFAULT_MAINS = "na_120_60"
 
 
 def driver_roles(pins: dict[str, Any], xy_drive: str, z_motors: int) -> list[str]:
@@ -314,6 +317,7 @@ class Selection:
     bed_watts: str = ""
     hotend_watts: str = ""
     psu_voltage: str = "24"
+    mains: dict[str, Any] | None = None
     hv_roles: list[str] | None = None
     probe: dict[str, Any] | None = None
     probe_pin: str | None = None
@@ -431,6 +435,7 @@ class Catalog:
         self.can_adapters = index_by_id(
             _load("can_adapters.json")["adapters"], "CAN adapter"
         )
+        self.mains = index_by_id(_load("mains.json")["mains"], "mains supply")
 
     def printer_options(self) -> list[str]:
         return list(self.printers)
@@ -532,6 +537,7 @@ class Catalog:
         bed_watts: str | None = None,
         hotend_watts: str | None = None,
         psu_voltage: str | None = None,
+        mains: str | None = None,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -1092,6 +1098,16 @@ class Catalog:
                 field="printer",
                 details={"bed_power": resolved_bed_power},
             )
+        mains_id = str(mains or DEFAULT_MAINS).strip().lower()
+        if mains_id not in self.mains:
+            raise ConfigError(
+                f"unknown mains supply {mains_id!r}; choose from "
+                f"{', '.join(self.mains)}",
+                reason="mains",
+                field="mains",
+                details={"mains": mains_id, "allowed": list(self.mains)},
+            )
+        resolved_mains = self.mains[mains_id]
         if bed_watts is not None and str(bed_watts).strip() != "":
             watts = _number(bed_watts, "bed heater rating", positive=True)
         else:
@@ -1367,6 +1383,7 @@ class Catalog:
             bed_watts=resolved_bed_watts,
             hotend_watts=resolved_hotend_watts,
             psu_voltage=resolved_psu_voltage,
+            mains=resolved_mains,
             hv_roles=hv_roles,
             geometry_overrides=geometry_overrides or None,
             defaults_overrides=defaults_overrides or None,
