@@ -109,6 +109,16 @@ class DriverCurrentTests(unittest.TestCase):
             {"200", "400"},
             "the catalog should offer both step angles",
         )
+        chamber_rated = [
+            motor for motor in catalog.motion_motors.values()
+            if motor.get("chamber_rated")
+        ]
+        self.assertGreaterEqual(len(chamber_rated), 4)
+        for motor in chamber_rated:
+            with self.subTest(motor=motor["id"]):
+                self.assertEqual(motor["insulation_class_c"], "180")
+                self.assertIn("max_ambient_c", motor)
+                self.assertTrue(motor["temperature_source"].startswith("https://"))
 
     def test_a_0_9_motor_sets_400_steps_per_rotation(self):
         selection = Catalog().resolve(

@@ -29,6 +29,27 @@
           },
           "notes": {
             "type": "string"
+          },
+          "chamber_rated": {
+            "type": "boolean"
+          },
+          "insulation_class_c": {
+            "type": "string"
+          },
+          "min_ambient_c": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "max_ambient_c": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "temperature_source": {
+            "type": "string"
           }
         },
         "required": [

@@ -143,8 +143,8 @@ class WiringPlanTests(unittest.TestCase):
         self.assertNotIn("Enclosed:", open_frame)
         self.assertIn("At 80 % load", enclosed)
         self.assertNotIn("35 %", enclosed)
-        self.assertIn("the X/Y gantry motors (AB or AWD) run in the chamber", enclosed)
-        self.assertIn("high-temperature (HT) rated motors", enclosed)
+        self.assertIn("the X/Y gantry motors (AB or AWD) are not chamber-rated", enclosed)
+        self.assertIn("high-temperature (HT) motors", enclosed)
         self.assertIn("HT-rated motor recommended", enclosed)
         self.assertNotIn("HT-rated motor recommended", open_frame)
         # The enclosure must not change the recommended supply.
@@ -157,7 +157,7 @@ class WiringPlanTests(unittest.TestCase):
             "btt_ebb36_gen2", None, "can", None, enclosed=True,
         )
         self.assertIn(
-            "X/Y gantry motors run inside the chamber",
+            "run inside the chamber",
             render_printer_cfg(selection, TODAY),
         )
         self.assertIn("HT", render_firmware_md(selection))
@@ -166,9 +166,43 @@ class WiringPlanTests(unittest.TestCase):
             "btt_ebb36_gen2", None, "can", None, enclosed=True, xy_drive="awd",
         )
         self.assertIn(
-            "X/Y gantry motors run inside the chamber",
+            "run inside the chamber",
             render_printer_cfg(awd, TODAY),
         )
+
+    def test_chamber_rated_motors_clear_the_enclosure_warning(self):
+        selection = self.catalog.resolve(
+            "flying_gantry", "r2_d", "350", "octopus_v1_1", None, None,
+            "btt_ebb36_gen2", None, "can", None, enclosed=True,
+            motor_x="ldo_42sth48_2504ah", motor_y="ldo_42sth48_2504ah",
+        )
+        self.assertNotIn(
+            "not chamber-rated", render_printer_cfg(selection, TODAY)
+        )
+        plan = self.plan(
+            enclosed=True,
+            motor_x="ldo_42sth48_2504ah",
+            motor_y="ldo_42sth48_2504ah",
+        )
+        self.assertNotIn("Enclosed:", plan)
+        self.assertNotIn("HT-rated motor recommended", plan)
+        self.assertIn("HT motor for the chamber", plan)
+        self.assertIn("Class H 180 °C", plan)
+        self.assertIn("no published ambient", plan)
+
+        stepperonline = self.plan(
+            enclosed=True,
+            motor_x="stepperonline_17hs19_2504s_h",
+            motor_y="stepperonline_17hs19_2504s_h",
+        )
+        self.assertIn("published ambient -10 to 50 °C", stepperonline)
+
+        mixed = self.plan(
+            enclosed=True,
+            motor_x="ldo_42sth48_2504ah",
+            motor_y="nema17_1_5",
+        )
+        self.assertIn("are not chamber-rated", mixed)
 
     def test_build_variables_reach_printer_cfg(self):
         selection = self.catalog.resolve(

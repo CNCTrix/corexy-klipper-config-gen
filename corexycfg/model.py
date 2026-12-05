@@ -809,12 +809,6 @@ class Catalog:
             resolved_thermistor = self.thermistors[thermistor_id]
 
         compat_warnings: list[str] = []
-        if enclosed:
-            compat_warnings.append(
-                "Enclosed: the X/Y gantry motors run inside the chamber (AB or AWD). "
-                "Fit high-temperature (HT) rated motors there, especially with an "
-                "actively heated chamber, and check each motor's ambient rating."
-            )
         bed_number = float(bed)
         for axis, value in (("X", build_x), ("Y", build_y)):
             travel = float(value)
@@ -1259,6 +1253,16 @@ class Catalog:
                     details={"axis": axis, "motor": motor_choice},
                 )
             motion_motors[axis] = self.motion_motors[motor_choice]
+
+        if enclosed:
+            gantry = (motion_motors["x"], motion_motors["y"])
+            if not all(motor.get("chamber_rated") for motor in gantry):
+                compat_warnings.append(
+                    "Enclosed: the selected X/Y gantry motors are not chamber-rated. "
+                    "The X/Y motors run inside the chamber (AB or AWD); fit "
+                    "high-temperature (HT) motors there, especially with an actively "
+                    "heated chamber, and check each motor's ambient rating."
+                )
 
         # A toolhead board drives the extruder itself, so with one fitted the
         # mainboard only needs X, Y and the printer's Z drivers. E is required

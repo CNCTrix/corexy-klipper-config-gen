@@ -222,6 +222,8 @@ warns that they must be calibrated and verified on the printer.
 
 ```
 motors[]  id, name, rated_current, full_steps_per_rotation, source, notes
+          chamber_rated, insulation_class_c, min_ambient_c, max_ambient_c,
+          temperature_source        optional; high-temperature motors only
 ```
 
 The X, Y and Z stepper motors. `rated_current` is the vendor's rated current
@@ -237,6 +239,15 @@ and a custom rating assumes a 1.8° motor. The rating is a safety check only:
 when the board's `run_current` for that driver role is higher,
 `selection.compat_warnings` names the axis and the generator never changes
 `run_current`.
+
+`chamber_rated` marks a motor the vendor sells for high-temperature or enclosed
+3D-printer use. The enclosure warning is emitted only while the selected X or Y
+motor lacks that flag. `insulation_class_c`, `min_ambient_c` and `max_ambient_c`
+record the vendor's published values, with `null` where the vendor publishes
+none; `temperature_source` links that data. The StepperOnline 17HS19-2504S-H,
+for example, is Class H 180 °C but its drawing rates ambient at -10 to +50 °C,
+so the BOM prints that range instead of implying the insulation class sets the
+chamber limit.
 
 `data/motor_vendors.json` is a sourcing reference: each vendor's NEMA 17 and
 NEMA 14 lineups, their role (manufacturer, OEM, kit supplier) and any known kit
