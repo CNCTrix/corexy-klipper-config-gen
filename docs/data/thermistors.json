@@ -5,51 +5,59 @@
       "id": "generic_3950",
       "label": "Generic 100K NTC B3950",
       "sensor_type": "Generic 3950",
-      "note": "The usual 100K NTC fitted to most beds and hotends."
+      "max_temp_c": "250",
+      "note": "The usual 100K NTC fitted to most beds and hotends. Klipper's Generic 3950 table ends at 250 °C, so it is not a high-temperature sensor."
     },
     {
       "id": "semitec_104gt",
       "label": "Semitec 104GT-2 (100K NTC)",
       "sensor_type": "ATC Semitec 104GT-2",
-      "note": "Common on E3D and Dragon hotends and on silicone bed heaters."
+      "max_temp_c": "300",
+      "note": "Common on E3D and Dragon hotends and on silicone bed heaters. Rated to 300 °C, which is also where Klipper's table ends."
     },
     {
       "id": "semitec_104nt",
       "label": "Semitec 104NT-4 (100K NTC)",
       "sensor_type": "ATC Semitec 104NT-4-R025H42G",
-      "note": "Glass-bead NTC used on some bed and hotend assemblies."
+      "max_temp_c": "300",
+      "note": "Glass-bead NTC used on some bed and hotend assemblies. Rated to 300 °C."
     },
     {
       "id": "epcos_100k",
       "label": "EPCOS 100K B57560G104F",
       "sensor_type": "EPCOS 100K B57560G104F",
-      "note": "Original Prusa-style 100K NTC."
+      "max_temp_c": "250",
+      "note": "Original Prusa-style 100K NTC. Klipper's table ends at 250 °C."
     },
     {
       "id": "honeywell_100k",
       "label": "Honeywell 100K 135-104LAG-J01",
       "sensor_type": "Honeywell 100K 135-104LAG-J01",
-      "note": "Crimp-lead 100K NTC."
+      "max_temp_c": null,
+      "note": "Crimp-lead 100K NTC. Klipper models it from its beta value rather than a table; no maximum is recorded here, so check the datasheet before running it hot."
     },
     {
       "id": "ntc_mgb18",
       "label": "NTC 100K MGB18-104F39050L32",
       "sensor_type": "NTC 100K MGB18-104F39050L32",
-      "note": "Common aftermarket 100K NTC."
+      "max_temp_c": null,
+      "note": "Common aftermarket 100K NTC. Klipper models it from its beta value; no published maximum is recorded here."
     },
     {
       "id": "slice_450",
       "label": "Slice Engineering 450 °C thermistor (legacy)",
       "sensor_type": "SliceEngineering 450",
+      "max_temp_c": "400",
       "source": "https://support.sliceengineering.com/portal/en/kb/articles/how-do-i-update-my-firmware-to-be-compatible-with-the-high-temperature-thermistor",
-      "note": "Klipper's built-in Slice Engineering 450 °C table. Slice marks this thermistor end-of-life and recommends a PT1000 for new high-temperature builds; kept for existing printers."
+      "note": "Klipper's built-in Slice Engineering 450 °C table. Slice marks this thermistor end-of-life and recommends a PT1000 for new high-temperature builds; kept for existing printers. The thermistor is rated to 450 °C but Klipper's table ends at 400 °C."
     },
     {
       "id": "tdk_ntcg104",
       "label": "TDK NTCG104LH104JT1 (100K NTC)",
       "sensor_type": "TDK NTCG104LH104JT1",
+      "max_temp_c": "125",
       "source": "https://product.tdk.com/en/search/sensor/ntc/chip-ntc-thermistor/info?part_no=NTCG104LH104JT1",
-      "note": "Klipper's built-in TDK chip thermistor table. TDK rates this part to 125 °C maximum operating temperature."
+      "note": "Klipper's built-in TDK chip thermistor table, which ends at 125 °C. TDK rates this part to 125 °C maximum operating temperature, so it leaves only 5 °C of headroom on a 120 °C bed."
     }
   ]
 }

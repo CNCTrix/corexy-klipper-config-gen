@@ -50,7 +50,13 @@ class ToolheadDesignTests(unittest.TestCase):
         self.assertIn("gear_ratio: 50:10", config)
         self.assertIn("rotation_distance: 22.6789511", config)
         self.assertIn("sensor_type: ATC Semitec 104GT-2", config)
-        self.assertIn("max_temp: 350", config)
+        # The hotend is rated to 350 °C but its 104GT-2 stops at 300 °C, so the
+        # config carries the sensor limit and a warning explains the reduction.
+        self.assertIn("max_temp: 300", config)
+        self.assertTrue(
+            any("104GT-2 thermistor is limited to 300" in warning for warning in (selection.compat_warnings or [])),
+            selection.compat_warnings,
+        )
         self.assertIn("chain_count: 3", config)
         self.assertEqual(validate_config(config, selection).errors, [])
 
@@ -82,6 +88,15 @@ class ToolheadDesignTests(unittest.TestCase):
         self.assertIn("rotation_distance: 55", config)
         self.assertIn("gear_ratio: 44:14, 37:17", config)
         self.assertIn("run_current: 0.6", config)
+        self.assertEqual(validate_config(config, selection).errors, [])
+
+    def test_orbiter2_bakes_the_gearbox_into_rotation_distance(self):
+        selection = self.select(None, extruder="orbiter2")
+        config = render_printer_cfg(selection, self.today)
+        self.assertEqual(selection.extruder["run_current"], "0.85")
+        self.assertIn("rotation_distance: 4.637", config)
+        self.assertIn("gear_ratio: 1:1", config)
+        self.assertIn("run_current: 0.8", config)  # capped by the selected motor
         self.assertEqual(validate_config(config, selection).errors, [])
 
     def test_lgx_lite_uses_bondtech_klipper_and_current_values(self):

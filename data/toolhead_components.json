@@ -32,11 +32,12 @@
     {
       "id": "orbiter2",
       "name": "Orbiter 2.0",
-      "gear_ratio": "50:10",
-      "rotation_distance": "22.6789511",
+      "gear_ratio": "1:1",
+      "rotation_distance": "4.637",
       "full_steps_per_rotation": "200",
-      "run_current": "0.8",
-      "source": "https://www.obico.io/docs/user-guides/klipper-config/"
+      "run_current": "0.85",
+      "source": "https://www.orbiterprojects.com/orbiter-v2-0",
+      "notes": "The 7.5:1 planetary gearbox is already included in rotation_distance 4.637 (690 steps/mm at 16 microsteps), so gear_ratio stays at Klipper's 1:1; a 50:10 ratio would over-extrude 7.5 times. Orbiter's firmware guide recommends 0.85 A RMS with the LDO 36STH20."
     },
     {
       "id": "lgx_lite",
@@ -109,7 +110,7 @@
       "max_temp": "260",
       "thermistor": "Generic 3950",
       "nozzle_diameter": "0.400",
-      "source": "https://e3d-online.com/products/v6-hotend"
+      "source": "https://e3d-online.com/products/v6-all-metal-hotend"
     },
     {
       "id": "revo",
@@ -187,11 +188,11 @@
     {
       "id": "rapido_uhf",
       "name": "Phaetus Rapido 2 UHF",
-      "max_temp": "290",
+      "max_temp": "300",
       "thermistor": "ATC Semitec 104NT-4-R025H42G",
       "nozzle_diameter": "0.400",
       "source": "https://www.phaetus.com/products/rapido2",
-      "notes": "Rapido 2 UHF: 290 °C with the supplied 104NT thermistor; the 350 °C Plus/PT1000 configuration is not modeled here."
+      "notes": "Rapido 2 UHF: Phaetus publishes no separate hotend maximum on the product page, so this entry is limited to 300 °C by its supplied 104NT thermistor; the 350 °C Plus/PT1000 configuration is not modeled here."
     },
     {
       "id": "slice_mosquito",

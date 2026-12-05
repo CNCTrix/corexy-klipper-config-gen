@@ -3,13 +3,15 @@
     python tools/check_sources.py             # check every source
     python tools/check_sources.py --list      # show what would be checked
 
-Every ``sources`` entry is either an absolute http(s) URL or a path relative to
-the repository (for example ``reference/toolhead/ebb-can-v1.0.cfg``). URLs must
-answer: 404 and 410 mean the page is gone and fail the check, as do network
-errors and statuses that are not a success. A host that blocks automated
-requests (403, 429, 503, ...) passes only when it is listed in
-``tools/source_link_allowlist.json`` with a reason. Reference files must exist in
-the checkout.
+Every provenance field is checked: ``sources`` lists and the singular ``source``
+and ``temperature_source`` keys used by components, probes and motors. An entry
+is either an absolute http(s) URL or a path relative to the repository (for
+example ``reference/toolhead/ebb-can-v1.0.cfg``); free-text notes such as
+``community designs`` are ignored. URLs must answer: 404 and 410 mean the page
+is gone and fail the check, as do network errors and statuses that are not a
+success. A host that blocks automated requests (403, 429, 503, ...) passes only
+when it is listed in ``tools/source_link_allowlist.json`` with a reason.
+Reference files must exist in the checkout.
 
 The weekly ``source-links`` workflow runs this so provenance cannot rot
 silently.
@@ -40,6 +42,17 @@ RETRY_DELAY = 1.0
 RETRY_STATUSES = {408, 425, 429, 500, 502, 503, 504}
 
 
+def _record(text: object, context: str, urls: dict, paths: dict) -> None:
+    """Sort one provenance entry into URLs, reference files or prose."""
+
+    value = str(text).strip()
+    if value.startswith(URL_PREFIXES):
+        urls.setdefault(value, set()).add(context)
+    elif value.startswith("reference/"):
+        paths.setdefault(value, set()).add(context)
+    # Anything else is a note such as "community designs", not a link.
+
+
 def _walk(node: object, file_name: str, context: str, urls: dict, paths: dict) -> None:
     if isinstance(node, dict):
         if isinstance(node.get("id"), str):
@@ -47,9 +60,9 @@ def _walk(node: object, file_name: str, context: str, urls: dict, paths: dict) -
         for key, value in node.items():
             if key == "sources" and isinstance(value, list):
                 for entry in value:
-                    text = str(entry)
-                    bucket = urls if text.startswith(URL_PREFIXES) else paths
-                    bucket.setdefault(text, set()).add(context)
+                    _record(entry, context, urls, paths)
+            elif key in ("source", "temperature_source") and isinstance(value, str):
+                _record(value, context, urls, paths)
             else:
                 _walk(value, file_name, context, urls, paths)
     elif isinstance(node, list):
