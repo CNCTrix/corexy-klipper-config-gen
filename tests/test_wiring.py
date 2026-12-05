@@ -143,11 +143,32 @@ class WiringPlanTests(unittest.TestCase):
         self.assertNotIn("Enclosed:", open_frame)
         self.assertIn("At 80 % load", enclosed)
         self.assertNotIn("35 %", enclosed)
-        self.assertIn("mount the supply outside the heated chamber", enclosed)
-        self.assertIn("check motor and driver temperatures after a heat soak", enclosed)
+        self.assertIn("the X/Y gantry motors (AB or AWD) run in the chamber", enclosed)
+        self.assertIn("high-temperature (HT) rated motors", enclosed)
+        self.assertIn("HT-rated motor recommended", enclosed)
+        self.assertNotIn("HT-rated motor recommended", open_frame)
         # The enclosure must not change the recommended supply.
         self.assertIn("250 W at 24 V", open_frame)
         self.assertIn("250 W at 24 V", enclosed)
+
+    def test_enclosed_warns_about_the_chamber_motors(self):
+        selection = self.catalog.resolve(
+            "flying_gantry", "r2_d", "350", "octopus_v1_1", None, None,
+            "btt_ebb36_gen2", None, "can", None, enclosed=True,
+        )
+        self.assertIn(
+            "X/Y gantry motors run inside the chamber",
+            render_printer_cfg(selection, TODAY),
+        )
+        self.assertIn("HT", render_firmware_md(selection))
+        awd = self.catalog.resolve(
+            "flying_gantry", "r2_d", "350", "octopus_pro_v1_1", None, None,
+            "btt_ebb36_gen2", None, "can", None, enclosed=True, xy_drive="awd",
+        )
+        self.assertIn(
+            "X/Y gantry motors run inside the chamber",
+            render_printer_cfg(awd, TODAY),
+        )
 
     def test_build_variables_reach_printer_cfg(self):
         selection = self.catalog.resolve(

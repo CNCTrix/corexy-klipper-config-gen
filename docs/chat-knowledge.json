@@ -421,7 +421,7 @@
       "hot enclosure",
       "psu headroom"
     ],
-    "answer": "An enclosure does not change the supply budget: supplies are always sized so they run at no more than 80 % of their rating at full load, and the supply belongs outside the heated chamber. Marking the printer as enclosed only adds a note in WIRING_AND_BOM.md to mount the supply outside the chamber and to check motor and driver temperatures after a heat soak, because the steppers, belts and printed parts do see chamber temperature. printer.cfg does not change.",
+    "answer": "An enclosure does not change the supply budget: supplies are always sized so they run at no more than 80 % of their rating at full load. Marking the printer as enclosed adds a warning and a WIRING_AND_BOM.md/BOM note about the motors that actually sit in the chamber: the X/Y gantry motors, whether the printer uses AB or AWD. Fit high-temperature (HT) rated motors there, especially with an actively heated chamber, and check each motor's ambient rating rather than only its insulation class. printer.cfg does not change.",
     "link": "https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md#enclosure"
   },
   {

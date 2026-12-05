@@ -809,6 +809,12 @@ class Catalog:
             resolved_thermistor = self.thermistors[thermistor_id]
 
         compat_warnings: list[str] = []
+        if enclosed:
+            compat_warnings.append(
+                "Enclosed: the X/Y gantry motors run inside the chamber (AB or AWD). "
+                "Fit high-temperature (HT) rated motors there, especially with an "
+                "actively heated chamber, and check each motor's ambient rating."
+            )
         bed_number = float(bed)
         for axis, value in (("X", build_x), ("Y", build_y)):
             travel = float(value)
