@@ -143,10 +143,11 @@ class WiringPlanTests(unittest.TestCase):
         self.assertNotIn("Enclosed:", open_frame)
         self.assertIn("At 80 % load", enclosed)
         self.assertNotIn("35 %", enclosed)
-        self.assertIn("the X/Y gantry motors (AB or AWD) are not chamber-rated", enclosed)
-        self.assertIn("high-temperature (HT) motors", enclosed)
-        self.assertIn("HT-rated motor recommended", enclosed)
-        self.assertNotIn("HT-rated motor recommended", open_frame)
+        self.assertIn("no chamber temperature was supplied", enclosed)
+        self.assertIn("fit HT motors", enclosed)
+        self.assertIn("rated for the chamber air temperature", enclosed)
+        self.assertIn("not cleared for the chamber (temperature not set)", enclosed)
+        self.assertNotIn("not cleared for", open_frame)
         # The enclosure must not change the recommended supply.
         self.assertIn("250 W at 24 V", open_frame)
         self.assertIn("250 W at 24 V", enclosed)
@@ -170,39 +171,58 @@ class WiringPlanTests(unittest.TestCase):
             render_printer_cfg(awd, TODAY),
         )
 
-    def test_chamber_rated_motors_clear_the_enclosure_warning(self):
-        selection = self.catalog.resolve(
-            "flying_gantry", "r2_d", "350", "octopus_v1_1", None, None,
-            "btt_ebb36_gen2", None, "can", None, enclosed=True,
-            motor_x="ldo_42sth48_2504ah", motor_y="ldo_42sth48_2504ah",
-        )
-        self.assertNotIn(
-            "not chamber-rated", render_printer_cfg(selection, TODAY)
-        )
-        plan = self.plan(
+    def test_only_published_ambient_ratings_clear_the_enclosure_warning(self):
+        # LDO publishes Class H 180 °C but no ambient figure, so it cannot clear.
+        ldo = self.plan(
             enclosed=True,
+            chamber_temp="50",
             motor_x="ldo_42sth48_2504ah",
             motor_y="ldo_42sth48_2504ah",
         )
-        self.assertNotIn("Enclosed:", plan)
-        self.assertNotIn("HT-rated motor recommended", plan)
-        self.assertIn("HT motor for the chamber", plan)
-        self.assertIn("Class H 180 °C", plan)
-        self.assertIn("no published ambient", plan)
+        self.assertIn("published ambient ratings do not cover the 50 °C chamber", ldo)
+        self.assertIn("no published ambient", ldo)
 
-        stepperonline = self.plan(
-            enclosed=True,
+        # StepperOnline is rated -10 to 50 °C: 50 is covered, 60 is not.
+        stepperonline = dict(
             motor_x="stepperonline_17hs19_2504s_h",
             motor_y="stepperonline_17hs19_2504s_h",
         )
-        self.assertIn("published ambient -10 to 50 °C", stepperonline)
+        covered = self.plan(enclosed=True, chamber_temp="50", **stepperonline)
+        self.assertNotIn("Enclosed:", covered)
+        self.assertNotIn("not cleared", covered)
+        self.assertIn("HT motor for the 50 °C chamber", covered)
+        self.assertIn("published ambient -10 to 50 °C", covered)
 
-        mixed = self.plan(
-            enclosed=True,
-            motor_x="ldo_42sth48_2504ah",
-            motor_y="nema17_1_5",
+        hot = self.plan(enclosed=True, chamber_temp="60", **stepperonline)
+        self.assertIn("published ambient ratings do not cover the 60 °C chamber", hot)
+        self.assertIn("published ambient -10 to 50 °C", hot)
+
+        cold = self.plan(enclosed=True, chamber_temp="-20", **stepperonline)
+        self.assertIn("published ambient ratings do not cover the -20 °C chamber", cold)
+
+        missing = self.plan(enclosed=True, **stepperonline)
+        self.assertIn("no chamber temperature was supplied", missing)
+
+        selection = self.catalog.resolve(
+            "flying_gantry", "r2_d", "350", "octopus_v1_1", None, None,
+            "btt_ebb36_gen2", None, "can", None, enclosed=True,
+            chamber_temp="60", **stepperonline,
         )
-        self.assertIn("are not chamber-rated", mixed)
+        self.assertIn("chamber 60 °C", render_printer_cfg(selection, TODAY))
+        cleared = self.catalog.resolve(
+            "flying_gantry", "r2_d", "350", "octopus_v1_1", None, None,
+            "btt_ebb36_gen2", None, "can", None, enclosed=True,
+            chamber_temp="50", **stepperonline,
+        )
+        self.assertNotIn("chamber 50 °C", render_printer_cfg(cleared, TODAY))
+
+    def test_chamber_temperature_validation(self):
+        with self.assertRaises(ConfigError):
+            self.plan(chamber_temp="60")
+        for bad in ("-21", "101", "warm"):
+            with self.subTest(chamber_temp=bad):
+                with self.assertRaises(ConfigError):
+                    self.plan(enclosed=True, chamber_temp=bad)
 
     def test_build_variables_reach_printer_cfg(self):
         selection = self.catalog.resolve(

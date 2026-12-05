@@ -609,7 +609,11 @@ test('build variables reach printer.cfg and the supply margin', async ({ page })
   await page.selectOption('#xy_pulley', '16');
   await page.selectOption('#filament', '2.85');
   await page.selectOption('#enclosed', 'yes');
+  await expect(page.locator('#chamber_temp')).toHaveValue('60');
+  await page.selectOption('#motor_x', 'stepperonline_17hs19_2504s_h');
+  await page.selectOption('#motor_y', 'stepperonline_17hs19_2504s_h');
   await toReview(page);
+  await expect(page.locator('#step')).toContainText('Enclosed — 60 °C');
   await expect(page.locator('#step')).toContainText('Semitec 104GT-2');
   await expect(page.locator('#step')).toContainText('16T');
   await page.locator('#generate').click();
@@ -619,9 +623,11 @@ test('build variables reach printer.cfg and the supply margin', async ({ page })
   expect(cfg).toContain('sensor_type: ATC Semitec 104GT-2');
   expect(cfg).toContain('filament_diameter: 2.850');
   expect(cfg).toContain('rotation_distance: 32');
+  expect(cfg).toContain('chamber 60 °C');
   const wiring = await downloadText(page, 'WIRING_AND_BOM.md');
   expect(wiring).toContain('At 80 % load');
-  expect(wiring).toContain('HT-rated motor recommended');
+  expect(wiring).toContain('published ambient -10 to 50 °C');
+  expect(wiring).toContain('not cleared for the 60 °C chamber');
 });
 
 test('48 V is offered only when the board records HV drivers', async ({ page }) => {

@@ -231,7 +231,8 @@ Pages, Vercel, or a local `python -m http.server` for testing).
    `--z-rated-current`. The generator warns when a board's `run_current` is
    above the motor's rating; it never changes `run_current` itself. Motors marked
    `(HT)` are chamber-rated for enclosed printers; the enclosure warning clears
-   only when both X/Y motors carry that rating.
+   only when both X/Y motors publish an ambient rating that covers the chamber
+   temperature set with `--chamber-temp`.
 5. Add a toolhead electronics board with `--toolhead`, `--toolhead-variant` and
    `--connection can|usb` if you have one on the print head. With CAN on a
    mainboard that has no native CAN bus, add `--can-adapter`.
@@ -345,7 +346,7 @@ Requires Python 3.10+. No third-party packages.
 
 `--mains` names the wall supply the build will run on, so the AC bed parts and the PSU note match it: `na_120_60` (default), `na_240_60`, `eu_230_50`, `jp_100_50`, `jp_100_60`, `tw_110_60`, `kr_220_60`, `br_127_60` (see `--list`). The bed wattage is taken as the heater's rating at that voltage.
 
-Build variables: `--enclosed` notes that the X/Y gantry motors run in the chamber and should be HT-rated, especially with active heating (supplies are always sized at the 80 % load rule), `--bed-thermistor <id>` writes a real `[heater_bed] sensor_type` instead of the placeholder, `--xy-pulley 16|20` sets the XY `rotation_distance` for the pulley you actually have (20T is the profile default), and `--filament 1.75|2.85` sets `filament_diameter` (default 1.75 mm). `--list` prints the thermistor ids.
+Build variables: `--enclosed` says the X/Y gantry motors run in the chamber, and `--chamber-temp <°C>` gives the chamber's peak air temperature (-20–100). The enclosure warning clears only when both X/Y motors publish an ambient rating covering that temperature; insulation class alone never clears it (supplies are always sized at the 80 % load rule). `--bed-thermistor <id>` writes a real `[heater_bed] sensor_type` instead of the placeholder, `--xy-pulley 16|20` sets the XY `rotation_distance` for the pulley you actually have (20T is the profile default), and `--filament 1.75|2.85` sets `filament_diameter` (default 1.75 mm). `--list` prints the thermistor ids.
 | Output/testing | `--list`, `--out`, `--from-manifest`, `--no-starters`, `--bed-soak`, `--matrix`, `--fail-on-errors`, `--strict`, `--explain`, `--version` |
 
 ## Mainboards and firmware

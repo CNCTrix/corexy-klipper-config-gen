@@ -6,7 +6,7 @@ from copy import deepcopy
 from datetime import date
 from typing import Any
 
-from .model import Selection
+from .model import Selection, motor_covers_chamber
 
 SERIAL_PLACEHOLDER = "/dev/serial/by-id/REPLACE_WITH_YOUR_MCU_ID"
 THERMISTOR_PLACEHOLDER = "REPLACE_WITH_YOUR_THERMISTOR"
@@ -1506,11 +1506,36 @@ def _motion_motor_summary(sel: Selection) -> str:
     return ", ".join(parts)
 
 
-def _xy_chamber_rated(sel: Selection) -> bool:
-    """True when both X/Y gantry motors are marked for chamber use."""
+def _chamber_celsius(sel: Selection) -> float | None:
+    """The chamber temperature the user entered, or ``None``."""
+    try:
+        return float(sel.chamber_temp) if sel.chamber_temp else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _xy_motors_cover_chamber(sel: Selection) -> bool:
+    """True when both X/Y motors publish an ambient range for the chamber."""
     motors = sel.motion_motors or {}
-    return all(
-        (motors.get(axis) or {}).get("chamber_rated") for axis in ("x", "y")
+    chamber = _chamber_celsius(sel)
+    return chamber is not None and all(
+        motor_covers_chamber(motors.get(axis) or {}, chamber) for axis in ("x", "y")
+    )
+
+
+def _enclosure_note(sel: Selection) -> str:
+    """The wiring note shown while the X/Y motors do not cover the chamber."""
+    chamber = _chamber_celsius(sel)
+    if chamber is None:
+        return (
+            "- Enclosed: no chamber temperature was supplied, so the X/Y gantry "
+            "motors' published ambient ratings cannot be checked; set it and fit "
+            "HT motors rated for the chamber air temperature."
+        )
+    return (
+        f"- Enclosed: the X/Y gantry motors' published ambient ratings do not cover "
+        f"the {chamber:g} °C chamber; fit motors rated for at least that air "
+        "temperature, not just Class H insulation."
     )
 
 
@@ -2238,16 +2263,30 @@ def _bom_rows(sel: Selection, budget: dict[str, Any]) -> list[tuple[str, str, st
             )
     xy_qty = "2" if sel.xy_drive == "ab" else "4"
     motion = sel.motion_motors or {}
-    if sel.enclosed and not _xy_chamber_rated(sel):
-        motor_note = "HT-rated motor recommended: the X/Y motors run in the chamber"
+    chamber = _chamber_celsius(sel)
+    if sel.enclosed and not _xy_motors_cover_chamber(sel):
+        x_motor = motion.get("x") or {}
+        where = (
+            f"the {chamber:g} °C chamber" if chamber is not None
+            else "the chamber (temperature not set)"
+        )
+        motor_note = (
+            f"not cleared for {where}: {_motor_temperature_text(x_motor)}; "
+            "fit an HT motor whose published ambient rating covers it"
+        )
     elif sel.enclosed:
         x_motor = motion.get("x") or {}
         y_motor = motion.get("y") or {}
+        chamber_text = f"{chamber:g} °C"
         if x_motor.get("id") != y_motor.get("id"):
-            motor_note = "HT motor for the chamber; check each motor's temperature rating"
+            motor_note = (
+                f"HT motors cover the {chamber_text} chamber; "
+                "check each motor's temperature rating"
+            )
         else:
             motor_note = (
-                "HT motor for the chamber: " + _motor_temperature_text(x_motor)
+                f"HT motor for the {chamber_text} chamber: "
+                + _motor_temperature_text(x_motor)
             )
     else:
         motor_note = "set run_current for the motor; driver voltage per section 3"
@@ -2557,11 +2596,8 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         "model must be set to the matching voltage.",
         *_mains_supply(sel, budget)["lines"],
         *(
-            ["- Enclosed: the X/Y gantry motors (AB or AWD) are not chamber-rated; "
-             "fit high-temperature (HT) motors there, especially with an actively "
-             "heated chamber, and check each motor's ambient rating rather than only "
-             "its insulation class."]
-            if sel.enclosed and not _xy_chamber_rated(sel)
+            [_enclosure_note(sel)]
+            if sel.enclosed and not _xy_motors_cover_chamber(sel)
             else []
         ),
         "",

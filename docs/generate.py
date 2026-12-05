@@ -143,6 +143,14 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--chamber-temp",
+        help=(
+            "peak air temperature around the X/Y motors in °C (-20–100); the "
+            "enclosure warning clears only when their published ambient "
+            "rating covers it"
+        ),
+    )
+    parser.add_argument(
         "--bed-thermistor",
         help=(
             "bed thermistor id for the [heater_bed] sensor_type "
@@ -404,6 +412,7 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
                 "psu_voltage": selection.psu_voltage,
                 "mains": (selection.mains or {}).get("id"),
                 "enclosed": selection.enclosed,
+                "chamber_temp": selection.chamber_temp,
             },
             "filament": selection.filament,
             "xy_pulley": selection.xy_pulley,
@@ -500,6 +509,7 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         psu_voltage=args.psu_voltage,
         mains=args.mains,
         enclosed=args.enclosed,
+        chamber_temp=args.chamber_temp,
         bed_thermistor=args.bed_thermistor,
         xy_pulley=args.xy_pulley,
         filament=args.filament,
@@ -591,6 +601,7 @@ def selection_from_manifest(
     psu_voltage = power.get("psu_voltage")
     mains = power.get("mains")
     enclosed = bool(power.get("enclosed"))
+    chamber_temp = power.get("chamber_temp")
     bed_thermistor = components.get("bed_thermistor")
     xy_pulley = selection.get("xy_pulley")
     filament = selection.get("filament")
@@ -655,6 +666,7 @@ def selection_from_manifest(
         psu_voltage=psu_voltage,
         mains=mains,
         enclosed=enclosed,
+        chamber_temp=chamber_temp,
         bed_thermistor=bed_thermistor,
         xy_pulley=xy_pulley,
         filament=filament,
@@ -726,6 +738,7 @@ SELECTION_FLAGS = (
     ("psu_voltage", "--psu-voltage"),
     ("mains", "--mains"),
     ("enclosed", "--enclosed"),
+    ("chamber_temp", "--chamber-temp"),
     ("bed_thermistor", "--bed-thermistor"),
     ("xy_pulley", "--xy-pulley"),
     ("filament", "--filament"),

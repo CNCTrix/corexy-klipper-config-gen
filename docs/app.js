@@ -32,6 +32,7 @@ const helpMap = {
   z_endstop_y: 'z_endstop_position',
   bed_power: 'bed_power', bed_watts: 'bed_watts', hotend_watts: 'hotend_watts',
   psu_voltage: 'psu_voltage', mains: 'mains', enclosed: 'enclosed',
+  chamber_temp: 'enclosed',
   bed_thermistor: 'bed_thermistor', xy_pulley: 'xy_pulley', filament: 'filament',
   z_rotation_distance: 'z_rotation_distance', z_gear_ratio: 'z_gear_ratio',
   max_velocity: 'max_velocity', max_accel: 'max_accel',
@@ -61,6 +62,7 @@ const numericFields = {
   max_z_velocity: { label: 'Max Z velocity', positive: true },
   max_z_accel: { label: 'Max Z acceleration', positive: true },
   square_corner_velocity: { label: 'Square corner velocity', nonnegative: true },
+  chamber_temp: { label: 'Chamber temperature', min: -20, max: 100 },
 };
 
 const PAIR_RE = /^\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*(?:;\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*)*$/;
@@ -78,6 +80,7 @@ const textFields = {
 };
 
 const errorFields = [
+  { pattern: /chamber temperature/i, field: 'chamber_temp', step: 0 },
   { pattern: /bed size/i, field: 'custom_bed_size', step: 0 },
   { pattern: /build x/i, field: 'build_x', step: 0 },
   { pattern: /build y/i, field: 'build_y', step: 0 },
@@ -129,6 +132,12 @@ function validateField(id, value) {
   if (!Number.isFinite(number)) return `${rule.label} must be a number.`;
   if (rule.positive && number <= 0) return `${rule.label} must be greater than zero.`;
   if (rule.nonnegative && number < 0) return `${rule.label} cannot be negative.`;
+  if (rule.min !== undefined && number < rule.min) {
+    return `${rule.label} must be ${rule.min} or higher.`;
+  }
+  if (rule.max !== undefined && number > rule.max) {
+    return `${rule.label} must be ${rule.max} or lower.`;
+  }
   return '';
 }
 
@@ -258,7 +267,7 @@ const state = {
   xy_diag_x: '', xy_diag_y: '',
   z_endstop_position: 'center', z_endstop_x: '', z_endstop_y: '',
   bed_power: 'dc', bed_watts: '', hotend_watts: '', psu_voltage: '24', mains: 'na_120_60',
-  enclosed: 'no', bed_thermistor: '', xy_pulley: '', filament: '1.75',
+  enclosed: 'no', chamber_temp: '60', bed_thermistor: '', xy_pulley: '', filament: '1.75',
   starters: 'yes', output_name: 'configuration', bed_soak: '', advanced: false,
 };
 
@@ -455,6 +464,7 @@ function sanitizeState() {
     state.mains = ((data.mains || [])[0] || {}).id || 'na_120_60';
   }
   if (!['no', 'yes'].includes(state.enclosed)) state.enclosed = 'no';
+  if (!/^-?\d+(\.\d+)?$/.test(state.chamber_temp)) state.chamber_temp = '60';
   if (!['1.75', '2.85'].includes(state.filament)) state.filament = '1.75';
   if (!['', '16', '20'].includes(state.xy_pulley)) state.xy_pulley = '';
   if (state.bed_thermistor
@@ -469,7 +479,7 @@ function sanitizeState() {
   if (!state.output_name) state.output_name = 'configuration';
   for (const key of ['build_x', 'build_y', 'build_z', 'probe_pin', 'probe_control_pin',
     'probe_x_offset', 'probe_y_offset', 'xy_diag_x', 'xy_diag_y',
-    'z_endstop_x', 'z_endstop_y', 'bed_soak',
+    'z_endstop_x', 'z_endstop_y', 'bed_soak', 'chamber_temp',
     'z_rotation_distance', 'z_gear_ratio', 'max_velocity', 'max_accel',
     'max_z_velocity', 'max_z_accel', 'square_corner_velocity',
     'rated_x', 'rated_y', 'rated_z', 'bed_watts', 'hotend_watts',
@@ -633,7 +643,8 @@ function renderMachine() {
     ${select('enclosed', 'Enclosure', [
       ['no', 'Open frame'],
       ['yes', 'Enclosed — the chamber gets hot'],
-    ], state.enclosed, 'The supply is sized at the 80 % load rule either way; an enclosure warns unless the selected X/Y motors are chamber-rated, and the BOM repeats their published temperature rating.')}
+    ], state.enclosed, 'The supply is sized at the 80 % load rule either way; the enclosure warning clears only when both X/Y motors publish an ambient rating at least as high as the chamber temperature.')}
+    ${state.enclosed === 'yes' ? text('chamber_temp', 'Chamber temperature (°C)', state.chamber_temp, 'Peak air temperature around the X/Y motors. The warning clears only when both motors publish an ambient rating at least this high; 60 °C suits a heated chamber.') : ''}
     ${select('bed_thermistor', 'Bed thermistor',
       [['', 'Leave the placeholder to fill in']].concat(
         (data.thermistors || []).map((t) => [t.id, t.label])),
@@ -688,7 +699,7 @@ function renderMachine() {
       ${select('bed', 'How big is the bed?', bedOptions, isPreset ? state.bed : 'custom')}
       ${isPreset ? '' : text('custom_bed_size', 'Bed size in mm', state.bed || '', 'Enter the length of one side.')}
       <h3>X, Y and Z motors</h3>
-      <p class="hint">Pick the motor on each axis, or enter its rated current from the label. The generator warns when the board's run_current is above the motor's rating; it never changes run_current itself. Motors marked (HT) are chamber-rated for enclosed printers.</p>
+      <p class="hint">Pick the motor on each axis, or enter its rated current from the label. The generator warns when the board's run_current is above the motor's rating; it never changes run_current itself. Motors marked (HT) are chamber-rated for enclosed printers; the warning compares their published ambient range with the chamber temperature.</p>
       ${motors}
       <p class="hint" id="awd-support">AWD runs four XY motors through Klipper's generic Cartesian kinematics and needs four XY driver slots. ${escapeHtml(awdHint)}</p>
       ${power}
@@ -707,6 +718,10 @@ function renderMachine() {
   bind('bed_power', 'bed_power');
   bind('mains', 'mains');
   ['enclosed', 'bed_thermistor', 'filament', 'xy_pulley'].forEach((key) => bind(key, key));
+  if (state.enclosed === 'yes') {
+    bindNumeric('chamber_temp', 'chamber_temp');
+    applyFieldError('chamber_temp');
+  }
   ['bed_watts', 'hotend_watts'].forEach((key) => bindNumeric(key, key));
   ['bed_watts', 'hotend_watts']
     .forEach((key) => { if ($(key)) applyFieldError(key); });
@@ -965,7 +980,8 @@ function renderReview() {
       + (state.hotend_watts ? ` / hotend ${state.hotend_watts} W` : ''),
     'PSU': state.psu_voltage === '48'
       ? '24 V board + 48 V driver rail' : '24 V',
-    'Enclosure': state.enclosed === 'yes' ? 'Enclosed' : 'Open frame',
+    'Enclosure': state.enclosed === 'yes'
+      ? `Enclosed — ${state.chamber_temp} °C` : 'Open frame',
     'Bed thermistor': ((data.thermistors || [])
       .find((t) => t.id === state.bed_thermistor) || {}).label || 'placeholder to set',
     'Filament': `${state.filament} mm`,
@@ -1064,7 +1080,10 @@ function buildArgs() {
   if (state.bed_power !== 'dc') args.push('--bed-power', state.bed_power);
   if (state.psu_voltage !== '24') args.push('--psu-voltage', state.psu_voltage);
   if (state.mains && state.mains !== 'na_120_60') args.push('--mains', state.mains);
-  if (state.enclosed === 'yes') args.push('--enclosed');
+  if (state.enclosed === 'yes') {
+    args.push('--enclosed');
+    add('--chamber-temp', state.chamber_temp);
+  }
   add('--bed-thermistor', state.bed_thermistor);
   if (state.filament !== '1.75') args.push('--filament', state.filament);
   if (state.xy_pulley) args.push('--xy-pulley', state.xy_pulley);
