@@ -1506,6 +1506,30 @@ def _motion_motor_summary(sel: Selection) -> str:
     return ", ".join(parts)
 
 
+def _xy_chamber_rated(sel: Selection) -> bool:
+    """True when both X/Y gantry motors are marked for chamber use."""
+    motors = sel.motion_motors or {}
+    return all(
+        (motors.get(axis) or {}).get("chamber_rated") for axis in ("x", "y")
+    )
+
+
+def _motor_temperature_text(motor: dict[str, Any]) -> str:
+    """The vendor's published temperature data for one motor."""
+    parts: list[str] = []
+    if motor.get("insulation_class_c"):
+        parts.append(f"Class H {motor['insulation_class_c']} °C")
+    minimum = motor.get("min_ambient_c")
+    maximum = motor.get("max_ambient_c")
+    if minimum is not None and maximum is not None:
+        parts.append(f"published ambient {minimum} to {maximum} °C")
+    elif maximum is not None:
+        parts.append(f"published ambient up to {maximum} °C")
+    else:
+        parts.append("no published ambient")
+    return ", ".join(parts)
+
+
 def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str:
     """Render the checklist. ``bundle_dir`` is where the bundle is written, so the
     regeneration and ``--from-manifest`` commands point at the real paths."""
@@ -2214,15 +2238,24 @@ def _bom_rows(sel: Selection, budget: dict[str, Any]) -> list[tuple[str, str, st
             )
     xy_qty = "2" if sel.xy_drive == "ab" else "4"
     motion = sel.motion_motors or {}
+    if sel.enclosed and not _xy_chamber_rated(sel):
+        motor_note = "HT-rated motor recommended: the X/Y motors run in the chamber"
+    elif sel.enclosed:
+        x_motor = motion.get("x") or {}
+        y_motor = motion.get("y") or {}
+        if x_motor.get("id") != y_motor.get("id"):
+            motor_note = "HT motor for the chamber; check each motor's temperature rating"
+        else:
+            motor_note = (
+                "HT motor for the chamber: " + _motor_temperature_text(x_motor)
+            )
+    else:
+        motor_note = "set run_current for the motor; driver voltage per section 3"
     add(
         f"X/Y stepper motors: {_part_name(motion.get('x'))}",
         xy_qty,
         "chosen",
-        (
-            "HT-rated motor recommended: the X/Y motors run in the chamber"
-            if sel.enclosed
-            else "set run_current for the motor; driver voltage per section 3"
-        ),
+        motor_note,
     )
     add(f"Z stepper motors: {_part_name(motion.get('z'))}", str(sel.z_motors), "chosen", "")
     add(
@@ -2524,11 +2557,11 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         "model must be set to the matching voltage.",
         *_mains_supply(sel, budget)["lines"],
         *(
-            ["- Enclosed: the X/Y gantry motors (AB or AWD) run in the chamber; fit "
-             "high-temperature (HT) rated motors there, especially with an actively "
+            ["- Enclosed: the X/Y gantry motors (AB or AWD) are not chamber-rated; "
+             "fit high-temperature (HT) motors there, especially with an actively "
              "heated chamber, and check each motor's ambient rating rather than only "
              "its insulation class."]
-            if sel.enclosed
+            if sel.enclosed and not _xy_chamber_rated(sel)
             else []
         ),
         "",

@@ -306,6 +306,10 @@ Rated currents for the X, Y and Z steppers. The form and the CLI use them to war
 | LDO 42STH48-2504AC — 48 mm body, 1.8°, 2.5 A/phase (`ldo_42sth48_2504ac`) | 2.5 A | 200 | Highest-torque NEMA 17 in this list (0.55 Nm); check the driver and its cooling before raising run_current. |
 | LDO 42STH40-2004MAH — 40 mm body, 0.9°, 2.0 A/phase (`ldo_42sth40_2004mah`) | 2.0 A | 400 | 0.9° motor: printer.cfg gets full_steps_per_rotation: 400, without which it would move half the commanded distance. |
 | LDO 42STH48-1684MAH — 48 mm body, 0.9°, 1.68 A/phase (`ldo_42sth48_1684mah`) | 1.68 A | 400 | 0.9° motor in the longer 48 mm body; printer.cfg gets full_steps_per_rotation: 400. |
+| LDO 42STH48-2504AH (HT) — 48 mm body, 1.8°, 2.5 A/phase (`ldo_42sth48_2504ah`) | 2.5 A | 200 | High-temperature (HT) version: Class H 180 °C insulation and 5.5 kgf-cm holding torque. LDO publishes no ambient rating for it, so check the chamber temperature against the vendor's data. |
+| LDO 42STH48-2804AH (HT) — 48 mm body, 1.8°, 2.8 A/phase (`ldo_42sth48_2804ah`) | 2.8 A | 200 | High-temperature (HT) version: Class H 180 °C insulation and 4.2 kgf-cm holding torque. LDO publishes no ambient rating for it; verify the chamber temperature with the vendor. |
+| LDO 42STH48-2004MAH(VRN) (HT) — 48 mm body, 0.9°, 2.0 A/phase (`ldo_42sth48_2004mah_vrn`) | 2.0 A | 400 | 0.9° HT Voron A/B motor that LDO lists for enclosed printers and high-temperature chambers: Class H 180 °C insulation and FEP lead wire rated 200 °C. LDO publishes no numeric ambient rating. |
+| StepperOnline 17HS19-2504S-H (HT) — 48 mm body, 1.8°, 2.5 A/phase (`stepperonline_17hs19_2504s_h`) | 2.5 A | 200 | Voron high-temperature motor: Class H 180 °C insulation and 55 N·cm holding torque. Its datasheet rates ambient at -10 to +50 °C, so check a hotter chamber rather than relying on the insulation class alone. |
 
 ### Motor vendors
 

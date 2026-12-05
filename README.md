@@ -229,7 +229,9 @@ Pages, Vercel, or a local `python -m http.server` for testing).
    (`python generate.py --list` shows the ids), or pass the rated current from
    the motor label with `--x-rated-current`, `--y-rated-current` or
    `--z-rated-current`. The generator warns when a board's `run_current` is
-   above the motor's rating; it never changes `run_current` itself.
+   above the motor's rating; it never changes `run_current` itself. Motors marked
+   `(HT)` are chamber-rated for enclosed printers; the enclosure warning clears
+   only when both X/Y motors carry that rating.
 5. Add a toolhead electronics board with `--toolhead`, `--toolhead-variant` and
    `--connection can|usb` if you have one on the print head. With CAN on a
    mainboard that has no native CAN bus, add `--can-adapter`.
