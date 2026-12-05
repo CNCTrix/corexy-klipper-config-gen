@@ -61,7 +61,7 @@
       "min_ambient_c": null,
       "max_ambient_c": null,
       "temperature_source": "https://ldomotion.com/products/ldo42sth482504ah",
-      "notes": "High-temperature (HT) version: Class H 180 °C insulation and 5.5 kgf-cm holding torque. LDO publishes no ambient rating for it, so check the chamber temperature against the vendor's data."
+      "notes": "High-temperature (HT) version: Class H 180 °C insulation and 5.5 kgf-cm holding torque. LDO publishes no ambient rating; the generator applies the 60 °C Class H allowance and warns above it."
     },
     {
       "id": "ldo_42sth48_2804ah",
@@ -74,7 +74,7 @@
       "min_ambient_c": null,
       "max_ambient_c": null,
       "temperature_source": "https://ldomotion.com/products/ldo42sth482804ah",
-      "notes": "High-temperature (HT) version: Class H 180 °C insulation and 4.2 kgf-cm holding torque. LDO publishes no ambient rating for it; verify the chamber temperature with the vendor."
+      "notes": "High-temperature (HT) version: Class H 180 °C insulation and 4.2 kgf-cm holding torque. LDO publishes no ambient rating; the generator applies the 60 °C Class H allowance and warns above it."
     },
     {
       "id": "ldo_42sth48_2004mah_vrn",
@@ -87,7 +87,7 @@
       "min_ambient_c": null,
       "max_ambient_c": null,
       "temperature_source": "https://store.ldomotion.com/products/ldo-42sth48-2004mah-vrn-nema17-stepper-motor-voron-ab",
-      "notes": "0.9° HT Voron A/B motor that LDO lists for enclosed printers and high-temperature chambers: Class H 180 °C insulation and FEP lead wire rated 200 °C. LDO publishes no numeric ambient rating."
+      "notes": "0.9° HT Voron A/B motor that LDO lists for enclosed printers and high-temperature chambers: Class H 180 °C insulation and FEP lead wire rated 200 °C. LDO publishes no numeric ambient rating; the generator applies the 60 °C Class H allowance."
     },
     {
       "id": "stepperonline_17hs19_2504s_h",
@@ -126,7 +126,7 @@
       "min_ambient_c": null,
       "max_ambient_c": null,
       "temperature_source": "https://docs.siboor.com/siboor-2.4-r2-aug/bill-of-materials",
-      "notes": "The Voron 2.4 AUG NEMA 17 motor sold as SIBOOR-42STH48 Motor 1.8 Degree / 42STH48-2504 Class H. SIBOOR lists Class H (185 °C) insulation; the 2504 suffix denotes 2.5 A/phase. SIBOOR publishes no ambient range, so this motor keeps the chamber warning; check the label on your motor for an ambient figure."
+      "notes": "The Voron 2.4 AUG NEMA 17 motor sold as SIBOOR-42STH48 Motor 1.8 Degree / 42STH48-2504 Class H. SIBOOR lists Class H (185 °C) insulation; the 2504 suffix denotes 2.5 A/phase. SIBOOR publishes no ambient range; the generator applies the 60 °C Class H allowance and warns above it. Check the label on your motor for an ambient figure."
     }
   ]
 }

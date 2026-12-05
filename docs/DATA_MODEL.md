@@ -242,9 +242,12 @@ when the board's `run_current` for that driver role is higher,
 
 `chamber_rated` marks a motor the vendor sells for high-temperature or enclosed
 3D-printer use. With `--xy-motor-mount chamber` (the default), the enclosure
-warning clears only when both the selected X and Y motors publish a
-`max_ambient_c` (and, when present, a `min_ambient_c`) that includes the
-`--chamber-temp` value; a `null` ambient never clears it. With
+warning clears when both the selected X and Y motors include the `--chamber-temp`
+value in a published `max_ambient_c` (and, when present, `min_ambient_c`). A
+published maximum is authoritative. When `max_ambient_c` is `null`, a
+chamber-rated Class H motor (insulation 180 °C or higher) gets a documented
+60 °C engineering allowance in `corexycfg.model`; that is a conservative policy,
+not a vendor ambient rating, and it warns above 60 °C. With
 `--xy-motor-mount outside`, the motors are declared to sit outside the heated
 volume, so the chamber check does not apply; the bundle instead asks for the
 local air at the motors to be measured. `insulation_class_c` records the
@@ -253,8 +256,8 @@ vendor's class, and `temperature_source` links the data. The StepperOnline
 -10 to +50 °C, so it clears a 50 °C chamber and warns at 60 °C. The Phytron ZSS
 43.200.2,5 is Class F 155 °C but rated -30 to +80 °C ambient, so it covers an
 80 °C chamber. The LDO HT motors and SIBOOR's 42STH48 Motor 1.8 Degree
-(2504 Class H, 185 °C) publish no ambient figure, so they always warn despite
-their insulation class.
+(2504 Class H, 185 °C) publish no ambient figure, so they use the 60 °C Class H
+allowance.
 
 `data/motor_vendors.json` is a sourcing reference: each vendor's NEMA 17 and
 NEMA 14 lineups, their role (manufacturer, OEM, kit supplier) and any known kit

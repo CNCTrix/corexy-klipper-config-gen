@@ -646,8 +646,8 @@ function renderMachine() {
     ${select('enclosed', 'Enclosure', [
       ['no', 'Open frame'],
       ['yes', 'Enclosed — the chamber gets hot'],
-    ], state.enclosed, 'The supply is sized at the 80 % load rule either way; with the motors inside, the enclosure warning clears only when both X/Y motors publish an ambient rating at least as high as the chamber temperature.')}
-    ${state.enclosed === 'yes' ? text('chamber_temp', 'Chamber temperature (°C)', state.chamber_temp, 'Peak air temperature in the heated volume. The warning compares it with both X/Y motors\' published ambient range unless they are mounted outside; 60 °C suits a heated chamber.') : ''}
+    ], state.enclosed, 'The supply is sized at the 80 % load rule either way; with the motors inside, the enclosure warning clears when both X/Y motors publish an ambient rating covering the chamber, or are chamber-rated Class H motors using the 60 °C allowance.')}
+    ${state.enclosed === 'yes' ? text('chamber_temp', 'Chamber temperature (°C)', state.chamber_temp, 'Peak air temperature in the heated volume. The warning uses the motors\' published ambient ranges, or the 60 °C Class H allowance when an HT motor publishes none, unless the motors are mounted outside; 60 °C suits a heated chamber.') : ''}
     ${state.enclosed === 'yes' ? select('xy_motor_mount', 'X/Y motor location', [
       ['chamber', 'Inside the heated chamber'],
       ['outside', 'Outside the heated chamber — extended rails'],
@@ -706,7 +706,7 @@ function renderMachine() {
       ${select('bed', 'How big is the bed?', bedOptions, isPreset ? state.bed : 'custom')}
       ${isPreset ? '' : text('custom_bed_size', 'Bed size in mm', state.bed || '', 'Enter the length of one side.')}
       <h3>X, Y and Z motors</h3>
-      <p class="hint">Pick the motor on each axis, or enter its rated current from the label. The generator warns when the board's run_current is above the motor's rating; it never changes run_current itself. Motors marked (HT) are chamber-rated for enclosed printers; the warning compares their published ambient range with the chamber temperature.</p>
+      <p class="hint">Pick the motor on each axis, or enter its rated current from the label. The generator warns when the board's run_current is above the motor's rating; it never changes run_current itself. Motors marked (HT) are chamber-rated for enclosed printers; the warning uses their published ambient range, with a 60 °C allowance for Class H motors that publish none.</p>
       ${motors}
       <p class="hint" id="awd-support">AWD runs four XY motors through Klipper's generic Cartesian kinematics and needs four XY driver slots. ${escapeHtml(awdHint)}</p>
       ${power}
