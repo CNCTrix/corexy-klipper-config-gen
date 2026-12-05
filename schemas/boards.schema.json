@@ -588,6 +588,26 @@
                 "override": {
                   "type": "object",
                   "properties": {
+                    "supply": {
+                      "type": "object",
+                      "properties": {
+                        "driver_hv": {
+                          "type": "null"
+                        },
+                        "hv_drivers": {
+                          "type": "null"
+                        },
+                        "note": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "driver_hv",
+                        "hv_drivers",
+                        "note"
+                      ],
+                      "additionalProperties": false
+                    },
                     "pins": {
                       "type": "object",
                       "properties": {
@@ -706,6 +726,7 @@
           "notes",
           "pins",
           "sources",
+          "supply",
           "variants"
         ],
         "additionalProperties": false

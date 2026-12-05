@@ -1260,7 +1260,13 @@
           "id": "v1_1",
           "label": "Spider 1.0 / 1.1",
           "firmware": "f446_12mhz",
-          "override": {}
+          "override": {
+            "supply": {
+              "driver_hv": null,
+              "hv_drivers": null,
+              "note": "Spider 1.0/1.1 has no 60 V driver socket; 48 V needs a v2.2 or v3.0 board."
+            }
+          }
         },
         {
           "id": "v2_2",
@@ -2216,7 +2222,8 @@
       "confidence": "verified",
       "sources": [
         "reference/klipper-spider.cfg",
-        "https://docs.fysetc.com/en/article/spider-gjnpem"
+        "https://docs.fysetc.com/en/article/spider-gjnpem",
+        "https://github.com/FYSETC/FYSETC-SPIDER/blob/main/hardware/V3.0/VORON2.4R2_SPIDER_V30_WIRING.pdf"
       ],
       "firmware_options": [
         {
@@ -2240,6 +2247,20 @@
           "xy": "0.8",
           "z": "0.8",
           "e": "0.5"
+        },
+        "hv": {
+          "type": "tmc5160",
+          "mode": "spi_software",
+          "spi": {
+            "miso": "PE13",
+            "mosi": "PE14",
+            "sclk": "PE12"
+          },
+          "sense_resistor": "0.075",
+          "roles": [
+            "x",
+            "y"
+          ]
         },
         "extra": {
           "interpolate": "false",
@@ -2328,11 +2349,21 @@
         "Spider v3.0 keeps the v2.x motor and endstop pins, adds 5V buffered driver signals and an onboard CAN transceiver.",
         "CAN is on PD0/PD1 with a fixed 120 ohm termination resistor, so no USB-to-CAN adapter is needed.",
         "The bed thermistor is PB0 and the fans are PA13/PA14, as on v2.2.",
-        "AWD reuses the E0 socket and the spare extruder4 socket, so it needs a toolhead board that drives the extruder."
+        "AWD reuses the E0 socket and the spare extruder4 socket, so it needs a toolhead board that drives the extruder.",
+        "Only M1 (X) and M2 (Y) are 60 V sockets; FYSETC's v3.0 wiring sheet marks them \"48V Driver Support\".",
+        "For 48 V, connect an external supply to the 48V and GND pins and move the M1/M2 voltage jumper to 48V; 24 V uses the 24V and 48V pins with FYSETC's jumper plug.",
+        "A TMC5160 in M1/M2 uses the board's soft SPI (PE12-PE14) with FYSETC's 0.075 ohm module; check the module you fit."
       ],
       "can": {
         "native": true,
         "note": "Onboard CAN transceiver on PD0/PD1 with fixed 120 ohm termination (FYSETC)."
+      },
+      "supply": {
+        "board_input": "12/24 V (28 V max)",
+        "driver_hv": "48 V (two 60 V sockets, M1 and M2)",
+        "hv_drivers": 2,
+        "note": "Only the M1 and M2 driver sockets take 48 V; the external supply connects to the 48V and GND pins, and the board input stays 12/24 V.",
+        "source": "https://github.com/FYSETC/FYSETC-SPIDER/blob/main/hardware/V3.0/VORON2.4R2_SPIDER_V30_WIRING.pdf"
       }
     },
     {

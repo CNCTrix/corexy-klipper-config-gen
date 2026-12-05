@@ -74,8 +74,9 @@ boards[]
     probe_pin, fan_pin, hotend_fan_pin, controller_fan_pin, caselight_pin
   variants[]
     id, label, firmware        firmware option id used by default
-    override                   deep-merged over pins / driver above
-  supply                      optional; only boards whose input is documented
+    override                   deep-merged over pins / driver / supply above
+  supply                      every board records its input; driver_hv is null
+                              when the board has no high-voltage driver input
     board_input               e.g. "12/24 V"
     driver_hv                 e.g. "48 V (HV input)", or null when there is none
     hv_drivers                optional count, when only some driver sockets are HV
@@ -98,8 +99,10 @@ the board input, bed, hotend and fans stay on 24 V and `WIRING_AND_BOM.md` shows
 both supplies. `hv_drivers` records boards where only some sockets are high
 voltage (Leviathan's two TMC5160s) and is the number of HV sockets: the roles
 using an HV driver must not exceed it, but the map may leave an HV socket empty
-(the Spider King's fourth 55 V socket carries no role). A board without the block, or with `driver_hv: null`,
-rejects 48 V. `bed_output_amps` is the vendor's BED output rating; the plan
+(the Spider King's fourth 55 V socket carries no role). A variant can override
+`supply` as well as pins and driver data: the Spider 1.0/1.1 variant sets
+`driver_hv: null` because only v2.2 and v3.0 have 60 V driver sockets. A board
+without the block, or with `driver_hv: null`, rejects 48 V. `bed_output_amps` is the vendor's BED output rating; the plan
 shows it as the wattage a 24 V DC bed may draw (amps × 24 V), and without it uses
 10 A as a stated planning threshold. An AC bed is sized from mains wattage and
 voltage instead, so the board's BED limit does not apply to it. Only add `supply` values from

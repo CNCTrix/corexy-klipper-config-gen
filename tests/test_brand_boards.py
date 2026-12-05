@@ -138,6 +138,43 @@ class BrandBoardTests(unittest.TestCase):
         self.assertNotIn("roles", hv)
         self.assertIn("all eight driver sockets", board["supply"]["driver_hv"])
 
+    def test_spider_v3_maps_48v_to_m1_and_m2(self):
+        board = self.catalog.boards["spider_v3_0"]
+        hv = board["driver"]["hv"]
+        self.assertEqual(hv["type"], "tmc5160")
+        self.assertEqual(hv["roles"], ["x", "y"])
+        self.assertEqual(
+            hv["spi"], {"miso": "PE13", "mosi": "PE14", "sclk": "PE12"}
+        )
+        self.assertEqual(board["supply"]["hv_drivers"], 2)
+        self.assertIn("M1 and M2", board["supply"]["driver_hv"])
+        self.assertIn(
+            "https://github.com/FYSETC/FYSETC-SPIDER/blob/main/hardware/V3.0/"
+            "VORON2.4R2_SPIDER_V30_WIRING.pdf",
+            board["sources"],
+        )
+
+    def test_every_48v_capable_board_has_a_hv_driver_map(self):
+        hv_types = {"tmc5160", "tmc2160"}
+        for board_id, board in self.catalog.boards.items():
+            supply = board.get("supply") or {}
+            if not supply.get("driver_hv"):
+                continue
+            driver = board["driver"]
+            mapped = driver.get("type") in hv_types
+            mapped = mapped or (driver.get("hv") or {}).get("type") in hv_types
+            mapped = mapped or any(
+                (entry or {}).get("type") in hv_types
+                for entry in (driver.get("per_motor") or {}).values()
+            )
+            self.assertTrue(
+                mapped, f"{board_id} advertises 48 V but records no HV driver map"
+            )
+            declared = supply.get("hv_drivers")
+            roles = (driver.get("hv") or {}).get("roles")
+            if declared and roles:
+                self.assertLessEqual(len(roles), int(declared), board_id)
+
     def test_spider_king_maps_48v_to_its_55v_sockets(self):
         board = self.catalog.boards["spider_king"]
         hv = board["driver"]["hv"]

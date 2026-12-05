@@ -1078,6 +1078,12 @@ class Catalog:
 
         pins = deep_merge(board["pins"], variant.get("override", {}).get("pins", {}))
         driver = deep_merge(board["driver"], variant.get("override", {}).get("driver", {}))
+        # A version can record its own supply facts (the Spider 1.x has no 60 V
+        # socket), so the 48 V checks and the wiring plan follow the variant.
+        variant_supply = variant.get("override", {}).get("supply")
+        if variant_supply:
+            board = dict(board)
+            board["supply"] = deep_merge(board.get("supply") or {}, variant_supply)
 
         design = None
         if toolhead_design_id:
