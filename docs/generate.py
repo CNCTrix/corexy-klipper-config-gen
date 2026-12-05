@@ -151,6 +151,15 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--xy-motor-mount",
+        choices=["chamber", "outside"],
+        help=(
+            "where the X/Y motors sit: inside the heated chamber (default) or "
+            "outside it, for example on rails extended through the chamber wall; "
+            "outside skips the chamber ambient check"
+        ),
+    )
+    parser.add_argument(
         "--bed-thermistor",
         help=(
             "bed thermistor id for the [heater_bed] sensor_type "
@@ -413,6 +422,7 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
                 "mains": (selection.mains or {}).get("id"),
                 "enclosed": selection.enclosed,
                 "chamber_temp": selection.chamber_temp,
+                "xy_motor_mount": selection.xy_motor_mount,
             },
             "filament": selection.filament,
             "xy_pulley": selection.xy_pulley,
@@ -510,6 +520,7 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         mains=args.mains,
         enclosed=args.enclosed,
         chamber_temp=args.chamber_temp,
+        xy_motor_mount=args.xy_motor_mount,
         bed_thermistor=args.bed_thermistor,
         xy_pulley=args.xy_pulley,
         filament=args.filament,
@@ -602,6 +613,7 @@ def selection_from_manifest(
     mains = power.get("mains")
     enclosed = bool(power.get("enclosed"))
     chamber_temp = power.get("chamber_temp")
+    xy_motor_mount = power.get("xy_motor_mount")
     bed_thermistor = components.get("bed_thermistor")
     xy_pulley = selection.get("xy_pulley")
     filament = selection.get("filament")
@@ -667,6 +679,7 @@ def selection_from_manifest(
         mains=mains,
         enclosed=enclosed,
         chamber_temp=chamber_temp,
+        xy_motor_mount=xy_motor_mount,
         bed_thermistor=bed_thermistor,
         xy_pulley=xy_pulley,
         filament=filament,
@@ -739,6 +752,7 @@ SELECTION_FLAGS = (
     ("mains", "--mains"),
     ("enclosed", "--enclosed"),
     ("chamber_temp", "--chamber-temp"),
+    ("xy_motor_mount", "--xy-motor-mount"),
     ("bed_thermistor", "--bed-thermistor"),
     ("xy_pulley", "--xy-pulley"),
     ("filament", "--filament"),

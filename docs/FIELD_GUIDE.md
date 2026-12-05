@@ -21,7 +21,11 @@ Pick the supply at your wall socket so the AC bed parts and the PSU note match i
 
 ### Enclosure
 
-Say yes when the printer lives in an enclosure, then enter the peak air temperature around the X/Y motors (60 °C is the form default and suits a heated chamber; lower it for a passive enclosure). The supply budget does not change: it is always sized so the supply runs at no more than 80 % of its rating at full load. The X/Y gantry motors (AB or AWD) run inside the chamber, so the warning in `printer.cfg`/`FIRMWARE.md` and the wiring note clear only when both motors publish an ambient range that includes the chamber temperature. Insulation class alone never clears it: LDO's HT motors publish Class H 180 °C but no ambient figure, so they keep the warning, while the StepperOnline 17HS19-2504S-H publishes −10 to +50 °C and clears a 50 °C chamber but not 60 °C. When the warning clears, the BOM prints the published range it was checked against. Nothing else in `printer.cfg` changes.
+Say yes when the printer lives in an enclosure, then enter the peak air temperature (60 °C is the form default and suits a heated chamber; lower it for a passive enclosure). The supply budget does not change: it is always sized so the supply runs at no more than 80 % of its rating at full load.
+
+Choose where the X/Y motors sit. **Inside the heated chamber** (the default): the warning in `printer.cfg`/`FIRMWARE.md` and the wiring note clear only when both motors publish an ambient range that includes the chamber temperature. Insulation class alone never clears it. LDO's HT motors publish Class H 180 °C but no ambient figure, so they keep warning; the StepperOnline 17HS19-2504S-H publishes −10 to +50 °C and clears a 50 °C chamber but not 60 °C. The Phytron ZSS 43.200.2,5 publishes −30 to +80 °C ambient (Class F), so it covers a 60–80 °C chamber; check its lower torque, 8-lead wiring and cost first. When the warning clears, the BOM prints the range it was checked against.
+
+**Outside the heated chamber** describes a printer built so the motors sit beyond the heated volume — longer rails or a longer belt path through the chamber wall, as RatRig does. The chamber temperature then does not set the motor rating, so the warning does not apply. This is a declaration, not a measurement: with the chamber hot, measure the air at each motor and keep it within the vendor's published ambient range, including heat conducted through the shaft and belt. Nothing else in `printer.cfg` changes.
 
 ### Bed thermistor
 

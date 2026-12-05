@@ -76,6 +76,7 @@ RESOLVE_FLAGS = {
     "mains": "--mains",
     "enclosed": "--enclosed",
     "chamber_temp": "--chamber-temp",
+    "xy_motor_mount": "--xy-motor-mount",
     "bed_thermistor": "--bed-thermistor",
     "xy_pulley": "--xy-pulley",
     "filament": "--filament",
@@ -505,6 +506,7 @@ class ManifestVariableTests(unittest.TestCase):
                 hotend_watts="120",
                 enclosed=True,
                 chamber_temp="55",
+                xy_motor_mount="outside",
                 psu_voltage="24",
                 z_motors=2,
                 z_positions="0,100;360,100",
@@ -712,6 +714,7 @@ class SelectionSweepTests(unittest.TestCase):
                 "--bed-power", "ac", "--bed-watts", "600",
                 "--hotend-watts", "120", "--mains", "eu_230_50",
                 "--enclosed", "--chamber-temp", "55",
+                "--xy-motor-mount", "outside",
                 "--bed-thermistor", "semitec_104gt",
                 "--xy-pulley", "16", "--filament", "2.85",
                 "--z-motors", "2",
@@ -732,6 +735,7 @@ class SelectionSweepTests(unittest.TestCase):
         self.assertEqual(selection.mains["id"], "eu_230_50")
         self.assertTrue(selection.enclosed)
         self.assertEqual(selection.chamber_temp, "55")
+        self.assertEqual(selection.xy_motor_mount, "outside")
         self.assertEqual(selection.bed_thermistor["id"], "semitec_104gt")
         self.assertEqual(selection.xy_pulley, "16")
         self.assertEqual(selection.filament, "2.85")

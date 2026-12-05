@@ -630,6 +630,26 @@ test('build variables reach printer.cfg and the supply margin', async ({ page })
   expect(wiring).toContain('not cleared for the 60 °C chamber');
 });
 
+test('motors mounted outside the heated chamber skip the chamber warning', async ({ page }) => {
+  generationOnly();
+  test.setTimeout(240000);
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.selectOption('#enclosed', 'yes');
+  await expect(page.locator('#xy_motor_mount')).toHaveValue('chamber');
+  await page.selectOption('#xy_motor_mount', 'outside');
+  await toReview(page);
+  await expect(page.locator('#step')).toContainText('X/Y motors outside');
+  await page.locator('#generate').click();
+  await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 180000 });
+
+  const cfg = await downloadText(page, 'printer.cfg');
+  expect(cfg).not.toContain('Enclosed:');
+  const wiring = await downloadText(page, 'WIRING_AND_BOM.md');
+  expect(wiring).toContain('mounted outside the heated chamber');
+  expect(wiring).not.toContain('not cleared for');
+});
+
 test('48 V is offered only when the board records HV drivers', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();

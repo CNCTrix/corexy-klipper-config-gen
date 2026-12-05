@@ -1524,7 +1524,14 @@ def _xy_motors_cover_chamber(sel: Selection) -> bool:
 
 
 def _enclosure_note(sel: Selection) -> str:
-    """The wiring note shown while the X/Y motors do not cover the chamber."""
+    """The wiring note for an enclosure and the X/Y motor location."""
+    if sel.xy_motor_mount == "outside":
+        return (
+            "- Enclosed: the X/Y motors are mounted outside the heated chamber, so "
+            "the chamber air temperature does not set their rating; measure the air "
+            "at each motor with the chamber hot and keep it within the vendor's "
+            "published ambient range."
+        )
     chamber = _chamber_celsius(sel)
     if chamber is None:
         return (
@@ -1543,7 +1550,12 @@ def _motor_temperature_text(motor: dict[str, Any]) -> str:
     """The vendor's published temperature data for one motor."""
     parts: list[str] = []
     if motor.get("insulation_class_c"):
-        parts.append(f"Class H {motor['insulation_class_c']} °C")
+        value = str(motor["insulation_class_c"])
+        letters = {"130": "B", "155": "F", "180": "H"}
+        if value in letters:
+            parts.append(f"Class {letters[value]} {value} °C")
+        else:
+            parts.append(f"insulation rated {value} °C")
     minimum = motor.get("min_ambient_c")
     maximum = motor.get("max_ambient_c")
     if minimum is not None and maximum is not None:
@@ -1583,6 +1595,16 @@ def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str
                 "motor runs hot"
             ]
             if _motion_motor_summary(sel)
+            else []
+        ),
+        *(
+            [
+                "- [ ] With the chamber at temperature, measure the air at the X/Y "
+                "motors; they are mounted outside the heated chamber, and their local "
+                "air must stay within the published ambient range rather than the "
+                "chamber setpoint"
+            ]
+            if sel.enclosed and sel.xy_motor_mount == "outside"
             else []
         ),
         "- [ ] X and Y endstops trigger when manually actuated (`QUERY_ENDSTOPS`)",
@@ -2264,7 +2286,12 @@ def _bom_rows(sel: Selection, budget: dict[str, Any]) -> list[tuple[str, str, st
     xy_qty = "2" if sel.xy_drive == "ab" else "4"
     motion = sel.motion_motors or {}
     chamber = _chamber_celsius(sel)
-    if sel.enclosed and not _xy_motors_cover_chamber(sel):
+    if sel.enclosed and sel.xy_motor_mount == "outside":
+        motor_note = (
+            "mounted outside the heated chamber; measure the air at the motors and "
+            "keep it within their published ambient range"
+        )
+    elif sel.enclosed and not _xy_motors_cover_chamber(sel):
         x_motor = motion.get("x") or {}
         where = (
             f"the {chamber:g} °C chamber" if chamber is not None
@@ -2597,7 +2624,8 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         *_mains_supply(sel, budget)["lines"],
         *(
             [_enclosure_note(sel)]
-            if sel.enclosed and not _xy_motors_cover_chamber(sel)
+            if sel.enclosed
+            and (sel.xy_motor_mount == "outside" or not _xy_motors_cover_chamber(sel))
             else []
         ),
         "",
