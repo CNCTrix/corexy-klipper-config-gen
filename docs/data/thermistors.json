@@ -36,6 +36,18 @@
       "label": "NTC 100K MGB18-104F39050L32",
       "sensor_type": "NTC 100K MGB18-104F39050L32",
       "note": "Common aftermarket 100K NTC."
+    },
+    {
+      "id": "slice_450",
+      "label": "Slice Engineering 450 °C thermistor",
+      "sensor_type": "SliceEngineering 450",
+      "note": "Klipper's built-in Slice Engineering high-temperature thermistor table."
+    },
+    {
+      "id": "tdk_ntcg104",
+      "label": "TDK NTCG104LH104JT1 (100K NTC)",
+      "sensor_type": "TDK NTCG104LH104JT1",
+      "note": "Klipper's built-in TDK chip thermistor table."
     }
   ]
 }

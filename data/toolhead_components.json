@@ -73,12 +73,21 @@
       "full_steps_per_rotation": "200",
       "run_current": "0.8",
       "source": "https://www.bondtech.se/product/bmg-extruder/"
+    },
+    {
+      "id": "lgx",
+      "name": "Bondtech LGX",
+      "gear_ratio": "44:14, 37:17",
+      "rotation_distance": "55",
+      "full_steps_per_rotation": "200",
+      "run_current": "0.8",
+      "source": "https://www.bondtech.se/product/lgx-large-gears-extruder/"
     }
   ],
   "hotends": [
     {
       "id": "dragon_hf",
-      "name": "Dragon HF",
+      "name": "Phaetus Dragon HF",
       "max_temp": "350",
       "thermistor": "ATC Semitec 104GT-2",
       "nozzle_diameter": "0.400",
@@ -86,7 +95,7 @@
     },
     {
       "id": "dragon_uhf",
-      "name": "Dragon UHF",
+      "name": "Phaetus Dragon UHF",
       "max_temp": "350",
       "thermistor": "ATC Semitec 104GT-2",
       "nozzle_diameter": "0.400",
@@ -134,7 +143,7 @@
     },
     {
       "id": "nf_crazy",
-      "name": "NF Crazy Volcano",
+      "name": "Mellow NF-Crazy Volcano",
       "max_temp": "350",
       "thermistor": "Generic 3950",
       "nozzle_diameter": "0.400",
@@ -163,6 +172,33 @@
       "thermistor": "Generic 3950",
       "nozzle_diameter": "0.400",
       "source": "https://github.com/chirpy2605/voron/tree/main/V0/Dragon_Burner"
+    },
+    {
+      "id": "e3d_volcano",
+      "name": "E3D Volcano",
+      "max_temp": "300",
+      "thermistor": "ATC Semitec 104GT-2",
+      "nozzle_diameter": "0.400",
+      "source": "https://e3d-online.com/pages/volcano-support-volcano-hotend",
+      "notes": "V6 mount, but the heater block is about 8.5 mm longer: check toolhead clearance and part-cooling duct height."
+    },
+    {
+      "id": "rapido_uhf",
+      "name": "Phaetus Rapido UHF",
+      "max_temp": "290",
+      "thermistor": "ATC Semitec 104NT-4-R025H42G",
+      "nozzle_diameter": "0.400",
+      "source": "https://www.3djake.com/phaetus/rapido-hotend-2-uhf",
+      "notes": "290 °C with the supplied 104NT thermistor; the 350 °C PT1000 configuration is not modeled here."
+    },
+    {
+      "id": "slice_mosquito",
+      "name": "Slice Engineering Mosquito",
+      "max_temp": "300",
+      "thermistor": "ATC Semitec 104GT-2",
+      "nozzle_diameter": "0.400",
+      "source": "https://www.sliceengineering.com/products/the-mosquito-hotend",
+      "notes": "The hotend is rated to 500 °C, but this entry uses the 300 °C 104GT-2 configuration; a PT1000 is required for the higher rating and is not modeled here."
     }
   ],
   "motors": [
@@ -237,6 +273,24 @@
       "source": "https://www.bondtech.se/product/lgx-lite/",
       "rated_current": "0.75",
       "notes": "Bondtech rates the supplied 36STH20 at 1.0 A peak and 750 mA continuous, and recommends 0.45–0.60 A."
+    },
+    {
+      "id": "btt_42_40",
+      "name": "BIGTREETECH 42-40 — 40 mm body, 1.8°, 1.0 A/phase",
+      "full_steps_per_rotation": "200",
+      "run_current": "0.8",
+      "rated_current": "1.0",
+      "source": "https://biqu.equipment/products/bigtreetech-btt-42-stepper-motor-40mm-3d-printer-parts-motor-for-extruder-3d-printer-vs-b1-h2-v2-0",
+      "notes": "BTT's 42 × 42 mm, 40 mm extruder motor with at least 450 mN·m holding torque and Class F insulation. Rated 1.0 A/phase; 0.8 A run current leaves margin."
+    },
+    {
+      "id": "moons_14hk2406n",
+      "name": "MOONS' 14HK2406N — NEMA 14, 20.2 mm body, 0.9°, 0.6 A/phase",
+      "full_steps_per_rotation": "400",
+      "run_current": "0.5",
+      "rated_current": "0.6",
+      "source": "https://www.moonsindustries.com/c/hybrid-stepper-motors-a0201/stepangle-0.9%C2%B0",
+      "notes": "20.2 mm NEMA 14 with 0.12 N·m holding torque and Class B 130 °C insulation. The 0.9° step angle writes full_steps_per_rotation: 400; 0.5 A run current stays below the 0.6 A rating."
     }
   ],
   "fans": [

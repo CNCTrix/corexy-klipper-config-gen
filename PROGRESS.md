@@ -25,7 +25,7 @@ Updated: 2026-12-05
 - `schemas/` holds a generated schema per catalog (types, required keys, no unknown
   keys); tests validate the data and `gen_schemas.py --check` catches drift.
 - `run_current` above 80% of the driver rating or a motor's rated current warns; X/Y/Z
-  pick a catalog NEMA 17 (1.5–2.8 A, 1.8° or 0.9°, 400 steps for 0.9°) or a custom rating; six HT models carry `chamber_rated`, including a 42 mm Phytron rated to 80 °C ambient and SIBOOR's Class H 185 °C motor with no published ambient; no-ambient Class H uses a 60 °C allowance.
+  pick a catalog NEMA 17 (1.5–2.8 A, 1.8° or 0.9°, 400 steps for 0.9°) or a custom rating; six HT models carry `chamber_rated`, including a 42 mm Phytron rated to 80 °C ambient and SIBOOR's Class H 185 °C motor with no published ambient; no-ambient Class H uses a 60 °C allowance; mainstream MOONS/BTT motors, Bondtech LGX, E3D Volcano, Phaetus Rapido UHF, Slice Mosquito and Slice/TDK thermistors are also selectable.
 - CAN adapters only for CAN toolheads on boards without native CAN (11 native, 7
   need one), recorded in the bundle and rejected for USB/direct.
 - Hotend fan per design; boards from BTT, FYSETC, MKS, Mellow, LDO and Isik's Tech;

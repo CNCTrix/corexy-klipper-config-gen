@@ -439,6 +439,12 @@ The default extruder motor is a **NEMA 14 pancake** (36 mm face, 20 mm body,
 1.8° / 200 steps), which is what most Stealthburner, Clockwork 2, Galileo,
 Orbiter and LGX Lite toolheads use. NEMA 17 options remain for custom builds.
 These are editable starting values; verify them against the parts you fitted.
+The catalog also includes verified mainstream additions: MOONS' MS17HD6P4200
+motion motors; BIGTREETECH 42-40 and MOONS' 14HK2406N extruder motors; the
+Bondtech LGX; E3D Volcano, Phaetus Rapido UHF and Slice Engineering Mosquito
+hotends; and Slice Engineering 450 and TDK NTCG104 thermistors. Selecting a part
+the chosen toolhead design does not list raises a fitting warning rather than
+silently claiming compatibility.
 See [`data/toolhead_designs.json`](data/toolhead_designs.json) and
 [`data/toolhead_components.json`](data/toolhead_components.json).
 

@@ -197,9 +197,9 @@ list. This is mechanical metadata only — it does not contain electronics pin m
 `toolhead_components.json` holds the selectable components:
 
 ```
-extruders[]  id, name, gear_ratio, rotation_distance, full_steps_per_rotation, run_current, source
-hotends[]    id, name, max_temp, thermistor, nozzle_diameter, source
-motors[]     id, name, full_steps_per_rotation, run_current, rated_current, source
+extruders[]  id, name, gear_ratio, rotation_distance, full_steps_per_rotation, run_current, source, notes
+hotends[]    id, name, max_temp, thermistor, nozzle_diameter, source, notes
+motors[]     id, name, full_steps_per_rotation, run_current, rated_current, source, notes
 fans[]       id, name, count, source
 hotend_fans[]  id, name, size, source
 rgb[]        id, name, chain_count, color_order, source
