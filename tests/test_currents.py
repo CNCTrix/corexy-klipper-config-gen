@@ -10,6 +10,8 @@ from corexycfg.model import (
     TMC_RUN_CURRENT_LIMIT,
     awd_needs_toolhead,
     driver_current_warning,
+    effective_extruder_current,
+    motor_covers_chamber,
     motor_current_warning,
 )
 from corexycfg.render import render_printer_cfg
@@ -168,6 +170,46 @@ class DriverCurrentTests(unittest.TestCase):
         self.assertEqual(selection.motion_motors["x"]["name"], "Custom X motor")
         # Y and Z keep the quiet default.
         self.assertFalse([w for w in selection.compat_warnings if "Y motor" in w])
+
+    def test_moons_published_ambient_covers_50_but_not_60(self):
+        catalog = Catalog()
+        for temp, expected in (("50", False), ("60", True)):
+            selection = catalog.resolve(
+                "flying_gantry", "r2_d", "300", "octopus_pro_v1_1", None, None,
+                motor_x="moons_ms17hd6p4200",
+                motor_y="moons_ms17hd6p4200",
+                enclosed=True,
+                xy_motor_mount="chamber",
+                chamber_temp=temp,
+            )
+            warned = any("chamber" in w.lower() for w in selection.compat_warnings)
+            self.assertEqual(warned, expected, (temp, selection.compat_warnings))
+
+    def test_extruder_current_uses_the_lower_of_component_and_motor(self):
+        self.assertEqual(
+            effective_extruder_current(
+                {"run_current": "0.8"}, {"run_current": "0.6"}
+            ),
+            "0.6",
+        )
+        self.assertEqual(
+            effective_extruder_current(
+                {"run_current": "0.5"}, {"run_current": "0.6"}
+            ),
+            "0.5",
+        )
+        self.assertEqual(
+            effective_extruder_current(None, {"run_current": "0.6"}), "0.6"
+        )
+        self.assertIsNone(effective_extruder_current(None, None))
+
+    def test_a_published_ambient_applies_to_a_standard_motor(self):
+        motor = {"max_ambient_c": "50", "min_ambient_c": "-20"}
+        self.assertTrue(motor_covers_chamber(motor, 20))
+        self.assertTrue(motor_covers_chamber(motor, 50))
+        self.assertFalse(motor_covers_chamber(motor, 51))
+        self.assertFalse(motor_covers_chamber(motor, 60))
+        self.assertFalse(motor_covers_chamber(motor, None))
 
     def test_a_listed_motion_motor_uses_its_vendor_rating(self):
         selection = Catalog().resolve(

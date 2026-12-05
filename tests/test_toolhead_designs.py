@@ -75,6 +75,24 @@ class ToolheadDesignTests(unittest.TestCase):
         self.assertIn("full_steps_per_rotation: 200", config)
         self.assertEqual(validate_config(config, selection).errors, [])
 
+    def test_lgx_uses_bondtech_klipper_and_current_values(self):
+        selection = self.select(None, extruder="lgx")
+        config = render_printer_cfg(selection, self.today)
+        self.assertEqual(selection.extruder["run_current"], "0.6")
+        self.assertIn("rotation_distance: 55", config)
+        self.assertIn("gear_ratio: 44:14, 37:17", config)
+        self.assertIn("run_current: 0.6", config)
+        self.assertEqual(validate_config(config, selection).errors, [])
+
+    def test_lgx_lite_uses_bondtech_klipper_and_current_values(self):
+        selection = self.select(None, extruder="lgx_lite")
+        config = render_printer_cfg(selection, self.today)
+        self.assertEqual(selection.extruder["run_current"], "0.6")
+        self.assertIn("rotation_distance: 55", config)
+        self.assertIn("gear_ratio: 44:10, 37:17", config)
+        self.assertIn("run_current: 0.6", config)
+        self.assertEqual(validate_config(config, selection).errors, [])
+
     def test_motor_override(self):
         selection = self.select("stealthburner", motor="nema17_0_9")
         config = render_printer_cfg(selection, self.today)

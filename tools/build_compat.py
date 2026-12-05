@@ -270,6 +270,7 @@ def build() -> str:
     probes = load("probes.json")["probes"]
     designs = load("toolhead_designs.json")["designs"]
     components = load("toolhead_components.json")
+    thermistors = load("thermistors.json")["thermistors"]
     firmware_option_count = sum(len(board.get("firmware_options") or []) for board in boards)
 
     native = [board for board in boards if can_state(board) is True]
@@ -297,8 +298,9 @@ def build() -> str:
         f"This page lists everything the generator accepts: {len(printers)} printer families, "
         f"{len(boards)} mainboards with {firmware_option_count} firmware options, "
         f"{len(toolheads)} toolhead boards, {len(adapters)} USB-to-CAN adapters, "
-        f"{len(probes)} probe/homing choices, {len(designs)} mechanical toolhead designs and "
-        f"{sum(len(components[key]) for _, key in component_counts)} mechanical components. "
+        f"{len(probes)} probe/homing choices, {len(designs)} mechanical toolhead designs, "
+        f"{sum(len(components[key]) for _, key in component_counts)} mechanical components "
+        f"and {len(thermistors)} bed thermistors. "
         f"{len(native)} mainboards have a native CAN bus; the other {len(without)} need an "
         f"adapter for a CAN toolhead. USB toolheads work on every mainboard. "
         f"{len(awd_boards)} mainboards support AWD: {len(awd_direct)} directly and "
@@ -465,33 +467,49 @@ def build() -> str:
         "## Mechanical components",
         "",
         f"Starting values for {sum(len(components[key]) for _, key in component_counts)} "
-        "components. Run current, rotation distance and pressure advance are tuning points: "
-        "calibrate them on the printer.",
+        f"components and {len(thermistors)} bed thermistors. Run current, rotation distance "
+        "and pressure advance are tuning points: calibrate them on the printer.",
         "",
         "### Extruders",
         "",
-        "| Extruder | Gear ratio | Rotation distance | Full steps/rotation | Run current |",
-        "| --- | --- | --- | --- | --- |",
+        "| Extruder | Gear ratio | Rotation distance | Full steps/rotation | Run current | Note |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
     for extruder in components["extruders"]:
         lines.append(
             f"| {escape(extruder['name'])} (`{extruder['id']}`) | "
             f"{optional(extruder.get('gear_ratio'))} | {optional(extruder.get('rotation_distance'))} | "
             f"{optional(extruder.get('full_steps_per_rotation'))} | "
-            f"{optional(extruder.get('run_current'))} |"
+            f"{optional(extruder.get('run_current'))} | {optional(extruder.get('notes'))} |"
         )
 
     lines += [
         "",
         "### Hotends",
         "",
-        "| Hotend | Max temp | Thermistor | Nozzle |",
-        "| --- | --- | --- | --- |",
+        "| Hotend | Max temp | Thermistor | Nozzle | Note |",
+        "| --- | --- | --- | --- | --- |",
     ]
     for hotend in components["hotends"]:
         lines.append(
             f"| {escape(hotend['name'])} (`{hotend['id']}`) | {optional(hotend.get('max_temp'))} | "
-            f"{optional(hotend.get('thermistor'))} | {optional(hotend.get('nozzle_diameter'))} |"
+            f"{optional(hotend.get('thermistor'))} | {optional(hotend.get('nozzle_diameter'))} | "
+            f"{optional(hotend.get('notes'))} |"
+        )
+
+    lines += [
+        "",
+        "### Thermistors",
+        "",
+        "Bed-sensor choices. The hotend thermistor comes from the selected hotend.",
+        "",
+        "| Thermistor | Klipper sensor type | Note |",
+        "| --- | --- | --- |",
+    ]
+    for thermistor in thermistors:
+        lines.append(
+            f"| {escape(thermistor['label'])} (`{thermistor['id']}`) | "
+            f"`{thermistor['sensor_type']}` | {optional(thermistor.get('note'))} |"
         )
 
     lines += [

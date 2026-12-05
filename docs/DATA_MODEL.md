@@ -164,7 +164,7 @@ rating at the selected voltage.
 
 ```
 thermistors[]
-  id, label, sensor_type, note
+  id, label, sensor_type, note, source
 ```
 
 Klipper `sensor_type` names for the bed sensor. Select with `--bed-thermistor`;
@@ -205,10 +205,12 @@ hotend_fans[]  id, name, size, source
 rgb[]        id, name, chain_count, color_order, source
 ```
 
-`rated_current` is the vendor's continuous rating, not its peak. A `run_current`
-above it — from the motor or from the driver default when the motor sets none —
-produces a compatibility warning, as does a driver current above 80% of its TMC
-rating.
+`rated_current` is the vendor's continuous rating, not its peak. For the
+extruder, `extruders[].run_current` is the component maker's recommendation and
+`motors[].run_current` is the selected motor's setting; the generator writes the
+lower of the two so neither is exceeded. A `run_current` above the motor's
+rating produces a compatibility warning, as does a driver current above 80% of
+its TMC rating.
 
 A design may carry `hotend_fan`, the id of its typical heatsink fan (for example
 `hotend_4010` on Stealthburner); that becomes the default when no `--hotend-fan`

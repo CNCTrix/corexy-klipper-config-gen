@@ -134,7 +134,11 @@
       "rated_current": "2.0",
       "full_steps_per_rotation": "200",
       "source": "https://www.moonsindustries.com/p/nema-17-standard-hybrid-stepper-motors/ms17hd6p4200-000004611110008905",
-      "notes": "Standard 48.3 mm NEMA 17 with 0.63 N·m holding torque and Class B 130 °C insulation. The datasheet rates ambient at -20 to +50 °C, so it is not a chamber-rated motor."
+      "insulation_class_c": "130",
+      "min_ambient_c": "-20",
+      "max_ambient_c": "50",
+      "temperature_source": "https://www.moonsindustries.com/article/NEMA-17-stepper-motor",
+      "notes": "Standard 48.3 mm NEMA 17 with 0.63 N·m holding torque and Class B 130 °C insulation. MOONS publishes a -20 to +50 °C ambient range, so it covers a chamber up to 50 °C but is not a high-temperature motor."
     }
   ]
 }

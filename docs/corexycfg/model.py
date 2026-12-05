@@ -140,11 +140,12 @@ def class_h_allowance_c(motor: dict[str, Any]) -> float | None:
 def motor_covers_chamber(motor: dict[str, Any], chamber_c: float | None) -> bool:
     """True when the motor's published range or Class H allowance covers it.
 
-    A published maximum ambient is authoritative. Without one, a chamber-rated
-    Class H motor gets the documented 60 °C allowance; Class H insulation alone
-    does not cover a hotter chamber.
+    A published maximum ambient is authoritative for any motor, even one that
+    is not marked as high-temperature. Without one, a chamber-rated Class H
+    motor gets the documented 60 °C allowance; Class H insulation alone does
+    not cover a hotter chamber.
     """
-    if chamber_c is None or not motor.get("chamber_rated"):
+    if chamber_c is None:
         return False
     minimum = _celsius(motor.get("min_ambient_c"))
     if minimum is not None and chamber_c < minimum:
@@ -152,6 +153,8 @@ def motor_covers_chamber(motor: dict[str, Any], chamber_c: float | None) -> bool
     maximum = _celsius(motor.get("max_ambient_c"))
     if maximum is not None:
         return chamber_c <= maximum
+    if not motor.get("chamber_rated"):
+        return False
     allowance = class_h_allowance_c(motor)
     return allowance is not None and chamber_c <= allowance
 
@@ -212,6 +215,29 @@ def typical_bed_watts(printer: dict[str, Any], bed: str, power: str) -> str:
     area_cm2 = (float(bed) / 10.0) ** 2
     rate = 0.6 if power == "ac" else 0.4
     return f"{int(round(area_cm2 * rate / 10.0) * 10)}"
+
+
+def effective_extruder_current(
+    motor: dict[str, Any] | None, extruder: dict[str, Any] | None
+) -> str | None:
+    """Return the lower of the extruder recommendation and the motor current.
+
+    The extruder catalog records the manufacturer's recommended run current;
+    the motor catalog records what the selected motor itself can take. Neither
+    may be exceeded, so the effective value is the smaller of the two. When one
+    side is missing, the other is used unchanged.
+    """
+    candidates: list[tuple[float, str]] = []
+    for config in (extruder, motor):
+        if not config or config.get("run_current") is None:
+            continue
+        try:
+            candidates.append((float(config["run_current"]), str(config["run_current"])))
+        except (TypeError, ValueError):
+            continue
+    if not candidates:
+        return None
+    return min(candidates, key=lambda item: item[0])[1]
 
 
 def motor_current_warning(
@@ -1367,7 +1393,9 @@ class Catalog:
         # on the mainboard only when the extruder motor is wired there.
         toolhead_drives_extruder = bool(toolhead_pins and toolhead_pins.get("extruder"))
         motor_cfg = component_values.get("motors") or {}
-        motor_run = motor_cfg.get("run_current")
+        motor_run = effective_extruder_current(
+            motor_cfg, component_values.get("extruders")
+        )
         for role, label in (
             ("xy", f"{board['name']} XY drivers"),
             ("z", f"{board['name']} Z drivers"),

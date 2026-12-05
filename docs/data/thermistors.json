@@ -39,15 +39,17 @@
     },
     {
       "id": "slice_450",
-      "label": "Slice Engineering 450 °C thermistor",
+      "label": "Slice Engineering 450 °C thermistor (legacy)",
       "sensor_type": "SliceEngineering 450",
-      "note": "Klipper's built-in Slice Engineering high-temperature thermistor table."
+      "source": "https://support.sliceengineering.com/portal/en/kb/articles/how-do-i-update-my-firmware-to-be-compatible-with-the-high-temperature-thermistor",
+      "note": "Klipper's built-in Slice Engineering 450 °C table. Slice marks this thermistor end-of-life and recommends a PT1000 for new high-temperature builds; kept for existing printers."
     },
     {
       "id": "tdk_ntcg104",
       "label": "TDK NTCG104LH104JT1 (100K NTC)",
       "sensor_type": "TDK NTCG104LH104JT1",
-      "note": "Klipper's built-in TDK chip thermistor table."
+      "source": "https://product.tdk.com/en/search/sensor/ntc/chip-ntc-thermistor/info?part_no=NTCG104LH104JT1",
+      "note": "Klipper's built-in TDK chip thermistor table. TDK rates this part to 125 °C maximum operating temperature."
     }
   ]
 }
