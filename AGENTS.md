@@ -6,9 +6,10 @@ user should never have to repeat them.
 ## 1. Work only in the GitHub repository
 
 - This project lives in its GitHub repository
-  (`CNCTrix/corexy-klipper-config-gen`) and in the local clone under
-  `G:\Projects\voron-config-gen`. Every project on this PC lives under
-  `G:\Projects\`; use the session's checkout there.
+  (`CNCTrix/corexy-klipper-config-gen`) and in local clones under `G:\Projects\`
+  (`voron-config-gen` and `corexy-klipper-config-gen` are the same repository).
+  Every project on this PC lives under `G:\Projects\`; use the session's
+  checkout there.
 - Never reference, look for, create or edit machine-specific paths outside
   `G:\Projects`. In particular, the retired OneDrive copy
   `%USERPROFILE%\OneDrive\Documents\Default Project` must not be used for a
