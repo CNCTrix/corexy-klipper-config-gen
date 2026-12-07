@@ -6,8 +6,9 @@ user should never have to repeat them.
 ## 1. Work only in the GitHub repository
 
 - This project lives in its GitHub repository
-  (`CNCTrix/corexy-klipper-config-gen`) and in local clones under `G:\Projects\`
-  (`voron-config-gen` and `corexy-klipper-config-gen` are the same repository).
+  (`CNCTrix/corexy-klipper-config-gen`) and in its single local clone
+  `G:\Projects\corexy-klipper-config-gen`. The duplicate `voron-config-gen`
+  clone was deleted on 2026-12-07, so do not look for it.
   Every project on this PC lives under `G:\Projects\`; use the session's
   checkout there.
 - Never reference, look for, create or edit machine-specific paths outside
@@ -15,7 +16,7 @@ user should never have to repeat them.
   `%USERPROFILE%\OneDrive\Documents\Default Project` must not be used for a
   session, edit or commit; translate any path from an old conversation to a
   repository-relative path.
-- The GitHub repository and `origin` are the source of truth for both copies:
+- The GitHub repository and `origin` are the source of truth for the checkout:
   pull before starting and push every committed change so the `G:\Projects`
   checkout and GitHub stay in step.
 - Never assume a local Python, browser or Playwright install exists on a user

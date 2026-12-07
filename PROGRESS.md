@@ -1,6 +1,6 @@
 # PROGRESS
 
-Updated: 2026-12-05
+Updated: 2026-12-07
 
 ## Tech stack
 
@@ -13,6 +13,7 @@ Updated: 2026-12-05
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`;
   every action is pinned by commit SHA and Dependabot proposes weekly bumps.
 - **Tests:** `unittest` (392 tests, 8 skipped without Klipper env vars) and Playwright (147 tests; 131 run, 16 Android generation/offline tests skip).
+- **Checkout:** one local clone, `G:\Projects\corexy-klipper-config-gen`; the duplicate `voron-config-gen` clone of the same remote was deleted on 2026-12-07.
 
 ## What works
 
