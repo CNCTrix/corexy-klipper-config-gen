@@ -67,6 +67,20 @@ user should never have to repeat them.
 - Values still need a published source; an unsourced number is a warning or a
   placeholder, never a guess.
 
+## 5. Commit identity and private data
+
+- Commit as `CNCTrix <198476193+CNCTrix@users.noreply.github.com>`. Never set
+  the author or committer to a real name or a personal email address; check
+  `git config user.email` before committing and fix it in this repository.
+- Keep personal data out of tracked files, commit messages and commit authors:
+  no real name, personal email, PC name or Windows profile path. Use
+  `%USERPROFILE%` or repository-relative paths, and refer to the account as
+  `CNCTrix`.
+- History was scrubbed on 2026-12-07 in every CNCTrix repository; never
+  reintroduce those values and do not try to recreate the removed commits.
+- Secret scanning and push protection are enabled. If a push is blocked, remove
+  the secret from the commit; never use the bypass link.
+
 ## Working alongside other agents
 
 More than one AI agent may work in this repository (for example OpenCode and
