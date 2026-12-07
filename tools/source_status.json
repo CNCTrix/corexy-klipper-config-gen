@@ -1,12 +1,12 @@
 {
   "allowed": 5,
   "blocked": 0,
-  "checked": "2026-12-04",
+  "checked": "2026-12-07",
   "dead": 0,
   "missing": [],
-  "ok": 96,
+  "ok": 99,
   "problems": [],
   "references": 49,
   "unreachable": 0,
-  "urls": 101
+  "urls": 104
 }

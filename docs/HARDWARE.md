@@ -21,7 +21,7 @@ AWD needs four XY drivers. On an eight-driver board the second X and Y motors ta
 
 `Max 24 V bed` is the wattage a 24 V DC bed may draw through the board's BED output (its vendor current rating × 24 V); an AC bed is not limited by it, because the board only switches an SSR. `—` means the vendor publishes no rating, so the wiring plan uses 240 W (10 A) as the planning threshold.
 
-Source links last checked **2026-12-04**: 101 URLs and 49 reference files, all reachable. The weekly `source-links` workflow rewrites this date.
+Source links last checked **2026-12-07**: 104 URLs and 49 reference files, all reachable. The weekly `source-links` workflow rewrites this date.
 
 | Mainboard | Native CAN | USB-to-CAN adapter | AWD | Max 24 V bed | Source |
 | --- | --- | --- | --- | --- | --- |
