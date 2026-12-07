@@ -5,11 +5,18 @@ user should never have to repeat them.
 
 ## 1. Work only in the GitHub repository
 
-- This project lives only in its GitHub repository
-  (`CNCTrix/corexy-klipper-config-gen`). Use the checkout the session provides.
-- Never reference, look for, create or edit local paths such as
-  `G:\Projects\...` or any other machine-specific folder. If a path from an old
-  conversation points there, translate it to the repository-relative path.
+- This project lives in its GitHub repository
+  (`CNCTrix/corexy-klipper-config-gen`) and in the local clone under
+  `G:\Projects\voron-config-gen`. Every project on this PC lives under
+  `G:\Projects\`; use the session's checkout there.
+- Never reference, look for, create or edit machine-specific paths outside
+  `G:\Projects`. In particular, the retired OneDrive copy
+  `%USERPROFILE%\OneDrive\Documents\Default Project` must not be used for a
+  session, edit or commit; translate any path from an old conversation to a
+  repository-relative path.
+- The GitHub repository and `origin` are the source of truth for both copies:
+  pull before starting and push every committed change so the `G:\Projects`
+  checkout and GitHub stay in step.
 - Never assume a local Python, browser or Playwright install exists on a user
   machine; use what the session provides and report what could not run.
 
