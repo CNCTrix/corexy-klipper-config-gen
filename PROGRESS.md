@@ -12,7 +12,7 @@ Updated: 2026-12-07
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`; every action is pinned by commit SHA and Dependabot proposes weekly bumps.
 - **Tests:** `unittest` 392 tests (8 skip without Klipper env vars, 1 with them) and Playwright 147 tests (131 run, 16 Android generation/offline skip; all 131 pass here, 2026-12-07).
-- **Local setup:** one clone, `G:\Projects\corexy-klipper-config-gen`; the duplicate `voron-config-gen` was deleted 2026-12-07. `KLIPPER_DIR=G:\Projects\klipper` (pinned `e6c3e65`) runs the 7 parse tests; `test_klipper_load.py` needs Linux/WSL (POSIX `select.poll`, compiled `c_helper`, ARM dictionaries).
+- **Local setup:** one clone, `G:\Projects\corexy-klipper-config-gen`; the duplicate `voron-config-gen` was deleted 2026-12-07. `KLIPPER_DIR=G:\Projects\klipper` (pinned `e6c3e65`) runs the 7 parse tests, and `bash tools/host_check.sh` inside WSL `Ubuntu-24.04` (Python 3.12, `arm-none-eabi-gcc`) passes every stage including the `klippy` loader, which native Windows cannot run.
 
 ## What works
 
