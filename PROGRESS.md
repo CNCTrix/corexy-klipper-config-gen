@@ -12,9 +12,8 @@ Updated: 2026-12-07
 - **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
   (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`;
   every action is pinned by commit SHA and Dependabot proposes weekly bumps.
-- **Tests:** `unittest` (392 tests, 8 skipped without Klipper env vars) and Playwright (147 tests; 131 run, 16 Android generation/offline tests skip).
-- **Checkout:** one local clone, `G:\Projects\corexy-klipper-config-gen`; the duplicate `voron-config-gen` clone of the same remote was deleted on 2026-12-07.
-- **Local Klipper checks (Windows):** with `KLIPPER_DIR=G:\Projects\klipper` (pinned `e6c3e65`) the suite is 392 tests, 1 skipped, and `tests/test_klipper_parse.py` runs all 7. The `tests/test_klipper_load.py` load test cannot run on native Windows: `klippy` needs POSIX `select.poll`, a compiled `c_helper`, ARM-built MCU dictionaries and Linux-only deps, so it needs Linux or WSL.
+- **Tests:** `unittest` (392 tests; 8 skip without Klipper env vars, 1 with `KLIPPER_DIR`) and Playwright (147 tests; 131 run, 16 Android generation/offline tests skip).
+- **Local checkout + Klipper checks:** one clone, `G:\Projects\corexy-klipper-config-gen` (duplicate `voron-config-gen` deleted 2026-12-07). `KLIPPER_DIR=G:\Projects\klipper` (pinned `e6c3e65`) runs all 7 parse tests; `test_klipper_load.py` cannot run on native Windows (POSIX `select.poll`, compiled `c_helper`, ARM dictionaries, Linux-only deps).
 
 ## What works
 
