@@ -14,6 +14,7 @@ Updated: 2026-12-07
   every action is pinned by commit SHA and Dependabot proposes weekly bumps.
 - **Tests:** `unittest` (392 tests, 8 skipped without Klipper env vars) and Playwright (147 tests; 131 run, 16 Android generation/offline tests skip).
 - **Checkout:** one local clone, `G:\Projects\corexy-klipper-config-gen`; the duplicate `voron-config-gen` clone of the same remote was deleted on 2026-12-07.
+- **Local Klipper checks (Windows):** with `KLIPPER_DIR=G:\Projects\klipper` (pinned `e6c3e65`) the suite is 392 tests, 1 skipped, and `tests/test_klipper_parse.py` runs all 7. The `tests/test_klipper_load.py` load test cannot run on native Windows: `klippy` needs POSIX `select.poll`, a compiled `c_helper`, ARM-built MCU dictionaries and Linux-only deps, so it needs Linux or WSL.
 
 ## What works
 
