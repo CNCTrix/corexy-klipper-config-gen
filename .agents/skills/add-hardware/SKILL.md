@@ -19,5 +19,5 @@ component to `data/`, or when correcting an existing entry's pins.
 - Run `python -m unittest discover -s tests`, plus
   `python generate.py --matrix --out out/matrix --fail-on-errors` when the change
   can affect rendering.
-- Update `PROGRESS.md` (under 100 lines), keep one topic per commit, and push
+- Update `PROGRESS.md` (under 120 lines), keep one topic per commit, and push
   `main` with the Codebuff trailer from `AGENTS.md`.
