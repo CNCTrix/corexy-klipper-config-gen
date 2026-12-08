@@ -32,7 +32,7 @@ user should never have to repeat them.
 ## 3. Update PROGRESS.md and publish at the end of every turn
 
 - Before ending a turn, update `PROGRESS.md` in place so it matches reality:
-  what works, known bugs, and the exact next step. Keep it under 120 lines; edit
+  what works, known bugs, and the exact next step. Keep it under 200 lines; edit
   the existing lines instead of appending a log.
 - Then commit and push every change from the turn to GitHub (`main`), including
   the `PROGRESS.md` update. Do not wait for the user to ask.
