@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from corexycfg.validate import _parse_sections  # noqa: E402
 from tools.corpus_check import (  # noqa: E402
     SCHEMA_VERSION,
     load_klipper_reader,
@@ -121,6 +122,126 @@ class ProjectReaderCorpusTests(unittest.TestCase):
                     f"{record['file']}: {record['project']['sections']} -> {result['sections']}"
                 )
         self.assertEqual(drift, [], "section counts changed:\n" + "\n".join(drift))
+
+
+class LenientReadTests(unittest.TestCase):
+    """Klipper's merge semantics, for ingesting a config written by someone else."""
+
+    def test_default_reading_is_strict(self):
+        _sections, errors = _parse_sections("""[fan]
+power: 1
+[fan]
+power: 2
+""")
+        self.assertTrue(
+            any("duplicate section [fan]" in error for error in errors),
+            "the default must reject a repeated section, as generated output has none",
+        )
+
+    def test_lenient_merges_a_repeated_section_with_the_last_value(self):
+        text = """[fan]
+power: 1
+pin: PA0
+[mcu]
+serial: /dev/a
+[fan]
+power: 2
+"""
+        duplicates: list[str] = []
+        sections, errors = _parse_sections(text, strict=False, duplicates=duplicates)
+        self.assertEqual(errors, [])
+        self.assertEqual(sections["fan"], [("power", "2"), ("pin", "PA0")])
+        self.assertEqual(len(duplicates), 1)
+        self.assertIn("duplicate section [fan]", duplicates[0])
+
+    def test_lenient_merges_a_repeated_option_inside_one_section(self):
+        text = """[heater_bed]
+control: pid
+pid_kp: 1
+pid_kp: 2
+"""
+        sections, errors = _parse_sections(text, strict=False)
+        self.assertEqual(errors, [])
+        self.assertEqual(sections["heater_bed"], [("control", "pid"), ("pid_kp", "2")])
+
+    def test_lenient_keeps_a_multiline_value_that_shares_its_key(self):
+        text = """[quad_gantry_level]
+gantry_corners: 1,1
+  2,2
+  3,3
+[quad_gantry_level]
+retries: 4
+"""
+        sections, errors = _parse_sections(text, strict=False)
+        self.assertEqual(errors, [])
+        corners = [
+            value for key, value in sections["quad_gantry_level"] if key == "gantry_corners"
+        ]
+        self.assertEqual(corners, ["1,1", "2,2", "3,3"])
+        self.assertIn(("retries", "4"), sections["quad_gantry_level"])
+
+    def test_generated_bundles_read_the_same_either_way(self):
+        """Generated output has no repeats, so lenient mode changes nothing."""
+        goldens = sorted((ROOT / "tests" / "golden").glob("*.cfg"))
+        self.assertTrue(goldens, "no golden bundles found")
+        for path in goldens:
+            text = path.read_text(encoding="utf-8")
+            strict, strict_errors = _parse_sections(text)
+            lenient, lenient_errors = _parse_sections(text, strict=False)
+            self.assertEqual(strict_errors, [], path.name)
+            self.assertEqual(lenient_errors, [], path.name)
+            self.assertEqual(strict, lenient, path.name)
+
+
+class LenientCorpusTests(unittest.TestCase):
+    """The whole shipped corpus is ingestable with Klipper's merge semantics."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.corpus = corpus_dir()
+        cls.baseline = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
+
+    def setUp(self) -> None:
+        if not self.corpus.is_dir():
+            self.skipTest(f"no Klipper corpus at {self.corpus}")
+
+    def test_every_config_parses_leniently(self):
+        failures = []
+        for path in sorted(self.corpus.glob("*.cfg")):
+            text = path.read_text(encoding="utf-8", errors="replace")
+            _sections, errors = _parse_sections(text, strict=False)
+            if errors:
+                failures.append(f"{path.name}: {errors[0]}")
+        self.assertEqual(failures, [], "configs that failed lenient reading: " + str(failures))
+
+    def test_strict_rejects_exactly_the_duplicate_section_files(self):
+        expected = {
+            record["file"]
+            for record in self.baseline["results"]
+            if not record["project"]["ok"]
+        }
+        actual, other_reasons = set(), []
+        for path in sorted(self.corpus.glob("*.cfg")):
+            result = read_project(path.read_text(encoding="utf-8", errors="replace"))
+            if not result["ok"]:
+                actual.add(path.name)
+                if "duplicate-section" not in result["reasons"]:
+                    other_reasons.append(path.name)
+        self.assertEqual(actual, expected, "strict rejections moved away from the baseline")
+        self.assertEqual(
+            other_reasons, [], "a strict rejection is no longer about duplicate sections"
+        )
+
+    def test_the_rejected_files_are_accepted_leniently(self):
+        for record in self.baseline["results"]:
+            if record["project"]["ok"]:
+                continue
+            path = self.corpus / record["file"]
+            if not path.is_file():
+                continue
+            result = read_project(path.read_text(encoding="utf-8", errors="replace"))
+            self.assertTrue(result["lenient"]["ok"], record["file"])
+            self.assertTrue(result["lenient"]["merged"], record["file"])
 
 
 class KlipperOracleCorpusTests(unittest.TestCase):

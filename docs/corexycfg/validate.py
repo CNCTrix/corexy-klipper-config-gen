@@ -44,10 +44,61 @@ def _cross(origin: tuple[float, float], a: tuple[float, float], b: tuple[float, 
     return (a[0] - origin[0]) * (b[1] - origin[1]) - (a[1] - origin[1]) * (b[0] - origin[0])
 
 
-def _parse_sections(text: str) -> tuple[dict[str, list[tuple[str, str]]], list[str]]:
+def _merge_entries(
+    base: list[tuple[str, str, bool]], incoming: list[tuple[str, str, bool]]
+) -> list[tuple[str, str]]:
+    """Merge two occurrences of one section the way Klipper does.
+
+    ``RawConfigParser(strict=False)`` keeps the last value of an option and adds
+    options the first occurrence did not have. Entries carry a ``continuation``
+    flag so an indented continuation line (part of a multi-line value such as
+    ``gantry_corners``) is never mistaken for a repeated option.
+    """
+
+    def groups(entries: list[tuple[str, str, bool]]) -> list[list]:
+        built: list[list] = []
+        for key, value, continuation in entries:
+            if built and built[-1][0] == key and continuation:
+                built[-1][1].append(value)
+            else:
+                built.append([key, [value]])
+        return built
+
+    merged = groups(base)
+    for key, values in groups(incoming):
+        for index, (existing, _values) in enumerate(merged):
+            if existing == key:
+                merged[index] = [key, list(values)]
+                break
+        else:
+            merged.append([key, list(values)])
+    return [(key, value) for key, values in merged for value in values]
+
+
+def _parse_sections(
+    text: str,
+    *,
+    strict: bool = True,
+    duplicates: list[str] | None = None,
+) -> tuple[dict[str, list[tuple[str, str]]], list[str]]:
+    """Parse a Klipper config into sections and their entries.
+
+    ``strict`` is the default and is what generated output must satisfy: a
+    repeated section header is an error. It does not police repeated options,
+    because the generator never emits them.
+
+    ``strict=False`` mirrors Klipper, whose reader uses
+    ``RawConfigParser(strict=False)``: a repeated section merges into the first
+    occurrence and the last value of an option wins. Merged-away headers are
+    appended to ``duplicates`` when a list is supplied, so a caller can report
+    that the source was ambiguous. Use this to ingest a config someone else
+    wrote, never as the default for output.
+    """
     sections: dict[str, list[tuple[str, str]]] = {}
+    occurrences: dict[str, list[list[tuple[str, str, bool]]]] = {}
     errors: list[str] = []
     current: str | None = None
+    current_entries: list | None = None
     last_key: str | None = None
     for number, raw in enumerate(text.splitlines(), start=1):
         line = raw.strip()
@@ -58,22 +109,52 @@ def _parse_sections(text: str) -> tuple[dict[str, list[tuple[str, str]]], list[s
             current = match.group(1)
             last_key = None
             if current in sections:
-                errors.append(f"line {number}: duplicate section [{current}]")
+                message = f"line {number}: duplicate section [{current}]"
+                if strict:
+                    errors.append(message)
+                else:
+                    if duplicates is not None:
+                        duplicates.append(message)
+                    current_entries = []
+                    occurrences[current].append(current_entries)
+                    continue
             else:
                 sections[current] = []
+                if not strict:
+                    occurrences[current] = []
+                    current_entries = []
+                    occurrences[current].append(current_entries)
+                    continue
+            current_entries = sections[current]
             continue
-        if current is None:
+        if current is None or current_entries is None:
             errors.append(f"line {number}: key/value outside any section: {line!r}")
             continue
         if ":" in line and not line.startswith(("G0 ", "G1 ", "M")):
             key, value = line.split(":", 1)
             last_key = key.strip()
-            sections[current].append((last_key, value.strip().split("#", 1)[0].strip()))
+            entry = (last_key, value.strip().split("#", 1)[0].strip())
+            if strict:
+                current_entries.append(entry)
+            else:
+                current_entries.append((entry[0], entry[1], False))
         elif last_key is not None:
             # Continuation of a multi-line value (gantry_corners, points, gcode, ...).
-            sections[current].append((last_key, line.split("#", 1)[0].strip()))
+            entry = (last_key, line.split("#", 1)[0].strip())
+            if strict:
+                current_entries.append(entry)
+            else:
+                current_entries.append((entry[0], entry[1], True))
         else:
             errors.append(f"line {number}: malformed entry in [{current}]: {line!r}")
+    if not strict:
+        for name, blocks in occurrences.items():
+            merged: list[tuple[str, str]] = []
+            for block in blocks:
+                merged = _merge_entries(
+                    [(key, value, False) for key, value in merged], block
+                )
+            sections[name] = merged
     return sections, errors
 
 

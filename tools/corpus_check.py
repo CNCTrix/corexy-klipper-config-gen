@@ -6,7 +6,9 @@ upstream Klipper's own `config/` tree (228 files as of the pinned checkout) and
 reports, per file:
 
   project  this repo's ``corexycfg.validate._parse_sections`` — the reader the
-           generator relies on
+           generator relies on, reported twice: strictly (its default, what its
+           own output must satisfy) and leniently (Klipper's merge semantics,
+           for ingesting a config someone else wrote)
   klipper  Klipper's own ``klippy.configfile.ConfigFileReader``, the oracle,
            which also resolves ``[include ...]``
 
@@ -67,13 +69,29 @@ def classify(error: str) -> str:
 
 
 def read_project(text: str) -> dict:
+    """Read one config strictly, and again in the lenient ingestion mode.
+
+    ``ok`` stays the strict reading, because that is what the generator's own
+    output must satisfy. ``lenient`` is how the same text fares with Klipper's
+    merge semantics, which is what a config someone else wrote needs.
+    """
     sections, errors = _parse_sections(text)
     reasons = sorted({classify(e) for e in errors})
+    duplicates: list[str] = []
+    lenient_sections, lenient_errors = _parse_sections(
+        text, strict=False, duplicates=duplicates
+    )
     return {
         "ok": not errors,
         "sections": len(sections),
         "errors": errors,
         "reasons": reasons,
+        "lenient": {
+            "ok": not lenient_errors,
+            "sections": len(lenient_sections),
+            "errors": lenient_errors,
+            "merged": duplicates,
+        },
     }
 
 
@@ -133,9 +151,14 @@ def summarise(payload: dict) -> list[str]:
     for record in results:
         for reason in record["project"]["reasons"]:
             reasons[reason] = reasons.get(reason, 0) + 1
+    lenient_ok = sum(1 for r in results if r["project"]["lenient"]["ok"])
+    merged = sum(1 for r in results if r["project"]["lenient"]["merged"])
     lines = [
         f"corpus: {payload['corpus']} ({payload['count']} files)",
-        f"project reader: {project_ok} ok, {payload['count'] - project_ok} failed",
+        f"project reader (strict): {project_ok} ok, {payload['count'] - project_ok} failed",
+        f"project reader (lenient, Klipper merge): {lenient_ok} ok, "
+        f"{payload['count'] - lenient_ok} failed; {merged} file(s) merged a "
+        "repeated section",
     ]
     for reason in sorted(reasons):
         lines.append(f"  {reason}: {reasons[reason]}")
