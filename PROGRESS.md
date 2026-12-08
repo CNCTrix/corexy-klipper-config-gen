@@ -137,3 +137,17 @@ Next: add the beginner field-help pass and the bring-up/tuning split; the frame 
   package `python-is-python3` supplies it. Trap 2: `playwright install` as
   root caches browsers in `/root`, invisible to `rob15` - install as the
   user that runs the suite.
+
+## 2026-12-08 direction: prebuilt machines, catalog as the source
+
+- This repo ships **2 printer profiles** (`flying_gantry`, moving bed) and 4
+  golden configs. `klipper-machine-catalog` holds **101** machine records: 98
+  `stock-board-capable`, 3 `open`; 90 cartesian and **11 corexy** (Voron 2.4
+  350, Voron Trident, Sovol SV08, Creality Ender 6 and CR30, Tronxy X5SA family,
+  Two Trees Sapphire). Klipper's own `config/` carries **228** `.cfg` files.
+- Path agreed: bridge the catalog into `data/printers.json` starting with the
+  corexy subset, validate every imported record against
+  `schemas/printers.schema.json`, and keep the 4 golden configs byte-stable so
+  existing output cannot drift while profiles are added.
+- Then use Klipper's 228 configs as a parser regression corpus, which is the
+  cheapest way to find config forms this generator mishandles.
