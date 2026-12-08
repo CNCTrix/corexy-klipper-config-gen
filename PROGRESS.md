@@ -103,3 +103,9 @@ Next: add the beginner field-help pass and the bring-up/tuning split; the frame 
 - `AGENTS.md` now states that the shared rules cover every CNCTrix repository,
   present and future; the canonical copy is `AGENTS-TEMPLATE.md` in
   `CNCTrix/CNCTrix`, and a repo may add rules but never weaken them.
+
+## 2026-12-08 local artifacts cleared
+
+- `node_modules/`, `.cache/`, `out/`, `test-results/` and every `__pycache__`
+  were removed so the checkout matches GitHub exactly; reinstall with
+  `npm install` and let the pyodide cache rebuild on the next run.
