@@ -68,6 +68,11 @@ Updated: 2026-12-07
   `.env` and key material are ignored.
 - `AGENTS.md` 5 states these identity and private-data rules for every session.
 
+- Actions re-pinned 2026-12-08 to their current majors: `checkout` v7.0.1, `setup-python` and
+  `setup-node` v7.1.0, `upload-artifact` v7.0.2, `setup-qemu` v4.4.0, plus `@playwright/test`
+  1.65.2. `tests/test_github.py` no longer hardcodes the version tag in its pin assertion.
+  Cross-platform, browser, Klipper floor, live-smoke and Pages runs are green on `6894b5f`.
+
 ## Bugs / known gaps
 
 - 48 V maps TMC5160 on Kraken, Leviathan, Octopus Pro, Manta M8P, Octopus Max EZ,
