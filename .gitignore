@@ -17,3 +17,6 @@ playwright-report/
 *.pfx
 secrets.*
 credentials.json
+
+# Local backups live outside the repository and are never committed.
+_backups/
