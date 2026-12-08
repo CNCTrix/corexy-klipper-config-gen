@@ -175,18 +175,16 @@ Next: add the beginner field-help pass and the bring-up/tuning split; the frame 
 ## 2026-12-08 machine catalog imported
 
 - `tools/import_catalog.py` turns `klipper-machine-catalog/printers/*.json` into
-  `data/machines.json`: **101 machines** (90 cartesian, 11 corexy; 98
-  stock-board-capable, 3 open; 101 with a pin map), validated by the generated
-  `schemas/machines.schema.json`, mirrored into `docs/data/`, and `--check`
-  fails when stale, like `gen_schemas.py --check`.
+  `data/machines.json`: **101 machines** with pins (90 cartesian, 11 corexy; 98
+  stock-board-capable, 3 open), schema-validated by `schemas/machines.schema.json`,
+  mirrored into `docs/data/`; `--check` fails when stale, like `gen_schemas.py`.
 - Deliberately not merged into `data/printers.json`: those two entries are
   parametric templates (motion defaults, 250/300/350 geometry); catalog records
   are per-vendor with pins. Mapping one onto a template needs gantry corners,
   probe points and a park position the catalog lacks, and guessing homes wrong.
 - Caveat: `creality-cr30-2021` publishes `z = 20000000` mm, a sentinel for a
-  continuous belt printer; store as published, special-case it, never emit a
-  20 km axis. Nothing consumes the file yet: wiring it up touches
-  `corexycfg/model.py` and `generate.py`.
+  belt printer; store as published, special-case it, never emit a 20 km axis.
+  Nothing consumes the file yet; wiring it up touches `model.py`, `generate.py`.
 
 ## 2026-12-08 the setup form is live
 
