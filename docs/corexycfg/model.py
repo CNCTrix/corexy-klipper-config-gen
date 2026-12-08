@@ -557,6 +557,9 @@ class Catalog:
             _load("can_adapters.json")["adapters"], "CAN adapter"
         )
         self.mains = index_by_id(_load("mains.json")["mains"], "mains supply")
+        # Imported catalog data: prebuilt machines with their stock boards and pin
+        # maps. Nothing generates from it yet, so it is listed, never resolved.
+        self.machines = index_by_id(_load("machines.json")["machines"], "machine")
         thermistor_data = _load("thermistors.json")["thermistors"]
         self.thermistors = index_by_id(thermistor_data, "thermistor")
         self.thermistors_by_sensor = {
@@ -605,6 +608,9 @@ class Catalog:
 
     def can_adapter_options(self) -> list[str]:
         return list(self.can_adapters)
+
+    def machine_options(self) -> list[str]:
+        return list(self.machines)
 
     def resolve(
         self,

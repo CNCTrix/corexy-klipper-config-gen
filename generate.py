@@ -412,6 +412,18 @@ def show_catalog(catalog: Catalog) -> None:
     print("\nMains supplies (for the AC bed parts and the PSU input):")
     for mains_id, mains in catalog.mains.items():
         print(f"  {mains_id:14} {mains['label']}")
+    print("\nMachines (imported catalog, listed only - not a generation input):")
+    for machine_id, machine in catalog.machines.items():
+        boards = len(machine["mainboards"])
+        shared = "pins" if machine["has_pins"] else "no pins"
+        print(
+            f"  {machine_id:36} {machine['maker']} {machine['model']}"
+            f" | {machine['kinematics']}"
+            f" {machine['xy_motors']}XY/{machine['z_motors']}Z"
+            f" | {machine['klipper_status']}"
+            f" | {boards} board{'s' if boards != 1 else ''}"
+            f" | {shared}"
+        )
 
 
 def _manifest_assumptions(selection) -> dict:
