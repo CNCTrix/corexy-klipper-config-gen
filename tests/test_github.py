@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import unittest
 from pathlib import Path
@@ -11,6 +12,23 @@ from pathlib import Path
 PINNED_ACTION = re.compile(
     "uses:[ ]+[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[0-9a-f]{40}[ ]+#[ ]+v[0-9]+([.][0-9]+)*$"
 )
+
+# Not part of the repository: dependencies, virtualenvs and caches can ship their
+# own action.yml files that this project does not control.
+IGNORED_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__"}
+
+
+def find_action_files(root):
+    """Every action.yml/action.yaml in the repository, outside dependencies."""
+    found = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [name for name in dirnames if name not in IGNORED_DIRS]
+        found.extend(
+            Path(dirpath) / name
+            for name in filenames
+            if name in ("action.yml", "action.yaml")
+        )
+    return sorted(found)
 
 
 class GitHubTests(unittest.TestCase):
@@ -70,15 +88,13 @@ class GitHubTests(unittest.TestCase):
     def test_composite_actions_pin_every_remote_use(self):
         """Composite action.yml files follow the same rule as workflows.
 
-        ``.github/workflows`` is not the only place an action is named: a local
-        composite action can pull in a remote one, so a tag there is the same
-        drift by another route.
+        ``.github/workflows`` is not the only place an action is named, and
+        ``.github/actions`` is not the only place a composite action lives: any
+        directory can be used as ``uses: ./<path>``, so the whole tree is
+        scanned. Dependency and cache directories are skipped, since their
+        contents are not this project's to pin.
         """
-        directory = self.root / ".github/actions"
-        actions = sorted(
-            set(directory.rglob("action.yml")) | set(directory.rglob("action.yaml"))
-        )
-        self._assert_actions_pinned(actions, "composite action")
+        self._assert_actions_pinned(find_action_files(self.root), "composite action")
 
 
     def test_workflow_choices_match_data(self):
