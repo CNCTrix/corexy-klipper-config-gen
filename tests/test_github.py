@@ -25,11 +25,34 @@ class GitHubTests(unittest.TestCase):
             "actions/upload-artifact@",
         ):
             self.assertIn(token, workflow)
-        self.assertRegex(
-            workflow,
-            r"uses: actions/upload-artifact@[0-9a-f]{40} # v\d+(\.\d+)*",
-            "artifact upload must stay pinned by commit",
+
+    def test_every_action_is_pinned_to_a_sha_with_a_version(self):
+        """Every uses: line in every workflow carries a 40-hex SHA and a version comment."""
+        pinned = re.compile(
+            "uses:[ ]+[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[0-9a-f]{40}[ ]+#[ ]+v[0-9]+([.][0-9]+)*$"
         )
+        workflows = sorted((self.root / ".github/workflows").glob("*.yml"))
+        self.assertTrue(workflows, "no workflow files found")
+        checked = 0
+        for path in workflows:
+            for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                line = raw.strip()
+                if not line or line.startswith("#"):
+                    continue
+                if line.startswith("- "):
+                    line = line[2:].strip()
+                if not line.startswith("uses:"):
+                    continue
+                checked += 1
+                with self.subTest(workflow=path.name, line=number, text=line):
+                    self.assertRegex(
+                        line,
+                        pinned,
+                        f"{path.name}:{number} must pin the action to a 40-hex commit "
+                        f"SHA with a '# vX.Y.Z' comment",
+                    )
+        self.assertGreaterEqual(checked, 10, "expected the workflows to use actions")
+
 
     def test_workflow_choices_match_data(self):
         workflow = (self.root / ".github/workflows/generate.yml").read_text(encoding="utf-8")
