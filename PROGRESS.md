@@ -97,3 +97,9 @@ Updated: 2026-12-07
 ## Next step
 
 Next: add the beginner field-help pass and the bring-up/tuning split; the frame fit check is measured-input only.
+
+## 2026-12-08 rule scope
+
+- `AGENTS.md` now states that the shared rules cover every CNCTrix repository,
+  present and future; the canonical copy is `AGENTS-TEMPLATE.md` in
+  `CNCTrix/CNCTrix`, and a repo may add rules but never weaken them.
