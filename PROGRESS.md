@@ -140,17 +140,11 @@ Next: add the beginner field-help pass and the bring-up/tuning split; the frame 
 
 ## 2026-12-08 direction: prebuilt machines, catalog as the source
 
-- This repo ships **2 printer profiles** (`flying_gantry`, moving bed) and 4
-  golden configs. `klipper-machine-catalog` holds **101** machine records: 98
-  `stock-board-capable`, 3 `open`; 90 cartesian and **11 corexy** (Voron 2.4
-  350, Voron Trident, Sovol SV08, Creality Ender 6 and CR30, Tronxy X5SA family,
-  Two Trees Sapphire). Klipper's own `config/` carries **228** `.cfg` files.
-- Path agreed: bridge the catalog into `data/printers.json` starting with the
-  corexy subset, validate every imported record against
-  `schemas/printers.schema.json`, and keep the 4 golden configs byte-stable so
-  existing output cannot drift while profiles are added.
-- Then use Klipper's 228 configs as a parser regression corpus, which is the
-  cheapest way to find config forms this generator mishandles.
+- `klipper-machine-catalog` holds **101** machine records (98
+  `stock-board-capable`, 3 `open`; 90 cartesian, **11 corexy**) and Klipper's
+  own `config/` carries **228** `.cfg` files. The catalog bridge into
+  `data/printers.json` was dropped (machines are a different axis) and the 228
+  files became the parser corpus below.
 
 ## 2026-12-08 Klipper config corpus harness
 
@@ -197,3 +191,10 @@ Next: add the beginner field-help pass and the bring-up/tuning split; the frame 
   URL, assets, `data/*.json` and `corexycfg/*.py` all 200; the form boots in
   Chromium (Pyodide via jsDelivr, wizard at step 1/4, no console errors), and
   `live-smoke.yml` fired on `pages-build-deployment` and passed.
+
+## 2026-12-08 README corrected
+
+- It described an older repo: `unittest` (the suite is pytest), "200+ tests"
+  (416), a 288-bundle matrix (864), 16 of 18 boards, and no machine catalog,
+  schemas, tools or corpus. Four tests police the headings, the Pages text and
+  every CLI flag, so only the facts moved.
