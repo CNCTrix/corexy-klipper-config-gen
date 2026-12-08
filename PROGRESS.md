@@ -109,3 +109,14 @@ Next: add the beginner field-help pass and the bring-up/tuning split; the frame 
 - `node_modules/`, `.cache/`, `out/`, `test-results/` and every `__pycache__`
   were removed so the checkout matches GitHub exactly; reinstall with
   `npm install` and let the pyodide cache rebuild on the next run.
+
+## 2026-12-08 Python suite runs in WSL
+
+- Ubuntu 24.04 (WSL2) has pytest 7.4.4, numpy 1.26.4 and matplotlib 3.6.3.
+- `python3 -m pytest tests -q` -> **387 passed, 11 skipped, 0 failed** (13 s).
+- With `KLIPPER_DIR=/mnt/g/Projects/klipper` -> **394 passed, 4 skipped,
+  exit 0**: the skip guard is satisfied and 7 tests that sleep otherwise run.
+- The 4 remaining skips also need `KLIPPER_DICTS`; this Klipper checkout has
+  no `dict/` directory, so they stay skipped rather than failing.
+- The Playwright browser tests (`npm run test:browser`) were not run: the
+  browser binaries are not installed.
