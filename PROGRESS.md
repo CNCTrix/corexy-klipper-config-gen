@@ -124,7 +124,7 @@ Next: add the beginner field-help pass and the bring-up/tuning split; the frame 
 ## 2026-12-08 Browser suite runs in WSL
 
 - Playwright 1.65.2, Chromium (Chrome for Testing 159) and WebKit 27.2 are
-  installed for `rob15` under `~/.cache/ms-playwright`; system libraries came
+  installed for the default user under `~/.cache/ms-playwright`; system libraries came
   from `npx playwright install --with-deps`. `node_modules` is installed
   (`npm ci`), and `test-results/` + `playwright-report/` are gitignored.
 - `npm run test:browser` -> **131 passed, 16 skipped, 0 failed**, exit 0,
@@ -135,7 +135,7 @@ Next: add the beginner field-help pass and the bring-up/tuning split; the frame 
   and the service-worker offline test runs on `desktop-chromium` only.
 - Trap 1: the config starts its server with `python`, which Ubuntu lacks;
   package `python-is-python3` supplies it. Trap 2: `playwright install` as
-  root caches browsers in `/root`, invisible to `rob15` - install as the
+  root caches browsers in `/root`, invisible to the login user - install as the
   user that runs the suite.
 
 ## 2026-12-08 direction: prebuilt machines, catalog as the source
