@@ -1,7 +1,7 @@
 """Render the hardware compatibility page from ``data/*.json``.
 
-    python tools/build_compat.py          # write docs/HARDWARE.md
-    python tools/build_compat.py --check  # fail if the page is out of date
+    python tools/build_compat.py          # write docs/HARDWARE.md and README.md
+    python tools/build_compat.py --check  # fail if either is out of date
 
 The page is committed so it can be read on GitHub Pages; ``--check`` and
 ``tests/test_compat_page.py`` keep it in step with the data. Every catalog the
@@ -18,6 +18,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGET = ROOT / "docs" / "HARDWARE.md"
+README = ROOT / "README.md"
+CREDITS_BEGIN = "<!-- BEGIN GENERATED: toolhead-credits -->"
+CREDITS_END = "<!-- END GENERATED: toolhead-credits -->"
 
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -231,6 +234,32 @@ def design_printers(design: dict) -> str:
 def design_options(design: dict, key: str) -> str:
     options = design.get(key) or []
     return ", ".join(f"`{escape(option)}`" for option in options) or "—"
+
+
+def design_link(design: dict) -> str:
+    url = design.get("url")
+    return f"[project]({url})" if url else "—"
+
+
+def credits_block() -> str:
+    """The README credit table, generated so it cannot drift from the catalog."""
+    rows = [
+        "| Design | Designer / project | Link | Licence |",
+        "| --- | --- | --- | --- |",
+    ]
+    for design in load("toolhead_designs.json")["designs"]:
+        rows.append(
+            f"| {escape(design['name'])} | {optional(design.get('designer'))} | "
+            f"{design_link(design)} | {optional(design.get('license'))} |"
+        )
+    return "\n".join(rows)
+
+
+def render_readme(text: str) -> str:
+    """Rewrite the marked region of README.md, leaving every other line alone."""
+    start = text.index(CREDITS_BEGIN) + len(CREDITS_BEGIN)
+    end = text.index(CREDITS_END)
+    return text[:start] + "\n" + credits_block() + "\n" + text[end:]
 
 
 def firmware_rows(boards: list[dict]) -> list[str]:
@@ -634,18 +663,36 @@ def display_path(path: Path) -> str:
         return str(path)
 
 
+def stale_targets() -> list[Path]:
+    """Files that no longer match what the data would render."""
+    stale = []
+    page = build()
+    if not TARGET.exists() or TARGET.read_text(encoding="utf-8") != page:
+        stale.append(TARGET)
+    readme = README.read_text(encoding="utf-8") if README.exists() else ""
+    if not readme or render_readme(readme) != readme:
+        stale.append(README)
+    return stale
+
+
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
-    text = build()
+    page = build()
+    readme = README.read_text(encoding="utf-8")
+    rendered = render_readme(readme)
     if "--check" in args:
-        current = TARGET.read_text(encoding="utf-8") if TARGET.exists() else ""
-        if current != text:
-            print(f"{display_path(TARGET)} is out of date; run python tools/build_compat.py")
+        stale = stale_targets()
+        if stale:
+            for path in stale:
+                print(f"{display_path(path)} is out of date; run python tools/build_compat.py")
             return 1
-        print(f"{display_path(TARGET)} matches the data")
+        print("docs/HARDWARE.md and the README credit table match the data")
         return 0
-    TARGET.write_text(text, encoding="utf-8", newline="\n")
+    TARGET.write_text(page, encoding="utf-8", newline="\n")
     print(f"wrote {display_path(TARGET)}")
+    if rendered != readme:
+        README.write_text(rendered, encoding="utf-8", newline="\n")
+        print(f"wrote {display_path(README)} (toolhead credit table)")
     return 0
 
 

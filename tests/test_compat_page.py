@@ -52,6 +52,38 @@ class CompatPageTests(unittest.TestCase):
             finally:
                 build_compat.TARGET = original
 
+    def test_readme_credit_table_matches_the_catalog(self):
+        text = build_compat.README.read_text(encoding="utf-8")
+        self.assertEqual(
+            build_compat.render_readme(text),
+            text,
+            "run python tools/build_compat.py after changing data/toolhead_designs.json",
+        )
+
+    def test_readme_credit_table_lists_every_design(self):
+        text = build_compat.README.read_text(encoding="utf-8")
+        for design in self.designs:
+            self.assertIn(
+                f"| {build_compat.escape(design['name'])} |",
+                text,
+                f"{design['id']} is missing from the README credit table",
+            )
+
+    def test_check_mode_fails_when_the_readme_table_is_stale(self):
+        original = build_compat.README
+        with tempfile.TemporaryDirectory() as tmp:
+            stale = Path(tmp) / "README.md"
+            stale.write_text(
+                f"{build_compat.CREDITS_BEGIN}\n| Design |\n{build_compat.CREDITS_END}\n",
+                encoding="utf-8",
+            )
+            build_compat.README = stale
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(build_compat.main(["--check"]), 1)
+            finally:
+                build_compat.README = original
+
     def test_every_option_is_listed(self):
         text = build_compat.build()
         for item in [*self.boards, *self.toolheads, *self.adapters, *self.printers, *self.probes, *self.designs]:
