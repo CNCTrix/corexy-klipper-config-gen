@@ -69,7 +69,7 @@ Updated: 2026-12-07
 - `AGENTS.md` 5 states these identity and private-data rules for every session.
 
 - Actions re-pinned 2026-12-08 to their current majors: `checkout` v7.0.1, `setup-python` and
-  `setup-node` v7.1.0, `upload-artifact` v7.0.2, `setup-qemu` v4.4.0, plus `@playwright/test`
+  `setup-node` v7.2.0, `upload-artifact` v7.0.2, `setup-qemu` v4.4.0, plus `@playwright/test`
   1.65.2. `tests/test_github.py` now requires a 40-hex SHA plus a version comment on every
   `uses:` line in every workflow and every `action.yml`/`action.yaml` anywhere in
   the tree (dependency and cache directories skipped), rather than on one literal
