@@ -18,6 +18,9 @@ plus an optional separate file of essential start macros. You do not need to und
 - 250/300/350 mm bed presets or any custom size
 - Eighteen mainboards, twenty-four toolhead electronics boards, 46 mechanical toolhead designs
 - Eight probe types, including BLTouch, Beacon, Cartographer, no-probe and stall homing
+- A 101-machine catalog in `data/machines.json` (90 cartesian, 11 corexy) with boards
+  and pin maps, imported from the catalog repository; it is data today, not yet a
+  generation path
 - Full details are in the sections below and in [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md)
 
 ## Using it from a phone vs a computer
@@ -91,7 +94,7 @@ steps a phone cannot manage comfortably:
 9. Calibrate probe offset, PID, rotation distances, bed mesh, input shaper and
    pressure advance, then configure your slicer.
 10. Optional on a PC: edit `data/*.json` to add hardware, run
-    `python -m unittest discover -s tests -v`, or generate the full 288-bundle
+    `python3 -m pytest tests -q`, or generate the full 864-bundle
     matrix with `python generate.py --matrix`.
 
 You can also trigger the Actions form from a PC, but the local CLI is faster and
@@ -137,12 +140,21 @@ no network. The cached copy is refreshed on the next online load.
 Before anything is called ready, GitHub runs:
 
 - **Spec audit** — asserts documented hardware facts (NEMA 14 pancake = 200 steps, printer Z-motor counts, bed/Z geometry, probe list, CAN capability)
-- **Python tests** — 200+ tests covering generation, compatibility pairs, probes, homing, references and web-form assets
+- **Python tests** — 416 tests (405 passed, 11 skipped) covering generation, compatibility pairs, probes,
+  homing, references, schemas, the machine catalog, the Klipper corpus and web-form
+  assets
 - **Compatibility page drift check** — `tools/build_compat.py --check` fails when `docs/HARDWARE.md` falls behind `data/*.json`
 - **Catalog schemas** — `tools/gen_schemas.py --check` fails when `schemas/*.schema.json` is stale, and the tests validate every catalog, so a mistyped key or wrong type fails instead of being ignored
 - **Source link check** — `tools/check_sources.py` fetches every `sources[]` URL in `data/*.json` and fails on 404/410 or a network error, and requires every reference file to exist; hosts that block automated requests need a reason in `tools/source_link_allowlist.json`. Runs weekly (Mondays) and on demand via [`.github/workflows/source-links.yml`](.github/workflows/source-links.yml)
 - **Klipper config parser** — parses every `--matrix` bundle plus every toolhead, connection, design, component, probe and homing choice with Klipper's own `ConfigFileReader` on Linux, and fails on repeated sections or options
 - **Klipper config loader** — builds a protocol dictionary for every mainboard MCU and every toolhead chip, then loads all 864 `--matrix` bundles and every toolhead board through `klippy` in batch mode, so requirements a syntax parse cannot see (such as `axis:` on a `generic_cartesian` carriage) fail CI
+- **Golden bundles** — the four bundles in `tests/golden/` must stay byte-identical, so
+  output cannot drift while profiles are added
+- **Klipper config corpus** — 228 upstream configs through this reader and through
+  Klipper's `ConfigFileReader`; `tools/corpus_check.py` classifies the five only
+  Klipper merges (duplicate sections)
+- **Machine catalog** — `tools/import_catalog.py --check` fails when
+  `data/machines.json` drifts from the catalog repository
 - **Browser tests** — the form served exactly like GitHub Pages, in desktop Chromium, iPhone/WebKit and Android/Pixel emulation
 - **Cross-platform tests** — Ubuntu, Ubuntu ARM, macOS and Windows
 - **Live smoke test** — checks every deployed file on the real Pages URL returns HTTP 200 after each deployment
@@ -250,15 +262,15 @@ Pages, Vercel, or a local `python -m http.server` for testing).
    (`--frame-inner-x/y`, `--toolhead-width/depth` and the rest) to add or update
    the fit check. Other selection flags passed alongside `--from-manifest` are
    rejected rather than silently ignored.
-9. Follow [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md): install Klipper and a web UI,
+10. Follow [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md): install Klipper and a web UI,
    flash firmware for each MCU, find serial IDs/CAN UUIDs and copy the bundle into
    `~/printer_data/config/`.
-9. Fill the placeholders listed at the top of `printer.cfg` and in `manifest.json`.
-10. Run `FIRMWARE_RESTART` and `STATUS`, then work through `VERIFY.md` before
+11. Fill the placeholders listed at the top of `printer.cfg` and in `manifest.json`.
+12. Run `FIRMWARE_RESTART` and `STATUS`, then work through `VERIFY.md` before
     homing or heating.
-11. Calibrate: probe, PID, rotation distances, bed mesh, input shaper and pressure
+13. Calibrate: probe, PID, rotation distances, bed mesh, input shaper and pressure
     advance. Set your slicer to call the generated `PRINT_START`/`PRINT_END`.
-12. To support new hardware, edit the JSON files in `data/` and regenerate — see
+14. To support new hardware, edit the JSON files in `data/` and regenerate — see
     [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md).
 
 ## Quick start
@@ -328,7 +340,7 @@ python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
 
 # Every mainboard/geometry combination, and the test suite
 python generate.py --matrix --out out/matrix
-python -m unittest discover -s tests -v
+python3 -m pytest tests -q
 ```
 
 Requires Python 3.10+. No third-party packages.
@@ -347,13 +359,13 @@ Requires Python 3.10+. No third-party packages.
 | Probe/sensing | `--probe`, `--probe-pin`, `--probe-control-pin`, `--probe-x-offset`, `--probe-y-offset` |
 | Homing | `--xy-homing endstop\|sensorless`, `--z-homing endstop\|probe`, `--xy-diag-x`, `--xy-diag-y`, `--z-endstop-x`, `--z-endstop-y` |
 | Power and wiring | `--bed-power ac\|dc`, `--bed-watts`, `--hotend-watts`, `--psu-voltage 24\|48`, `--mains <id>`, `--xy-motor-mount chamber\|outside` |
+| Output/testing | `--list`, `--out`, `--from-manifest`, `--no-starters`, `--bed-soak`, `--matrix`, `--fail-on-errors`, `--strict`, `--explain`, `--version` |
 
 `--toolhead-clearance` takes `name,left,right,front,back[,height]` in millimetres, measured from the nozzle to each carriage edge with the fans, probe and cable chain fitted; repeat it for each toolhead. `--chamber-item` takes `name,wall,width,depth,height[,quantity]`, where wall is `left`, `right`, `front`, `rear`, `floor`, `ceiling` or `external`; repeat it for a PTC heater, filter, fan, CPAP blower or other equipment. Wall items add their protrusion to the required opening, while external items are recorded but not counted inside the chamber.
 
 `--mains` names the wall supply the build will run on, so the AC bed parts and the PSU note match it: `na_120_60` (default), `na_240_60`, `eu_230_50`, `jp_100_50`, `jp_100_60`, `tw_110_60`, `kr_220_60`, `br_127_60` (see `--list`). The bed wattage is taken as the heater's rating at that voltage.
 
 Build variables: `--enclosed` says the printer lives in an enclosure, and `--chamber-temp <°C>` gives the chamber's peak air temperature (-20–100). The default `--xy-motor-mount chamber` clears the warning when both X/Y motors publish an ambient rating covering that temperature. A chamber-rated Class H motor that publishes no ambient rating gets a documented 60 °C engineering allowance; above 60 °C it warns, because insulation class alone is not an ambient rating. `--xy-motor-mount outside` declares that the motors sit outside the heated volume, for example on rails extended through the chamber wall, so the chamber check does not apply: measure the air at the motors and keep it within their rating. Supplies are always sized at the 80 % load rule. `--bed-thermistor <id>` writes a real `[heater_bed] sensor_type` instead of the placeholder, `--xy-pulley 16|20` sets the XY `rotation_distance` for the pulley you actually have (20T is the profile default), and `--filament 1.75|2.85` sets `filament_diameter` (default 1.75 mm). `--list` prints the thermistor ids.
-| Output/testing | `--list`, `--out`, `--from-manifest`, `--no-starters`, `--bed-soak`, `--matrix`, `--fail-on-errors`, `--strict`, `--explain`, `--version` |
 
 ## Mainboards and firmware
 
@@ -375,6 +387,8 @@ Build variables: `--enclosed` says the printer lives in an enclosure, and `--cha
 | Mellow Fly-Super8 | STM32F407 / 32KiB / 8MHz | verified |
 | Mellow Fly-Super8 Pro (H723) | STM32H723 / 128KiB / 25MHz | verified |
 | Fysetc Spider v3.0 | STM32F446 / 32KiB / 12MHz | verified |
+| FYSETC Spider King | STM32F407 / 32KiB / 8MHz | verified |
+| Mellow Fly 9 (Flyboard FLY407ZG) | STM32F407 / 32KiB / 8MHz | verified |
 
 ## Toolhead wiring
 
@@ -550,6 +564,7 @@ generate.py              CLI
 corexycfg/
   model.py               data loading, selection resolution, validation
   render.py              printer.cfg, essential_macros.cfg, FIRMWARE.md, VERIFY.md and WIRING_AND_BOM.md generation
+  geometry.py            bed, gantry and leveling geometry
   validate.py            structural and compatibility checks
 data/
   printers.json          printer families, revisions, geometry tables
@@ -560,19 +575,37 @@ data/
   motion_motors.json     X/Y/Z stepper motors and their rated currents
   motor_vendors.json     motor manufacturers and their NEMA lineups (reference)
   probes.json            probe/sensor definitions
+  machines.json          101 prebuilt machines (imported catalog, not yet used)
+  can_adapters.json      USB-to-CAN adapters
+  thermistors.json       bed and hotend thermistors
+  mains.json             wall supplies
+schemas/                 generated JSON schemas, one per catalog
+tools/                   import_catalog, corpus_check, build_compat, gen_schemas,
+                         check_sources, sync_docs, klipper_dicts, accel_check,
+                         host_check.sh, clone_klipper.sh
 reference/               downloaded upstream configs (provenance only)
 docs/
   index.html             guided phone-friendly form (GitHub Pages entry point)
   app.js                 Pyodide runner and step logic
+  sw.js                  offline cache for the form
+  data/, corexycfg/      runtime copy of the catalogs and generator, kept in sync
+                         by tests/test_web_form.py
   styles.css             mobile layout
   RESEARCH.md            sources, firmware matrix, risks
   DATA_MODEL.md          schema and extension guide
   HOST_SETUP.md          installation and commissioning guide
   HARDWARE.md            generated hardware page: printers, boards, firmware,
                          toolheads, adapters, probes, designs, components
-tests/                   unit, pairwise-compatibility, probe, homing and web-form tests
+tests/                   pytest suite, golden bundles and Playwright browser tests
 .github/workflows/
+  test.yml               cross-platform suite (Linux, ARM, macOS, Windows)
+  browser-tests.yml      Playwright: desktop Chromium, iPhone WebKit, Android
+  klipper-floor.yml      parse and load every bundle against a pinned Klipper
+  klipper-latest.yml     same against Klipper master (scheduled drift check)
+  source-links.yml       weekly source URL check; source-links-pr.yml on demand
+  live-smoke.yml         every published Pages file returns HTTP 200
   generate.yml           browser/iOS form that runs the generator and uploads a bundle
+  generate-advanced.yml  paste any full CLI argument string
 .devcontainer/
   devcontainer.json      Python Codespaces environment
 out/                     generated bundles (git-ignored)
@@ -595,7 +628,7 @@ README.md, LICENSE, .gitignore
 | [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md) | End-to-end host, firmware, CAN, calibration and first-print guide. |
 | [`docs/HARDWARE.md`](docs/HARDWARE.md) | Generated hardware reference: printers and bed sizes, mainboards with every firmware option and AWD support, toolhead boards and their firmware, the board x toolhead matrix, USB-to-CAN adapters, probes and homing, all toolhead designs with their extruder/hotend options, the mechanical components, the motor vendors and their lineups, each mainboard's first source, and the date of the last weekly source check. Regenerate with `python tools/build_compat.py`. |
 | [`reference/`](reference/) | Downloaded upstream configs (Klipper, Voron Design, BTT, Mellow, LDO, FYSETC). Reference only — do not hand-edit. |
-| [`tests/`](tests/) | Unit, compatibility, probe, homing and variables-audit tests (every flag, data key and manifest field); run with `python -m unittest discover -s tests -v`. |
+| [`tests/`](tests/) | Unit, compatibility, probe, homing and variables-audit tests (every flag, data key and manifest field); run with `python3 -m pytest tests -q`. |
 | [`.github/workflows/generate.yml`](.github/workflows/generate.yml) | GitHub Actions form that runs the generator from a browser/iOS and uploads the bundle as an artifact. |
 | [`.devcontainer/devcontainer.json`](.devcontainer/devcontainer.json) | Codespaces Python environment for running the CLI interactively in a browser. |
 | [`docs/index.html`](docs/index.html) | Guided step-by-step web form that runs the generator in your browser with Pyodide. |
@@ -770,8 +803,9 @@ as the end G-code.
 
 ## Publishing
 
-GitHub Pages is configured from the `/docs` folder. Pushing changes to `main`
-updates the live form. The runtime copies in `docs/` must match the root
+GitHub Pages serves the `/docs` folder; pushing to `main` updates the live form.
+Pages is not available on a private repository without a paid plan, so this
+repository is public — the rest of the workspace stays private. The runtime copies in `docs/` must match the root
 generator; `tests/test_web_form.py` enforces that.
 
 ## License
