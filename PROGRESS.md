@@ -161,18 +161,16 @@ Next: add the beginner field-help pass and the bring-up/tuning split; the frame 
   config that parsed before stops parsing, or if the corpus grows without the
   baseline being refreshed (6 tests, ~3 s, skips cleanly with no checkout).
 - Result: **project reader 223 ok / 5 failed, Klipper 228 ok / 0 failed**.
-- The 5 failures are one classified form, `duplicate-section`, all merged by
-  Klipper because its parser uses `RawConfigParser(strict=False)`:
-  `generic-duet3-6hc.cfg`, `generic-duet3-6xd.cfg`,
-  `generic-ldo-leviathan-v1.2.cfg`, `sample-glyphs.cfg`, `sample-lcd.cfg`. The
-  strictness is deliberate for *generated* configs (`test_klipper_parse` asserts
-  no repeated section), so if the generator ever ingests a user config it needs a
-  lenient mode rather than a relaxed default.
-- Also measured across the corpus: 107 files repeat an option inside one section
-  (Klipper merges last-wins; the project reader keeps both and models no
-  precedence), 10 files carry jinja2 inside `gcode:` macro bodies (opaque to both
-  readers), 0 files use `[include ...]`, and 2 placeholders (`example.cfg`,
-  `example-extras.cfg`) have no sections at all.
+- The 5 failures are one classified form, `duplicate-section`, merged by Klipper
+  because it parses with `RawConfigParser(strict=False)`: `generic-duet3-6hc.cfg`,
+  `generic-duet3-6xd.cfg`, `generic-ldo-leviathan-v1.2.cfg`, `sample-glyphs.cfg`,
+  `sample-lcd.cfg`. Strictness is deliberate for *generated* configs
+  (`test_klipper_parse` asserts no repeated section), so ingesting a user config
+  would need a lenient mode, not a relaxed default.
+- Also measured: 107 files repeat an option inside a section (Klipper merges
+  last-wins, this reader keeps both), 10 carry jinja2 in `gcode:` bodies, 0 use
+  `[include ...]`, and 2 placeholders (`example.cfg`, `example-extras.cfg`) have
+  no sections.
 
 ## 2026-12-08 machine catalog imported
 
