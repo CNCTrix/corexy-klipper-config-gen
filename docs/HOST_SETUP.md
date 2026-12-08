@@ -182,5 +182,6 @@ commit CI builds its MCU dictionaries from. Boards whose reference config uses
 `[lis3dh]` or the AWD carriages need that version or newer. The weekly
 `Klipper master drift` workflow runs the parser and loader against
 `Klipper3d/klipper` master, so an upstream change fails a job there instead of
-surfacing on a printer. Bump `PINNED` in `tools/clone_klipper.sh` and the commit
+surfacing on a printer; a failure opens or updates one tracking issue, and the
+next green run closes it. Bump `PINNED` in `tools/clone_klipper.sh` and the commit
 named here when a newer Klipper is verified.

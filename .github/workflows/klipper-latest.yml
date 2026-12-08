@@ -34,3 +34,77 @@ jobs:
           KLIPPER_DICTS: ${{ runner.temp }}/dicts
           KLIPPER_REQUIRE_LOAD: "1"
         run: python tests/test_klipper_load.py -v
+
+  report-failure:
+    name: Open or update the drift issue
+    needs: latest
+    if: failure()
+    runs-on: ubuntu-latest
+    # The repository default is read-only; this job needs to write one issue.
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: "Klipper master drift: the configs no longer load on master"
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          number=$(gh issue list --state open \
+            --search 'in:title "Klipper master drift"' \
+            --json number --jq '.[0].number // empty')
+          body=$(printf '%s\n' \
+            "The weekly Klipper drift run failed: the generated configs no longer load on the tip of master." \
+            "" \
+            "- Run: $RUN_URL" \
+            "- Meaning: upstream changed and this repository has not caught up yet." \
+            "- Scope: parser and loader results only; no printer, heater or motion behaviour was tested." \
+            "" \
+            "The next green drift run closes this issue automatically.")
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+            echo "::error::Klipper drift failed on master; added to issue #$number"
+          else
+            gh issue create --title "$TITLE" --body "$body"
+            echo "::error::Klipper drift failed on master; opened a tracking issue"
+          fi
+
+  report-success:
+    name: Close the drift issue when the run is green
+    needs: latest
+    if: success()
+    runs-on: ubuntu-latest
+    # Reading one issue and closing it needs write access the repository default
+    # does not grant.
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Close any open drift issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          numbers=$(gh issue list --state open \
+            --search 'in:title "Klipper master drift"' \
+            --json number --jq '.[].number')
+          if [ -z "$numbers" ]; then
+            echo "No open drift issue; nothing to close."
+            exit 0
+          fi
+          body=$(printf '%s\n' \
+            "The weekly Klipper drift run is green again: the generated configs load on the tip of master." \
+            "" \
+            "- Run: $RUN_URL" \
+            "- Meaning: the failure this issue tracked no longer reproduces." \
+            "- Scope: parser and loader results only; no printer, heater or motion behaviour was tested.")
+          for number in $numbers; do
+            gh issue comment "$number" --body "$body"
+            gh issue close "$number" --reason completed
+            echo "Closed drift issue #$number; a later failure opens a new one."
+          done

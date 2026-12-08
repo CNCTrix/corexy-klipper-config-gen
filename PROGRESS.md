@@ -77,6 +77,10 @@ Updated: 2026-12-07
   exists here yet).
   Cross-platform, browser, Klipper floor, live-smoke and Pages runs are green on `6894b5f`.
 
+- The weekly `klipper-latest.yml` master-drift run opens or comments on one tracking issue when
+  it fails and closes it on the next green run, so a red Monday cannot pass unnoticed;
+  `tests/test_github.py` fails if that alerting is removed.
+
 ## Bugs / known gaps
 
 - 48 V maps TMC5160 on Kraken, Leviathan, Octopus Pro, Manta M8P, Octopus Max EZ,

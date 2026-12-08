@@ -173,6 +173,17 @@ class GitHubTests(unittest.TestCase):
         )
         self.assertIn("--latest", drift)
         self.assertIn("cron:", drift)
+        # A red scheduled run must not be silent, and a green one must clear it:
+        # the failure job opens or updates an issue, the success job closes it.
+        for token in (
+            "if: failure()",
+            "issues: write",
+            "gh issue create",
+            "gh issue comment",
+            "if: success()",
+            "gh issue close",
+        ):
+            self.assertIn(token, drift)
         guide = (self.root / "docs/HOST_SETUP.md").read_text(encoding="utf-8")
         self.assertIn(pinned.group(1)[:7], guide)
 
