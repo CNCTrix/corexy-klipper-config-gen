@@ -151,3 +151,25 @@ Next: add the beginner field-help pass and the bring-up/tuning split; the frame 
   existing output cannot drift while profiles are added.
 - Then use Klipper's 228 configs as a parser regression corpus, which is the
   cheapest way to find config forms this generator mishandles.
+
+## 2026-12-08 Klipper config corpus harness
+
+- `tools/corpus_check.py` runs upstream Klipper's `config/` tree through two
+  readers: this repo's `corexycfg.validate._parse_sections` and Klipper's own
+  `klippy.configfile.ConfigFileReader` as the oracle. `tools/corpus_baseline.json`
+  records the outcome for all 228 files; `tests/test_klipper_corpus.py` fails if a
+  config that parsed before stops parsing, or if the corpus grows without the
+  baseline being refreshed (6 tests, ~3 s, skips cleanly with no checkout).
+- Result: **project reader 223 ok / 5 failed, Klipper 228 ok / 0 failed**.
+- The 5 failures are one classified form, `duplicate-section`, all merged by
+  Klipper because its parser uses `RawConfigParser(strict=False)`:
+  `generic-duet3-6hc.cfg`, `generic-duet3-6xd.cfg`,
+  `generic-ldo-leviathan-v1.2.cfg`, `sample-glyphs.cfg`, `sample-lcd.cfg`. The
+  strictness is deliberate for *generated* configs (`test_klipper_parse` asserts
+  no repeated section), so if the generator ever ingests a user config it needs a
+  lenient mode rather than a relaxed default.
+- Also measured across the corpus: 107 files repeat an option inside one section
+  (Klipper merges last-wins; the project reader keeps both and models no
+  precedence), 10 files carry jinja2 inside `gcode:` macro bodies (opaque to both
+  readers), 0 files use `[include ...]`, and 2 placeholders (`example.cfg`,
+  `example-extras.cfg`) have no sections at all.

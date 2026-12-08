@@ -1,0 +1,3231 @@
+{
+  "corpus": "klipper/config",
+  "count": 228,
+  "klipper_available": true,
+  "results": [
+    {
+      "file": "example-cartesian.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 7
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 7
+      }
+    },
+    {
+      "file": "example-corexy.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "example-corexz.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "example-delta.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "example-deltesian.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 7
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 7
+      }
+    },
+    {
+      "file": "example-extras.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 0
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 0
+      }
+    },
+    {
+      "file": "example-generic-caretesian.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 16
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 16
+      }
+    },
+    {
+      "file": "example-hybrid-corexy.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "example-hybrid-corexz.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "example-polar.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "example-rotary-delta.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "example-winch.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "example.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 0
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 0
+      }
+    },
+    {
+      "file": "generic-I3DBEEZ9.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "generic-alligator-r2.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 11
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 11
+      }
+    },
+    {
+      "file": "generic-alligator-r3.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "generic-archim2.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 14
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 14
+      }
+    },
+    {
+      "file": "generic-azteeg-x5-mini-v3.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-bigtreetech-e3-rrf-v1.1.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 14
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 14
+      }
+    },
+    {
+      "file": "generic-bigtreetech-gtr.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 12
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 12
+      }
+    },
+    {
+      "file": "generic-bigtreetech-manta-e3ez.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-bigtreetech-manta-m4p.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-bigtreetech-manta-m5p.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-bigtreetech-manta-m8p-v1.0.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-bigtreetech-manta-m8p-v1.1.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-bigtreetech-octopus-max-ez.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-bigtreetech-octopus-pro-v1.0.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-bigtreetech-octopus-pro-v1.1.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-bigtreetech-octopus-v1.1.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-bigtreetech-skr-2.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "generic-bigtreetech-skr-3.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-bigtreetech-skr-cr6-v1.0.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 13
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 13
+      }
+    },
+    {
+      "file": "generic-bigtreetech-skr-e3-dip.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "generic-bigtreetech-skr-e3-turbo.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 15
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 15
+      }
+    },
+    {
+      "file": "generic-bigtreetech-skr-mini-e3-v1.0.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 14
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 14
+      }
+    },
+    {
+      "file": "generic-bigtreetech-skr-mini-e3-v1.2.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 14
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 14
+      }
+    },
+    {
+      "file": "generic-bigtreetech-skr-mini-e3-v2.0.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 15
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 15
+      }
+    },
+    {
+      "file": "generic-bigtreetech-skr-mini-e3-v3.0.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 15
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 15
+      }
+    },
+    {
+      "file": "generic-bigtreetech-skr-mini-mz.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 16
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 16
+      }
+    },
+    {
+      "file": "generic-bigtreetech-skr-mini.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "generic-bigtreetech-skr-pico-v1.0.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 16
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 16
+      }
+    },
+    {
+      "file": "generic-bigtreetech-skr-pro.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "generic-bigtreetech-skr-v1.1.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-bigtreetech-skr-v1.3.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-bigtreetech-skr-v1.4.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-cramps.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "generic-creality-v4.2.10.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "generic-creality-v4.2.7.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-duet2-duex.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 35
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 34
+      }
+    },
+    {
+      "file": "generic-duet2-maestro.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 15
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 15
+      }
+    },
+    {
+      "file": "generic-duet2.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 12
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 12
+      }
+    },
+    {
+      "file": "generic-duet3-6hc.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 14
+      },
+      "project": {
+        "errors": [
+          "line 140: duplicate section [heater_fan heatbreak_fan]"
+        ],
+        "ok": false,
+        "reasons": [
+          "duplicate-section"
+        ],
+        "sections": 14
+      }
+    },
+    {
+      "file": "generic-duet3-6xd.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [
+          "line 96: duplicate section [heater_fan heatbreak_fan]"
+        ],
+        "ok": false,
+        "reasons": [
+          "duplicate-section"
+        ],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-duet3-mini.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 15
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 15
+      }
+    },
+    {
+      "file": "generic-einsy-rambo.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 14
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 14
+      }
+    },
+    {
+      "file": "generic-flyboard.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "generic-fysetc-cheetah-v1.1.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 13
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 13
+      }
+    },
+    {
+      "file": "generic-fysetc-cheetah-v1.2.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 14
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 14
+      }
+    },
+    {
+      "file": "generic-fysetc-cheetah-v2.0.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 15
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 15
+      }
+    },
+    {
+      "file": "generic-fysetc-f6.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "generic-fysetc-s6-v2.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-fysetc-s6.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-fysetc-spider.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-gt2560.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-ldo-leviathan-v1.2.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 12
+      },
+      "project": {
+        "errors": [
+          "line 137: duplicate section [tmc2209 stepper_z]"
+        ],
+        "ok": false,
+        "reasons": [
+          "duplicate-section"
+        ],
+        "sections": 12
+      }
+    },
+    {
+      "file": "generic-mellow-fly-cdy-v3.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-mellow-fly-e3-v2.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 16
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 16
+      }
+    },
+    {
+      "file": "generic-mellow-fly-gemini-v1.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-mellow-fly-gemini-v2.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-mellow-super-infinty-hv.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "generic-melzi.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "generic-mightyboard.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 16
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 16
+      }
+    },
+    {
+      "file": "generic-mini-rambo.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 13
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 13
+      }
+    },
+    {
+      "file": "generic-minitronics1.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-mks-monster8.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 11
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 11
+      }
+    },
+    {
+      "file": "generic-mks-robin-e3.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 12
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 12
+      }
+    },
+    {
+      "file": "generic-mks-robin-nano-v1.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "generic-mks-robin-nano-v2.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-mks-robin-nano-v3.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-mks-rumba32-v1.0.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-mks-sgenl.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-printrboard-g2.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 15
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 15
+      }
+    },
+    {
+      "file": "generic-printrboard.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "generic-prusa-buddy.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 15
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 15
+      }
+    },
+    {
+      "file": "generic-radds.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "generic-rambo.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 12
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 12
+      }
+    },
+    {
+      "file": "generic-ramps.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "generic-re-arm.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "generic-remram.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 14
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 13
+      }
+    },
+    {
+      "file": "generic-replicape.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 12
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 12
+      }
+    },
+    {
+      "file": "generic-rumba.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "generic-ruramps-v1.3.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "generic-simulavr.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "generic-smoothieboard.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 11
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 11
+      }
+    },
+    {
+      "file": "generic-th3d-ezboard-lite-v1.2.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 13
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 13
+      }
+    },
+    {
+      "file": "generic-th3d-ezboard-v2.0.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 13
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 13
+      }
+    },
+    {
+      "file": "generic-ultimaker-ultimainboard-v2.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 12
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 12
+      }
+    },
+    {
+      "file": "kit-voron2-250mm.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 24
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 24
+      }
+    },
+    {
+      "file": "kit-zav3d-2019.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 12
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 12
+      }
+    },
+    {
+      "file": "printer-adimlab-2018.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 13
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 13
+      }
+    },
+    {
+      "file": "printer-alfawise-u30-2018.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-anet-a4-2018.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "printer-anet-a8-2017.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-anet-a8-2019.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-anet-e10-2018.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-anet-e16-2019.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-anycubic-4max-2018.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 14
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 14
+      }
+    },
+    {
+      "file": "printer-anycubic-4maxpro-2.0-2021.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 17
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 17
+      }
+    },
+    {
+      "file": "printer-anycubic-i3-mega-2017.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 11
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 11
+      }
+    },
+    {
+      "file": "printer-anycubic-kobra-go-2022.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 14
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 14
+      }
+    },
+    {
+      "file": "printer-anycubic-kobra-plus-2022.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 23
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 23
+      }
+    },
+    {
+      "file": "printer-anycubic-kossel-2016.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "printer-anycubic-kossel-plus-2017.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 12
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 12
+      }
+    },
+    {
+      "file": "printer-anycubic-vyper-2021.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 19
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 19
+      }
+    },
+    {
+      "file": "printer-artillery-genius-pro-2022.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 14
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 14
+      }
+    },
+    {
+      "file": "printer-artillery-sidewinder-x2-2022.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 17
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 17
+      }
+    },
+    {
+      "file": "printer-artillery-sidewinder-x3-plus-2024.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 17
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 17
+      }
+    },
+    {
+      "file": "printer-biqu-b1-se-plus-2022.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 20
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 20
+      }
+    },
+    {
+      "file": "printer-biqu-bx-2021.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 31
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 31
+      }
+    },
+    {
+      "file": "printer-bq-hephestos-2014.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "printer-creality-cr10-2017.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-creality-cr10-smart-pro-2022.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 16
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 16
+      }
+    },
+    {
+      "file": "printer-creality-cr10-v3-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 13
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 13
+      }
+    },
+    {
+      "file": "printer-creality-cr10mini-2017.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-creality-cr10s-2017.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-creality-cr10s-pro-v2-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 15
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 15
+      }
+    },
+    {
+      "file": "printer-creality-cr20-2018.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-creality-cr20-pro-2019.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 12
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 12
+      }
+    },
+    {
+      "file": "printer-creality-cr30-2021.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 17
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 17
+      }
+    },
+    {
+      "file": "printer-creality-cr5pro-ht-2022.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 18
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 18
+      }
+    },
+    {
+      "file": "printer-creality-cr6se-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 13
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 13
+      }
+    },
+    {
+      "file": "printer-creality-cr6se-2021.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 13
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 13
+      }
+    },
+    {
+      "file": "printer-creality-ender2-2017.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-creality-ender2pro-2021.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "printer-creality-ender2pro-hc32-2022.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-creality-ender3-2018.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "printer-creality-ender3-s1-2021.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 15
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 15
+      }
+    },
+    {
+      "file": "printer-creality-ender3-s1plus-2022.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 14
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 14
+      }
+    },
+    {
+      "file": "printer-creality-ender3-v2-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "printer-creality-ender3-v2-neo-2022.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 14
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 14
+      }
+    },
+    {
+      "file": "printer-creality-ender3max-2021.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "printer-creality-ender3pro-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-creality-ender5-2019.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-creality-ender5-s1-2023.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 16
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 16
+      }
+    },
+    {
+      "file": "printer-creality-ender5plus-2019.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 12
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 12
+      }
+    },
+    {
+      "file": "printer-creality-ender5pro-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-creality-ender6-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-creality-sermoonD1-2021.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-creality-sermoonV1-2022.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "printer-elegoo-neptune2-2021.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 12
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 12
+      }
+    },
+    {
+      "file": "printer-elegoo-neptune3-pro-2023.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 14
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 14
+      }
+    },
+    {
+      "file": "printer-eryone-er20-2021.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 19
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 19
+      }
+    },
+    {
+      "file": "printer-eryone-thinker-series-v2-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 14
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 14
+      }
+    },
+    {
+      "file": "printer-flashforge-creator-pro-2018.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 20
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 20
+      }
+    },
+    {
+      "file": "printer-flsun-q5-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "printer-flsun-qqs-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "printer-fokoos-odin5-f3-2021.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "printer-geeetech-301-2019.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 20
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 20
+      }
+    },
+    {
+      "file": "printer-geeetech-A10T-A20T-2021.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 18
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 18
+      }
+    },
+    {
+      "file": "printer-hiprecy-leo-2019.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 18
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 18
+      }
+    },
+    {
+      "file": "printer-kingroon-kp3s-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 11
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 11
+      }
+    },
+    {
+      "file": "printer-longer-lk4-pro-2019.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-longer-lk4x-2022.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 12
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 12
+      }
+    },
+    {
+      "file": "printer-lulzbot-mini1-2016.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 19
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 19
+      }
+    },
+    {
+      "file": "printer-lulzbot-mini2-2018.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 18
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 18
+      }
+    },
+    {
+      "file": "printer-lulzbot-taz6-2017.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 17
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 17
+      }
+    },
+    {
+      "file": "printer-lulzbot-taz6-dual-v3-2017.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 20
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 20
+      }
+    },
+    {
+      "file": "printer-makergear-m2-2012.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 15
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 15
+      }
+    },
+    {
+      "file": "printer-makergear-m2-2016.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 12
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 12
+      }
+    },
+    {
+      "file": "printer-micromake-d1-2016.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-modix-big60-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 24
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 24
+      }
+    },
+    {
+      "file": "printer-monoprice-mini-delta-2017.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 13
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 13
+      }
+    },
+    {
+      "file": "printer-monoprice-select-mini-v1-2016.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-monoprice-select-mini-v2-2018.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "printer-mtw-create-2015.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 16
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 16
+      }
+    },
+    {
+      "file": "printer-prusa-mini-plus-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 17
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 17
+      }
+    },
+    {
+      "file": "printer-ratrig-v-minion-2021.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 19
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 19
+      }
+    },
+    {
+      "file": "printer-robo3d-r2-2017.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 14
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 14
+      }
+    },
+    {
+      "file": "printer-seemecnc-rostock-max-v2-2015.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 14
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 14
+      }
+    },
+    {
+      "file": "printer-sovol-sv01-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "printer-sovol-sv05-2022.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 14
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 14
+      }
+    },
+    {
+      "file": "printer-sovol-sv06-2022.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 16
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 16
+      }
+    },
+    {
+      "file": "printer-sovol-sv06-plus-2023.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 16
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 16
+      }
+    },
+    {
+      "file": "printer-sunlu-s8-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 13
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 13
+      }
+    },
+    {
+      "file": "printer-sunlu-t3-2022.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 19
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 19
+      }
+    },
+    {
+      "file": "printer-tevo-flash-2018.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 14
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 14
+      }
+    },
+    {
+      "file": "printer-tevo-tarantula-pro-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "printer-tronxy-crux1-2022.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 14
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 14
+      }
+    },
+    {
+      "file": "printer-tronxy-p802e-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-tronxy-p802m-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-tronxy-x5s-2018.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "printer-tronxy-x5sa-pro-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 16
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 16
+      }
+    },
+    {
+      "file": "printer-tronxy-x5sa-v6-2019.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 16
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 16
+      }
+    },
+    {
+      "file": "printer-tronxy-x8-2018.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "printer-tronxy-xy-2-Pro-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 15
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 15
+      }
+    },
+    {
+      "file": "printer-twotrees-sapphire-plus-sp-5-v1-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 12
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 12
+      }
+    },
+    {
+      "file": "printer-twotrees-sapphire-plus-sp-5-v1.1-2021.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 12
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 12
+      }
+    },
+    {
+      "file": "printer-twotrees-sapphire-pro-sp-3-2020.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 11
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 11
+      }
+    },
+    {
+      "file": "printer-velleman-k8200-2013.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "printer-velleman-k8800-2017.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 16
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 16
+      }
+    },
+    {
+      "file": "printer-voxelab-aquila-2021.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "printer-wanhao-duplicator-6-2016.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 15
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 15
+      }
+    },
+    {
+      "file": "printer-wanhao-duplicator-9-2018.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 11
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 11
+      }
+    },
+    {
+      "file": "printer-wanhao-duplicator-i3-mini-2017.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "printer-wanhao-duplicator-i3-plus-2017.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "printer-wanhao-duplicator-i3-plus-mark2-2019.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "printer-wanhao-duplicator-i3-v2.1-2017.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "sample-aliases.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 6
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 6
+      }
+    },
+    {
+      "file": "sample-bigtreetech-ebb-canbus-v1.0.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 6
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 6
+      }
+    },
+    {
+      "file": "sample-bigtreetech-ebb-canbus-v1.1.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 6
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 6
+      }
+    },
+    {
+      "file": "sample-bigtreetech-ebb-canbus-v1.2.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 6
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 6
+      }
+    },
+    {
+      "file": "sample-bigtreetech-ebb-sb-canbus-v1.0.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 7
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 7
+      }
+    },
+    {
+      "file": "sample-bigtreetech-exp-mot.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 6
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 6
+      }
+    },
+    {
+      "file": "sample-bigtreetech-hermit-crab-canbus.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 7
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 7
+      }
+    },
+    {
+      "file": "sample-cartographer-v3.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 7
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 7
+      }
+    },
+    {
+      "file": "sample-corexyuv.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 20
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 20
+      }
+    },
+    {
+      "file": "sample-duet3-1lc.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 9
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 9
+      }
+    },
+    {
+      "file": "sample-glyphs.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 6
+      },
+      "project": {
+        "errors": [
+          "line 143: duplicate section [display_glyph bed]",
+          "line 162: duplicate section [display_glyph bed_heat1]",
+          "line 181: duplicate section [display_glyph bed_heat2]"
+        ],
+        "ok": false,
+        "reasons": [
+          "duplicate-section"
+        ],
+        "sections": 6
+      }
+    },
+    {
+      "file": "sample-huvud-v0.61.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 8
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 8
+      }
+    },
+    {
+      "file": "sample-idex.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "sample-lcd.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 3
+      },
+      "project": {
+        "errors": [
+          "line 33: duplicate section [display]",
+          "line 45: duplicate section [output_pin beeper]",
+          "line 57: duplicate section [display]",
+          "line 65: duplicate section [output_pin beeper]",
+          "line 80: duplicate section [display]",
+          "line 94: duplicate section [output_pin beeper]",
+          "line 102: duplicate section [display]",
+          "line 110: duplicate section [output_pin beeper]",
+          "line 117: duplicate section [display]",
+          "line 132: duplicate section [output_pin beeper]"
+        ],
+        "ok": false,
+        "reasons": [
+          "duplicate-section"
+        ],
+        "sections": 3
+      }
+    },
+    {
+      "file": "sample-macros.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 14
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 14
+      }
+    },
+    {
+      "file": "sample-mmu2s-diy.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 51
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 51
+      }
+    },
+    {
+      "file": "sample-multi-extruder.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 5
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 5
+      }
+    },
+    {
+      "file": "sample-multi-mcu.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 10
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 10
+      }
+    },
+    {
+      "file": "sample-probe-as-z-endstop.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 5
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 5
+      }
+    },
+    {
+      "file": "sample-pwm-tool.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 6
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 6
+      }
+    },
+    {
+      "file": "sample-raspberry-pi.cfg",
+      "klipper": {
+        "error": null,
+        "ok": true,
+        "sections": 6
+      },
+      "project": {
+        "errors": [],
+        "ok": true,
+        "reasons": [],
+        "sections": 6
+      }
+    }
+  ],
+  "schema_version": 1
+}
