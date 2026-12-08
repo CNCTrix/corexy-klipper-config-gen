@@ -27,7 +27,7 @@ class GitHubTests(unittest.TestCase):
             self.assertIn(token, workflow)
         self.assertRegex(
             workflow,
-            r"uses: actions/upload-artifact@[0-9a-f]{40} # v4",
+            r"uses: actions/upload-artifact@[0-9a-f]{40} # v\d+(\.\d+)*",
             "artifact upload must stay pinned by commit",
         )
 
