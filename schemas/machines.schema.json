@@ -1,0 +1,103 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer"
+    },
+    "description": {
+      "type": "string"
+    },
+    "machines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "maker": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "kinematics": {
+            "type": "string"
+          },
+          "xy_motors": {
+            "type": "integer"
+          },
+          "z_motors": {
+            "type": "integer"
+          },
+          "build_volume_mm": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "integer"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
+            "additionalProperties": false
+          },
+          "klipper_status": {
+            "type": "string"
+          },
+          "revision_count": {
+            "type": "integer"
+          },
+          "mainboards": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "has_pins": {
+            "type": "boolean"
+          },
+          "provenance_method": {
+            "type": "string"
+          },
+          "provenance_sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "build_volume_mm",
+          "has_pins",
+          "id",
+          "kinematics",
+          "klipper_status",
+          "mainboards",
+          "maker",
+          "model",
+          "provenance_method",
+          "provenance_sources",
+          "revision_count",
+          "xy_motors",
+          "z_motors"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "description",
+    "machines",
+    "schema_version"
+  ],
+  "additionalProperties": false
+}

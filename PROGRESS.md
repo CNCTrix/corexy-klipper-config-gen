@@ -173,3 +173,21 @@ Next: add the beginner field-help pass and the bring-up/tuning split; the frame 
   precedence), 10 files carry jinja2 inside `gcode:` macro bodies (opaque to both
   readers), 0 files use `[include ...]`, and 2 placeholders (`example.cfg`,
   `example-extras.cfg`) have no sections at all.
+
+## 2026-12-08 machine catalog imported
+
+- `tools/import_catalog.py` turns `klipper-machine-catalog/printers/*.json`
+  into `data/machines.json`: **101 machines** (90 cartesian, 11 corexy; 98
+  stock-board-capable, 3 open; 101 with a pin map). Validated by the generated
+  `schemas/machines.schema.json`, mirrored to `docs/data/` by `sync_docs.py`,
+  and `--check` fails when the file is stale, like `gen_schemas.py --check`.
+- Deliberately not merged into `data/printers.json`: those two entries are
+  parametric templates (motion defaults plus 250/300/350 geometry), while
+  catalog records are per-vendor with pins and one revision each. Mapping a
+  machine onto a template needs gantry corners, probe points and a park
+  position the catalog does not carry, and guessing would home to the wrong
+  place.
+- Data caveat: `creality-cr30-2021` publishes `z = 20000000` mm, a sentinel for
+  a continuous belt printer. Stored as published; any consumer must special-case
+  it rather than emit a 20 km axis. Nothing consumes this file yet: wiring
+  machines to templates touches `corexycfg/model.py` and `generate.py`.
