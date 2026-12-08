@@ -194,7 +194,6 @@ Next: add the beginner field-help pass and the bring-up/tuning split; the frame 
 
 ## 2026-12-08 README corrected
 
-- It described an older repo: `unittest` (the suite is pytest), "200+ tests"
-  (416), a 288-bundle matrix (864), 16 of 18 boards, and no machine catalog,
-  schemas, tools or corpus. Four tests police the headings, the Pages text and
-  every CLI flag, so only the facts moved.
+- It described an older repo: `unittest` (suite is pytest), "200+ tests" (416), a
+  288-bundle matrix (864), 16 of 18 boards, no machine catalog, schemas, tools or
+  corpus. Tests police headings and every CLI flag; only the facts moved.
