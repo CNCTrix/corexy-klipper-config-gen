@@ -71,7 +71,9 @@ Updated: 2026-12-07
 - Actions re-pinned 2026-12-08 to their current majors: `checkout` v7.0.1, `setup-python` and
   `setup-node` v7.1.0, `upload-artifact` v7.0.2, `setup-qemu` v4.4.0, plus `@playwright/test`
   1.65.2. `tests/test_github.py` now requires a 40-hex SHA plus a version comment on every
-  `uses:` line in every workflow, rather than on one literal `upload-artifact` line.
+  `uses:` line in every workflow and every composite `action.yml` under
+  `.github/actions/`, rather than on one literal `upload-artifact` line; local
+  `./` references are exempt (no such composite action exists here yet).
   Cross-platform, browser, Klipper floor, live-smoke and Pages runs are green on `6894b5f`.
 
 ## Bugs / known gaps
