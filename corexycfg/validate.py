@@ -232,7 +232,7 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
             and selection.probe["section"] not in sections
         ):
             missing.add(selection.probe["section"])
-        if selection.z_homing == "probe" and "safe_z_home" not in sections:
+        if selection.homing.z == "probe" and "safe_z_home" not in sections:
             # Probe homing needs a home_xy_position; a physical Z endstop homes in place.
             missing.add("safe_z_home")
         leveling_section = (
@@ -314,19 +314,19 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
                     f"{probe['name']} serial/UUID is a placeholder; fill it from your hardware"
                 )
             if probe.get("needs_control_pin") and "REPLACE_WITH" in (
-                selection.probe_control_pin or ""
+                selection.probe_settings.control_pin or ""
             ):
                 report.warnings.append("BLTouch control pin is a placeholder")
             if probe.get("id") == "sensorless":
                 report.warnings.append(
                     "Sensorless homing requires real diag pins and SGTHRS tuning"
                 )
-        if selection.xy_homing == "sensorless":
-            if "REPLACE_WITH" in selection.xy_diag_x or "REPLACE_WITH" in selection.xy_diag_y:
+        if selection.homing.xy == "sensorless":
+            if "REPLACE_WITH" in selection.homing.diag_x or "REPLACE_WITH" in selection.homing.diag_y:
                 report.warnings.append(
                     "XY sensorless homing uses placeholder DIAG pins; supply --xy-diag-x/y"
                 )
-        if selection.z_homing == "endstop" and selection.probe and selection.probe.get("virtual_endstop"):
+        if selection.homing.z == "endstop" and selection.probe and selection.probe.get("virtual_endstop"):
             report.warnings.append(
                 "Selected probe normally needs Z virtual-endstop homing; verify the physical Z endstop"
             )

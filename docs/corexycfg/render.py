@@ -288,8 +288,8 @@ def _mesh_layout(sel: Selection):
         return None, 0
     margin = 10.0
     bed_size = float(sel.bed)
-    probe_x = float(sel.probe_x_offset)
-    probe_y = float(sel.probe_y_offset)
+    probe_x = float(sel.probe_settings.x_offset)
+    probe_y = float(sel.probe_settings.y_offset)
     mesh_min_x = max(margin, margin + probe_x)
     mesh_max_x = min(bed_size - margin, float(sel.build_x) - margin + probe_x)
     mesh_min_y = max(margin, margin + probe_y)
@@ -323,12 +323,12 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     probe_cfg = sel.probe or {}
     probe_id = probe_cfg.get("id", "inductive")
     no_probe = probe_id in ("none", "sensorless")
-    virtual_probe = sel.z_homing == "probe"
+    virtual_probe = sel.homing.z == "probe"
     zero_homing_retract = probe_id in ("cartographer", "beacon")
     xy_virtual = {
         "x": f"tmc{int(str(_driver_type(driver, 'x')).replace('tmc', ''))}_stepper_x",
         "y": f"tmc{int(str(_driver_type(driver, 'y')).replace('tmc', ''))}_stepper_y",
-    } if sel.xy_homing == "sensorless" else {}
+    } if sel.homing.xy == "sensorless" else {}
 
     mesh_bounds, mesh_points = _mesh_layout(sel)
 
@@ -403,8 +403,8 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             if no_probe
             else "Bed mesh omitted: probe offsets leave no usable mesh area inside the bed."
         )
-    if sel.xy_homing == "sensorless":
-        if "REPLACE_WITH" in sel.xy_diag_x or "REPLACE_WITH" in sel.xy_diag_y:
+    if sel.homing.xy == "sensorless":
+        if "REPLACE_WITH" in sel.homing.diag_x or "REPLACE_WITH" in sel.homing.diag_y:
             warnings.append(
                 "XY uses TMC stall homing with placeholder diag pins; supply "
                 "--xy-diag-x/--xy-diag-y before homing."
@@ -412,7 +412,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         warnings.append(
             "Tune driver_SGTHRS / driver_SGT with SET_TMC_FIELD before relying on XY stall homing."
         )
-    if sel.z_homing == "endstop" and probe_cfg.get("virtual_endstop"):
+    if sel.homing.z == "endstop" and probe_cfg.get("virtual_endstop"):
         warnings.append(
             f"{probe_cfg['name']} normally requires Z virtual-endstop homing; "
             "confirm a physical Z endstop is wired."
@@ -426,7 +426,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         f"# Machine: {sel.name}",
         f"# Bed: {sel.bed}mm | Build area: {sel.build_x} x {sel.build_y} x {sel.build_z} mm",
         f"# Leveling: {sel.printer['leveling']} | Z motors: {sel.z_motors}",
-        f"# Homing: XY={sel.xy_homing} | Z={sel.z_homing} via {probe_cfg.get('name', 'probe')}",
+        f"# Homing: XY={sel.homing.xy} | Z={sel.homing.z} via {probe_cfg.get('name', 'probe')}",
         f"# Mainboard: {sel.board['name']} / {sel.variant['label']}",
         f"# Firmware: {sel.firmware['label']}",
         f"# Pin data confidence: {sel.board['confidence']}",
@@ -612,8 +612,8 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         out.append(
             _driver_section(
                 name, pins["e" if name == "e" else name], effective_driver,
-                sensorless=sel.xy_homing == "sensorless" and name in ("x", "y"),
-                diag_pin=sel.xy_diag_x if name == "x" else sel.xy_diag_y,
+                sensorless=sel.homing.xy == "sensorless" and name in ("x", "y"),
+                diag_pin=sel.homing.diag_x if name == "x" else sel.homing.diag_y,
             )
         )
     if th:
@@ -626,7 +626,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     out.extend([
         "[heater_bed]",
         f"heater_pin: {pins['bed']['heater_pin']}",
-        f"sensor_type: {(sel.bed_thermistor or {}).get('sensor_type') or THERMISTOR_PLACEHOLDER}",
+        f"sensor_type: {(sel.power.bed_thermistor or {}).get('sensor_type') or THERMISTOR_PLACEHOLDER}",
         f"sensor_pin: {pins['bed']['sensor_pin']}",
         "max_power: 0.6",
         "min_temp: 0",
@@ -665,8 +665,8 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             "[bltouch]",
             f"sensor_pin: {sensor}",
             f"control_pin: {control_pin or 'REPLACE_WITH_YOUR_BLTOUCH_CONTROL_PIN'}",
-            f"x_offset: {sel.probe_x_offset}",
-            f"y_offset: {sel.probe_y_offset}",
+            f"x_offset: {sel.probe_settings.x_offset}",
+            f"y_offset: {sel.probe_settings.y_offset}",
             "z_offset: 0",
             "speed: 10.0",
             "samples: 3",
@@ -677,8 +677,8 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         out.extend([
             "[beacon]",
             f"serial: {probe_cfg['serial_placeholder']}",
-            f"x_offset: {sel.probe_x_offset}",
-            f"y_offset: {sel.probe_y_offset}",
+            f"x_offset: {sel.probe_settings.x_offset}",
+            f"y_offset: {sel.probe_settings.y_offset}",
             "trigger_distance: 2",
             "# Calibrate with BEACON_CALIBRATE; set home_xy_position in [safe_z_home].",
             "",
@@ -687,8 +687,8 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         out.extend([
             "[cartographer]",
             "mcu: cartographer",
-            f"x_offset: {sel.probe_x_offset}",
-            f"y_offset: {sel.probe_y_offset}",
+            f"x_offset: {sel.probe_settings.x_offset}",
+            f"y_offset: {sel.probe_settings.y_offset}",
             "verbose: no",
             "# Calibrate with CARTOGRAPHER_CALIBRATE.",
             "",
@@ -711,8 +711,8 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         out.extend([
             "[probe]",
             f"pin: {probe_pin}",
-            f"x_offset: {sel.probe_x_offset}",
-            f"y_offset: {sel.probe_y_offset}",
+            f"x_offset: {sel.probe_settings.x_offset}",
+            f"y_offset: {sel.probe_settings.y_offset}",
             "z_offset: 0",
             "speed: 10.0",
             "samples: 3",
@@ -841,8 +841,8 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
 
     safe_x = min(float(sel.bed), float(sel.build_x)) / 2
     safe_y = min(float(sel.bed), float(sel.build_y)) / 2
-    home_command = "HOME_SEQ" if sel.xy_homing == "sensorless" else "G28"
-    if sel.xy_homing == "sensorless":
+    home_command = "HOME_SEQ" if sel.homing.xy == "sensorless" else "G28"
+    if sel.homing.xy == "sensorless":
         sequence = [
             "[gcode_macro HOME_SEQ]",
             "gcode:",
@@ -937,7 +937,7 @@ def render_macros_cfg(selection: Selection, generated_on: str | None = None) -> 
         if sel.printer["leveling"] == "quad_gantry_level"
         else "Z_TILT_ADJUST"
     )
-    home_command = "HOME_SEQ" if sel.xy_homing == "sensorless" else "G28"
+    home_command = "HOME_SEQ" if sel.homing.xy == "sensorless" else "G28"
     park_x, park_y = geometry["park"]
     out = [
         "# ===== Essential start macros and calibration starters - review and tune =====",
@@ -1131,11 +1131,11 @@ def render_firmware_md(selection: Selection) -> str:
         "",
         "## Homing",
         "",
-        f"- XY: {sel.xy_homing}",
-        f"- Z: {sel.z_homing}",
+        f"- XY: {sel.homing.xy}",
+        f"- Z: {sel.homing.z}",
         "- Order: home X/Y, bed centre, initial Z home, leveling, final Z home.",
     ]
-    if sel.xy_homing == "sensorless":
+    if sel.homing.xy == "sensorless":
         lines += [
             "- Sensorless homing uses TMC StallGuard DIAG pins. Tune `driver_SGTHRS` "
             "(TMC2209/2240) or `driver_SGT` (TMC5160) with `SET_TMC_FIELD`.",
@@ -1157,7 +1157,7 @@ def render_firmware_md(selection: Selection) -> str:
         else:
             lines += [
                 f"- Klipper section: [{sel.probe['section']}]",
-                f"- X/Y offsets: {sel.probe_x_offset}, {sel.probe_y_offset} mm (measure with PROBE_CALIBRATE)",
+                f"- X/Y offsets: {sel.probe_settings.x_offset}, {sel.probe_settings.y_offset} mm (measure with PROBE_CALIBRATE)",
                 f"- Source: {sel.probe['source']}",
             ]
         lines += [f"- {note}" for note in sel.probe.get("notes", [])]
@@ -1497,13 +1497,13 @@ def _leveling_geometry_lines(sel: Selection, bundle_dir: str) -> list[str]:
 
 def _motion_full_steps(sel: Selection, axis: str) -> str:
     """Steps per revolution for that axis: 400 on a 0.9 degree motor."""
-    motor = (sel.motion_motors or {}).get(axis) or {}
+    motor = (sel.motion.motors or {}).get(axis) or {}
     return str(motor.get("full_steps_per_rotation", "200"))
 
 
 def _motion_motor_summary(sel: Selection) -> str:
     """One line naming the X, Y and Z motors and their rated currents."""
-    motors = sel.motion_motors or {}
+    motors = sel.motion.motors or {}
     parts = [
         f"{axis.upper()} {motors[axis]['rated_current']} A"
         for axis in ("x", "y", "z")
@@ -1515,14 +1515,14 @@ def _motion_motor_summary(sel: Selection) -> str:
 def _chamber_celsius(sel: Selection) -> float | None:
     """The chamber temperature the user entered, or ``None``."""
     try:
-        return float(sel.chamber_temp) if sel.chamber_temp else None
+        return float(sel.power.chamber_temp) if sel.power.chamber_temp else None
     except (TypeError, ValueError):
         return None
 
 
 def _xy_motors_cover_chamber(sel: Selection) -> bool:
     """True when both X/Y motors publish an ambient range for the chamber."""
-    motors = sel.motion_motors or {}
+    motors = sel.motion.motors or {}
     chamber = _chamber_celsius(sel)
     return chamber is not None and all(
         motor_covers_chamber(motors.get(axis) or {}, chamber) for axis in ("x", "y")
@@ -1531,7 +1531,7 @@ def _xy_motors_cover_chamber(sel: Selection) -> bool:
 
 def _enclosure_note(sel: Selection) -> str:
     """The wiring note for an enclosure and the X/Y motor location."""
-    if sel.xy_motor_mount == "outside":
+    if sel.power.xy_motor_mount == "outside":
         return (
             "- Enclosed: the X/Y motors are mounted outside the heated chamber, so "
             "the chamber air temperature does not set their rating; measure the air "
@@ -1768,7 +1768,7 @@ def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str
                 "air must stay within the published ambient range rather than the "
                 "chamber setpoint"
             ]
-            if sel.enclosed and sel.xy_motor_mount == "outside"
+            if sel.power.enclosed and sel.power.xy_motor_mount == "outside"
             else []
         ),
         "- [ ] X and Y endstops trigger when manually actuated (`QUERY_ENDSTOPS`)",
@@ -1789,7 +1789,7 @@ def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str
                 "centre, where the physical Z endstop homes; set a custom switch "
                 "position if yours is elsewhere"
             )
-            if sel.z_homing == "endstop"
+            if sel.homing.z == "endstop"
             else "- [ ] `home_xy_position` in `[safe_z_home]` reaches the probe safely"
         ),
         (
@@ -1798,7 +1798,7 @@ def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str
             else f"- [ ] Probe type is {sel.probe['name'] if sel.probe else 'inductive'}; "
             "section and pins match the installed hardware. Run `PROBE_CALIBRATE` and save `z_offset`"
         ),
-        f"- [ ] XY homing is {sel.xy_homing} and Z homing is {sel.z_homing}; endstops/probe verified",
+        f"- [ ] XY homing is {sel.homing.xy} and Z homing is {sel.homing.z}; endstops/probe verified",
         f"- [ ] {'QGL' if sel.printer['leveling'] == 'quad_gantry_level' else 'Z_TILT_ADJUST'} points are inside the bed and ports are reachable",
         "- [ ] PID tune hotend and bed",
         "- [ ] Extruder `rotation_distance` calibrated; Z `rotation_distance` matches the installed leadscrew",
@@ -1811,12 +1811,12 @@ def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str
                     "one or more supplied measurements need attention; see `FRAME_FIT.md`"
                     if not all(
                         check.get("ok")
-                        for check in (sel.frame_fit or {}).get("checks", [])
+                        for check in (sel.frame.fit or {}).get("checks", [])
                     )
                     else "all supplied measurements pass; see `FRAME_FIT.md`"
                 )
             ]
-            if sel.frame_fit and (sel.frame_fit or {}).get("checks")
+            if sel.frame.fit and (sel.frame.fit or {}).get("checks")
             else []
         ),
     ]
@@ -1866,8 +1866,8 @@ def render_verify_md(selection: Selection, bundle_dir: str | None = None) -> str
     ]
     for warning in (sel.build_warnings or []) + (sel.compat_warnings or []):
         lines.append(f"- {warning}")
-    if sel.xy_homing == "sensorless":
-        if "REPLACE_WITH" in sel.xy_diag_x or "REPLACE_WITH" in sel.xy_diag_y:
+    if sel.homing.xy == "sensorless":
+        if "REPLACE_WITH" in sel.homing.diag_x or "REPLACE_WITH" in sel.homing.diag_y:
             lines.append(
                 "- XY sensorless homing uses placeholder DIAG pins; supply --xy-diag-x/y."
             )
@@ -1960,8 +1960,8 @@ def _role_label(role: str) -> str:
 
 def _power_budget(sel: Selection) -> dict[str, Any]:
     """Planning budget for the 24 V rail, from the selected hardware."""
-    bed = float(sel.bed_watts) if sel.bed_power == "dc" else 0.0
-    hotend = float(sel.hotend_watts)
+    bed = float(sel.power.bed_watts) if sel.power.bed_power == "dc" else 0.0
+    hotend = float(sel.power.hotend_watts)
     # The extruder driver lives on the toolhead board when one is selected, so
     # that motor never draws from the mainboard's driver sockets.
     motors = (2 if sel.xy_drive == "ab" else 4) + sel.z_motors + 1
@@ -1987,7 +1987,7 @@ def _power_budget(sel: Selection) -> dict[str, Any]:
             int((wanted + 99) // 100 * 100),
         )
 
-    hv = sel.psu_voltage == "48"
+    hv = sel.power.psu_voltage == "48"
     supply = sel.board.get("supply") or {}
     hv_roles = list(sel.hv_roles or []) if hv else []
     hv_motors = len(hv_roles)
@@ -2031,7 +2031,7 @@ def _power_budget(sel: Selection) -> dict[str, Any]:
         "bed_fuse": bed_fuse,
         "bed_wire": bed_wire,
         "bed_output_amps": bed_output_amps,
-        "needs_bed_mosfet": sel.bed_power == "dc" and bed_amps > bed_output_amps,
+        "needs_bed_mosfet": sel.power.bed_power == "dc" and bed_amps > bed_output_amps,
         "hotend": hotend,
         "motors": motors,
         "board_motors": board_motors,
@@ -2097,7 +2097,7 @@ def _mainboard_wiring_rows(sel: Selection) -> list[tuple[str, str, str]]:
         motor = pins.get(role) or {}
         if motor.get("endstop_pin"):
             rows.append((label, f"`{motor['endstop_pin']}`", "signal and ground to the switch"))
-    if sel.z_homing == "endstop" and (pins.get("z0") or {}).get("endstop_pin"):
+    if sel.homing.z == "endstop" and (pins.get("z0") or {}).get("endstop_pin"):
         rows.append(("Z endstop", f"`{pins['z0']['endstop_pin']}`", "physical Z switch"))
     probe = sel.probe or {}
     if sel.probe_pin and not sel.probe_on_toolhead:
@@ -2126,7 +2126,7 @@ def _mainboard_wiring_rows(sel: Selection) -> list[tuple[str, str, str]]:
     bed = pins.get("bed") or {}
     bed_note = (
         "BED output → SSR DC control input"
-        if sel.bed_power == "ac"
+        if sel.power.bed_power == "ac"
         else "BED output switches the bed's negative lead"
     )
     rows.append(("Bed heater", f"`{bed.get('heater_pin')}`", bed_note))
@@ -2203,13 +2203,13 @@ def _direct_toolhead_rows(sel: Selection) -> list[tuple[str, str, str]]:
 
 def _mains_values(sel: Selection) -> tuple[float, str]:
     """Mains voltage and frequency for the AC bed parts and the PSU note."""
-    mains = sel.mains or {}
+    mains = sel.power.mains or {}
     return float(mains.get("voltage") or 230), str(mains.get("frequency") or "50")
 
 
 def _mains_label(sel: Selection) -> str:
     volts, hz = _mains_values(sel)
-    return str((sel.mains or {}).get("label") or f"{volts:g} V / {hz} Hz")
+    return str((sel.power.mains or {}).get("label") or f"{volts:g} V / {hz} Hz")
 
 
 # Standard inlet fuse/breaker sizes, in amps.
@@ -2227,13 +2227,13 @@ def _mains_supply(sel: Selection, budget: dict[str, Any]) -> dict[str, Any]:
         (size for size in MAINS_FUSES if wanted <= size),
         float((int(wanted) // 5 + 1) * 5),
     )
-    mains_id = str((sel.mains or {}).get("id") or "")
+    mains_id = str((sel.power.mains or {}).get("id") or "")
     circuit = 20.0 if mains_id == "na_240_60" else (15.0 if volts <= 127 else 16.0)
     next_circuit = next(
         (size for size in (10.0, 15.0, 16.0, 20.0, 30.0, 32.0) if size > circuit),
         32.0,
     )
-    bed = float(sel.bed_watts) if sel.bed_power == "ac" else 0.0
+    bed = float(sel.power.bed_watts) if sel.power.bed_power == "ac" else 0.0
     load = (psu_watts + bed) / (volts * 0.85)
     lines = [
         f"- The supply draws about {amps:.1f} A at {volts:g} V / {hz} Hz "
@@ -2251,10 +2251,10 @@ def _mains_supply(sel: Selection, budget: dict[str, Any]) -> dict[str, Any]:
 
 
 def _bed_wiring_lines(sel: Selection) -> list[str]:
-    watts = float(sel.bed_watts)
+    watts = float(sel.power.bed_watts)
     bed_pin = (sel.pins.get("bed") or {}).get("heater_pin")
     sensor_pin = (sel.pins.get("bed") or {}).get("sensor_pin")
-    if sel.bed_power == "ac":
+    if sel.power.bed_power == "ac":
         volts, hz = _mains_values(sel)
         amps = watts / volts
         fuse, _ = _fuse_and_wire(amps)
@@ -2463,14 +2463,14 @@ def _bom_rows(sel: Selection, budget: dict[str, Any]) -> list[tuple[str, str, st
                 "board has no native CAN" if not native else "optional: the board has native CAN",
             )
     xy_qty = "2" if sel.xy_drive == "ab" else "4"
-    motion = sel.motion_motors or {}
+    motion = sel.motion.motors or {}
     chamber = _chamber_celsius(sel)
-    if sel.enclosed and sel.xy_motor_mount == "outside":
+    if sel.power.enclosed and sel.power.xy_motor_mount == "outside":
         motor_note = (
             "mounted outside the heated chamber; measure the air at the motors and "
             "keep it within their published ambient range"
         )
-    elif sel.enclosed and not _xy_motors_cover_chamber(sel):
+    elif sel.power.enclosed and not _xy_motors_cover_chamber(sel):
         x_motor = motion.get("x") or {}
         where = (
             f"the {chamber:g} °C chamber" if chamber is not None
@@ -2480,7 +2480,7 @@ def _bom_rows(sel: Selection, budget: dict[str, Any]) -> list[tuple[str, str, st
             f"not cleared for {where}: {_motor_temperature_text(x_motor)}; "
             "fit a motor rated for it or mount the motors outside the heated volume"
         )
-    elif sel.enclosed:
+    elif sel.power.enclosed:
         x_motor = motion.get("x") or {}
         y_motor = motion.get("y") or {}
         chamber_text = f"{chamber:g} °C"
@@ -2527,8 +2527,8 @@ def _bom_rows(sel: Selection, budget: dict[str, Any]) -> list[tuple[str, str, st
     adxl = (sel.toolhead_pins or {}).get("adxl") or {}
     if adxl.get("chip"):
         add(f"Accelerometer: {adxl['chip']}", "1", "chosen", "on the toolhead board")
-    watts = float(sel.bed_watts)
-    if sel.bed_power == "ac":
+    watts = float(sel.power.bed_watts)
+    if sel.power.bed_power == "ac":
         add(f"Bed heater: {watts:g} W, AC", "1", "chosen", "mains silicone heater")
         add("SSR, heatsink and thermal fuse", "1", "needed", "see section 2")
         add("Mains fuse or breaker and mains wire", "1 set", "needed", "see section 2")
@@ -2659,7 +2659,7 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
     sel = selection
     generated_on = generated_on or date.today().isoformat()
     budget = _power_budget(sel)
-    watts = float(sel.bed_watts)
+    watts = float(sel.power.bed_watts)
     th = sel.toolhead
     adapter = sel.can_adapter
     lines: list[str] = [
@@ -2682,7 +2682,7 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         "",
         "```text",
     ]
-    if sel.bed_power == "ac":
+    if sel.power.bed_power == "ac":
         lines.append("mains ── fuse/breaker ── SSR ── bed heater")
         lines.append(f"mainboard `{(sel.pins.get('bed') or {}).get('heater_pin')}` ── SSR DC control")
     else:
@@ -2748,7 +2748,7 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         branches.append(f"toolhead {budget['toolhead_fuse']} A")
     branch_line = "- Fused branches from the block: " + ", ".join(branches) + "."
     lines += ["| 24 V load | Watts | Note |", "| --- | --- | --- |"]
-    if sel.bed_power == "dc":
+    if sel.power.bed_power == "dc":
         lines.append(f"| Bed heater | {budget['bed']:.0f} | {watts / 24.0:.1f} A at 24 V |")
     else:
         lines.append("| Bed heater | 0 | on mains, not on the 24 V supply |")
@@ -2803,8 +2803,8 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         *_mains_supply(sel, budget)["lines"],
         *(
             [_enclosure_note(sel)]
-            if sel.enclosed
-            and (sel.xy_motor_mount == "outside" or not _xy_motors_cover_chamber(sel))
+            if sel.power.enclosed
+            and (sel.power.xy_motor_mount == "outside" or not _xy_motors_cover_chamber(sel))
             else []
         ),
         "",
@@ -2890,12 +2890,12 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
             lines.append(f"Board source: {supply['source']}")
     if budget["hv"]:
         lines.append("")
-    if sel.bed_power == "ac":
+    if sel.power.bed_power == "ac":
         lines.append(
             "The bed runs from mains through the SSR and does not load the 24 V "
             "supply, so this budget is the whole 24 V side."
         )
-    if sel.bed_power == "dc" and watts > 350:
+    if sel.power.bed_power == "dc" and watts > 350:
         lines.append(
             f"The DC bed alone is {watts:g} W ({watts / 24.0:.1f} A). Either size "
             f"one supply for everything, as above, or give the bed its own supply "
@@ -2993,7 +2993,7 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         "- [ ] Bed current measured with a clamp meter and within the BED output or MOSFET rating.",
         "- [ ] First power-up with heaters off: `STATUS` shows no errors and the MCUs are found.",
     ]
-    if sel.bed_power == "ac":
+    if sel.power.bed_power == "ac":
         lines += [
             "- [ ] Bed plate earthed; SSR on a heatsink, control polarity correct, terminals tight.",
             "- [ ] Thermal fuse fitted against the bed if the heater has none.",

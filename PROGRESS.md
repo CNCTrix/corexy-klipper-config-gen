@@ -58,11 +58,12 @@ Prioritized plan (remaining):
   generation. tests/test_ingest.py, 12 tests. 452 tests pass.
 - DONE (additive): nested Selection dataclass groups (PowerSettings,
   FrameMeasurements, MotionRatings, ProbeSettings, HomingSettings) populated by
-  Catalog.resolve alongside flat fields; flat fields retained as source of truth
-  during transition. 452 tests pass.
-- TODO (follow-up): migrate render/validate/manifest to read nested fields and
-  remove flat fields; migrate docs/app.js form fields and generate.yml inputs
-  from flags.json; split generate.py into cli.py + manifest.py.
+  Catalog.resolve alongside flat fields.
+- IN PROGRESS: migrate render.py/validate.py/write_bundle consumers to READ the
+  nested fields. render.py power/probe_settings/homing/motion groups migrated
+  (452 tests pass). Next: frame, then validate.py, then write_bundle manifest.
+- TODO (follow-up): remove flat fields; migrate docs/app.js form fields and
+  generate.yml inputs from flags.json; split generate.py into cli.py + manifest.py.
 - P3 DONE: source allowlist review dates; --matrix performance guard.
 
 P2 IN PROGRESS:
