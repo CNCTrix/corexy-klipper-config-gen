@@ -1,199 +1,52 @@
 # PROGRESS
 
-Updated: 2026-12-07
+Updated: 2026-12-15
 
 ## Tech stack
 
-- **Generator:** Python 3.10–3.12, standard library only: `generate.py` (CLI) plus
-  `corexycfg/` (`model.py`, `geometry.py`, `render.py`, `validate.py`) over the JSON
-  catalogs in `data/` (printers, boards, toolheads, designs, components, probes, …).
-- **Guided form:** static `docs/` (vanilla JS, no build step) running the same
-  generator in the browser through Pyodide 0.27.7; hosted on GitHub Pages.
-- **GitHub Actions:** `generate.yml`, `generate-advanced.yml`, `test.yml`
-  (4 OS × 3 Python), `browser-tests.yml`, `live-smoke.yml`, `source-links.yml`; every action is pinned by commit SHA and Dependabot proposes weekly bumps.
-- **Tests:** `unittest` 392 tests (8 skip without Klipper env vars, 1 with them) and Playwright 147 tests (131 run, 16 Android generation/offline skip; all 131 pass here, 2026-12-07).
-- **Local setup:** one clone, `G:\Projects\corexy-klipper-config-gen`; the duplicate `voron-config-gen` was deleted 2026-12-07. `KLIPPER_DIR=G:\Projects\klipper` (pinned `e6c3e65`) runs the 7 parse tests, and `bash tools/host_check.sh` inside WSL `Ubuntu-24.04` (Python 3.12, `arm-none-eabi-gcc`) passes every stage including the `klippy` loader, which native Windows cannot run.
+- **Generator:** Python 3.10–3.12, stdlib only: `generate.py` (CLI) plus `corexycfg/` (`model.py`, `geometry.py`, `render.py`, `validate.py`) over the JSON catalogs in `data/`.
+- **Guided form:** static `docs/` (vanilla JS) running the generator in-browser via Pyodide 0.27.7; GitHub Pages from `/docs`.
+- **Actions:** `test.yml` (4 OS × 3 Python), `browser-tests.yml`, `klipper-floor.yml`, `klipper-latest.yml`, `source-links.yml`, `live-smoke.yml`, `generate*.yml`; all actions pinned by commit SHA.
+- **Tests:** 392 unittest + 147 Playwright (131 run). Klipper parser/loader tests need `KLIPPER_DIR` (pinned `e6c3e65`, v0.14.0 floor).
+- **Local:** one clone `G:\Projects\corexy-klipper-config-gen`; `tools/host_check.sh` in WSL Ubuntu-24.04 passes all stages including the `klippy` loader.
 
 ## What works
 
-- 864-bundle `--matrix` generates with 0 errors, 360 AWD; 18 boards, 21 firmware
-  options, 24 toolhead boards, 46 designs, 8 probes, 6 adapters, two printers.
-- `tests/golden/` pins four full configs byte-for-byte (CAN, BLTouch, AWD, sensorless).
-- `--explain` prints a JSON reason; the form uses it to open the step that rejected the build.
-- `schemas/` holds a generated schema per catalog (types, required keys, no unknown
-  keys); tests validate the data and `gen_schemas.py --check` catches drift.
-- `run_current` above 80% of the driver rating or a motor's rated current warns; X/Y/Z pick a
-  catalog NEMA 17 (1.5–2.8 A, 1.8°/0.9°) or a custom rating; six HT motors carry `chamber_rated`
-  (a 42 mm Phytron to 80 °C, SIBOOR's Class H 185 °C with no public ambient, given the 60 °C
-  allowance; a MOONS MS17HD6P4200 covers 50 °C but warns at 60 °C). The extruder driver uses the
-  lower of the component and motor currents; LGX/LGX Lite (0.6 A), Volcano, Rapido 2 UHF and
-  Slice Mosquito hotends and Slice/TDK thermistors are selectable.
-- CAN adapters only for CAN toolheads on boards without native CAN (11 native, 7 need one), recorded in the bundle and rejected for USB/direct.
-- Hotend fan per design; boards from BTT, FYSETC, MKS, Mellow, LDO and Isik's Tech;
-  every STM32 toolhead names its bootloader, clock and CAN pins from vendor docs.
-- Guided form saves selections in the URL (`#s=…`) and `localStorage`, restores across
-  reloads and falls back on retired ids. AWD needs x1/y1; the toolhead step shows the
-  accelerometer, axes_map and firmware. Advanced mode and the CLI expose the same Z drive,
-  motion, geometry and frame-fit flags; `docs/sw.js` caches the shell and Pyodide for offline use.
-- The validator rejects off-bed points, zero-area QGL corners and duplicate/collinear Z positions; `--strict` exits 1 while `REPLACE_WITH` values remain.
-- Every bundle's `VERIFY.md` lists leveling coordinates, powered-off pin checks, `ACCELEROMETER_QUERY` before `SHAPER_CALIBRATE`, and a `--from-manifest` command.
-- `tests/test_variables.py` audits every flag's consumption, docs and acceptance by the
-  form, Actions and `--from-manifest`; fields/keys round-trip and 6,000+ combinations render.
-- Actions form: 25 inputs (GitHub's limit), one `XxYxZ` `build_area`, adapter, fan, RGB.
-- Klipper parses every config and `klippy` loads all 864 bundles and 24 toolhead boards with
-  per-chip dictionaries on x86_64/arm64/armv7; `KLIPPER_REQUIRE_LOAD` fails skipped loads.
-  Pinned at `e6c3e65`, v0.14.0 floor, weekly master watch; `test_reference_parity.py` holds the rest.
-- `generate.py --from-manifest` rebuilds a bundle from its own manifest, rejecting an
-  unknown `schema_version` and retired ids; it restores pins, offsets, DIAG pins, Z endstop,
-  bed soak, geometry, frame measurements and overrides to `out/<config-name>`, skipping restored defaults.
-- Step 1 offers AB/AWD on flying-gantry and fixed-bed profiles, with fixed-gantry 2/3/4 Z;
-  other bed sizes derive QGL/Z-tilt corners. AWD emits `generic_cartesian` carriages with
-  `axis:` on twelve boards; eight-driver boards reuse E0 and need a toolhead. Start macros,
-  mesh and bed soak live in `essential_macros.cfg`; a physical Z switch homes at bed centre.
-- `WIRING_AND_BOM.md` per bundle: bed parts (an AC SSR, fuse and wire sized for the selected mains) plus the 24 V wattage/MOSFET check, fuses and wire, 24 V (or 24 + 48 V) HV-rated supplies, a BOM, pins and the toolhead link. Optional `FRAME_FIT.md` checks measured frame outer/inner sizes in X/Y/Z, rail travel, gantry cuts, per-toolhead clearance and wall-mounted chamber equipment; external items such as a CPAP blower are recorded but not counted.
-- The plan adds the PSU mains inlet current and fuse, sizes supplies at the 80 % load rule
-  (250–1000 W) and warns when bed and supplies exceed a typical branch; thermistor, pulley and
-  filament choices reach printer.cfg; enclosure and X/Y motor location are one choice.
-- `manifest.json` carries `schema_version` (currently 1), the accelerometer assumption, the optional frame measurements and the Klipper commit plus data hash, documented in `docs/DATA_MODEL.md`.
-- `docs/HARDWARE.md` is generated by `tools/build_compat.py`: printers, boards and firmware, AWD,
-  the 24 V bed wattage per BED output, toolheads, the matrix, adapters, probes, designs, components, thermistors, 13 motor vendors, sources and the check date.
-- `tools/check_sources.py` fetches every `sources`, `source` and `temperature_source`
-  link or reference file, failing on 404/410 and network errors; blocked hosts need an
-  allowlist reason; weekly, 101 URLs and 49 files today.
+- 864-bundle `--matrix`: 0 errors, 360 AWD; 18 boards, 21 firmware, 24 toolheads, 46 designs, 8 probes, 6 adapters, 2 printers.
+- Golden bundles pin 4 configs byte-for-byte (CAN, BLTouch, AWD, sensorless). `--explain` prints a JSON reason the form uses to open the rejecting step.
+- Schemas per catalog; `gen_schemas.py --check` + `test_data_schema.py` catch drift.
+- Warnings: `run_current` >80% driver rating or above motor rated current; hotend = lower of rating/thermistor limit; extruder = lower of component/motor current.
+- CAN adapters only for CAN toolheads on boards without native CAN (11 native, 7 need one).
+- Every STM32 toolhead names bootloader/clock/CAN pins; boards from BTT, FYSETC, MKS, Mellow, LDO, Isik's Tech.
+- Form saves in URL (`#s=…`) + `localStorage`, falls back on retired ids; `docs/sw.js` offline cache.
+- Validator rejects off-bed points, zero-area QGL corners, duplicate/collinear Z; `--strict` exits 1 while `REPLACE_WITH` remains.
+- `VERIFY.md` per bundle: leveling coords, powered-off pin checks, `ACCELEROMETER_QUERY` before `SHAPER_CALIBRATE`, `--from-manifest` rebuild command.
+- `test_variables.py` audits every flag's consumption/docs/form/Actions/manifest; 6,000+ combinations render.
+- Klipper parses/loads all 864 bundles + 24 toolheads on x86_64/arm64/armv7; `KLIPPER_REQUIRE_LOAD` fails skipped loads.
+- `--from-manifest` rebuilds from its manifest, rejecting unknown `schema_version`/retired ids.
+- `WIRING_AND_BOM.md`: bed parts (SSR/fuse/wire), 24 V wattage/MOSFET check, BOM, pins, toolhead link. Optional `FRAME_FIT.md` measured fit check.
+- `manifest.json`: schema_version 1, accelerometer assumption, frame measurements, Klipper commit + data hash.
+- `docs/HARDWARE.md` generated by `build_compat.py`; `check_sources.py` fetches every URL/reference file weekly (101 URLs, 49 files).
 
 ## 2026-12-07 privacy pass
 
-- History rewritten with `git-filter-repo`: no commit carries the personal
-  profile path or the gmail identity, and commits use the GitHub noreply only.
-  `.env` and key material are ignored.
-- `AGENTS.md` 5 states these identity and private-data rules for every session.
-
-- Actions re-pinned 2026-12-08 to their current majors: `checkout` v7.0.1, `setup-python` and
-  `setup-node` v7.2.0, `upload-artifact` v7.0.2, `setup-qemu` v4.4.0, plus `@playwright/test`
-  1.65.2. `tests/test_github.py` now requires a 40-hex SHA plus a version comment on every
-  `uses:` line in every workflow and every `action.yml`/`action.yaml` anywhere in
-  the tree (dependency and cache directories skipped), rather than on one literal
-  `upload-artifact` line; local `./` references are exempt (no composite action
-  exists here yet).
-  Cross-platform, browser, Klipper floor, live-smoke and Pages runs are green on `6894b5f`.
-
-- The weekly `klipper-latest.yml` master-drift run opens or comments on one tracking issue when
-  it fails and closes it on the next green run, so a red Monday cannot pass unnoticed;
-  `tests/test_github.py` fails if that alerting is removed.
+- History rewritten with `git-filter-repo`; no personal profile path/gmail; commits use GitHub noreply. `.env`/key material ignored. AGENTS.md rule 5 states identity rules.
 
 ## Bugs / known gaps
 
-- 48 V maps TMC5160 on Kraken, Leviathan, Octopus Pro, Manta M8P, Octopus Max EZ,
-  Super8/Pro, Spider 2.2/3.0 X/Y (v3.0 M1/M2), Spider King X/X2/Y (55 V) and Super 8 HV (all eight);
-  a board version can override supply, so Spider 1.x rejects 48 V.
-- The Actions form can't hide inapplicable fields; Klipper loading proves configs load, not that pins exist (pins are parity-checked, documented variants exempt).
-- Motor ratings are vendor continuous values; check an unusual motor against its label. Fysetc Spider/King/v3.0 and MKS Monster8 publish no BED current, so plans state 10 A. The Slice 450 thermistor is end-of-life; it stays as a labeled legacy choice, not a current recommendation.
-- `printer.cfg` uses the lower of the hotend rating and its thermistor limit (104GT-2 and 104NT reach 300 °C, Klipper's Generic 3950 table stops at 250 °C) and warns when they differ, so no config is emitted above its sensor.
-- Scope is one job: render a bundle from the catalogs, proven by Klipper's parser and `klippy`
-  (`tests/test_klipper_*.py`); never re-implement Klipper, a slicer, firmware builder, host UI
-  or calibration suite. Also not built: an extruder-current override (the LGX/LGX Lite/Sherpa
-  0.6 A cap is documented policy), a generated frame/cut list and a structural endorsement of 2020/2040; the frame fit check only compares measured openings, travel, toolhead clearance and chamber equipment envelopes, with no structural sizing, mounting layout, airflow/heater sizing or electronics layout.
+- 48 V maps TMC5160 on Kraken, Leviathan, Octopus Pro, Manta M8P, Octopus Max EZ, Super8/Pro, Spider 2.2/3.0, Spider King, Super 8 HV; board version can override supply (Spider 1.x rejects 48 V).
+- Actions form can't hide inapplicable fields; Klipper loading proves configs load, not pin existence.
+- Motor ratings are vendor continuous; Spider/King/v3.0 and MKS Monster8 publish no BED current (plans state 10 A). Slice 450 thermistor is end-of-life (legacy choice).
+- Out of scope: slicer, firmware builder, host UI, calibration suite, extruder-current override, structural frame sizing/cut list. Frame fit is measured-input only.
 
-## Next step
+## 2026-12-15 repository review
 
-Next: add the beginner field-help pass and the bring-up/tuning split; the frame fit check is measured-input only.
+Reviewed the full repo; no breakage. It is mature, well-tested, respects its Klipper boundary.
 
-## 2026-12-08 rule scope
+Prioritized plan:
+- P0: single source of truth for CLI flags (argparse / docs/app.js / generate.yml), then split `generate.py` (1,127 lines) into `cli.py` + `manifest.py`.
+- P1: wire `data/machines.json` (101 prebuilt machines) into a `--machine` path; form<->CLI semantic parity test.
+- P2: group `Selection`'s 57 flat fields into nested dataclasses; config-import ingest via the lenient parser; generated-doc consistency test.
+- P3: source allowlist review dates; `--matrix` performance guard.
 
-- `AGENTS.md` now states that the shared rules cover every CNCTrix repository,
-  present and future; the canonical copy is `AGENTS-TEMPLATE.md` in
-  `CNCTrix/CNCTrix`, and a repo may add rules but never weaken them.
-
-## 2026-12-08 local artifacts cleared
-
-- `node_modules/`, `.cache/`, `out/`, `test-results/` and every `__pycache__`
-  were removed so the checkout matches GitHub exactly; reinstall with
-  `npm install` and let the pyodide cache rebuild on the next run.
-
-## 2026-12-08 Python suite runs in WSL
-
-- Ubuntu 24.04 (WSL2) has pytest 7.4.4, numpy 1.26.4 and matplotlib 3.6.3.
-- `python3 -m pytest tests -q` -> **387 passed, 11 skipped, 0 failed** (13 s).
-- With `KLIPPER_DIR=/mnt/g/Projects/klipper` -> **394 passed, 4 skipped,
-  exit 0**: the skip guard is satisfied and 7 tests that sleep otherwise run.
-- The 4 remaining skips also need `KLIPPER_DICTS`; this Klipper checkout has
-  no `dict/` directory, so they stay skipped rather than failing.
-- The Playwright browser tests (`npm run test:browser`) were not run: the
-  browser binaries are not installed.
-
-## 2026-12-08 Browser suite runs in WSL
-
-- Playwright 1.65.2, Chromium (Chrome for Testing 159) and WebKit 27.2 are
-  installed for the default user under `~/.cache/ms-playwright`; system libraries came
-  from `npx playwright install --with-deps`. `node_modules` is installed
-  (`npm ci`), and `test-results/` + `playwright-report/` are gitignored.
-- `npm run test:browser` -> **131 passed, 16 skipped, 0 failed**, exit 0,
-  1.3 min. Per project: desktop-chromium 49/49, iphone-webkit 48 + 1 skipped,
-  android-chromium 34 + 15 skipped.
-- Every skip is a deliberate guard: 15 generation tests run only on
-  `desktop-chromium` and `iphone-webkit` (android repeats desktop's engine),
-  and the service-worker offline test runs on `desktop-chromium` only.
-- Trap 1: the config starts its server with `python`, which Ubuntu lacks;
-  package `python-is-python3` supplies it. Trap 2: `playwright install` as
-  root caches browsers in `/root`, invisible to the login user - install as the
-  user that runs the suite.
-
-## 2026-12-08 direction: prebuilt machines, catalog as the source
-
-- `klipper-machine-catalog` holds **101** machine records (98
-  `stock-board-capable`, 3 `open`; 90 cartesian, **11 corexy**) and Klipper's
-  own `config/` carries **228** `.cfg` files. The catalog bridge into
-  `data/printers.json` was dropped (machines are a different axis) and the 228
-  files became the parser corpus below.
-
-## 2026-12-08 Klipper config corpus harness
-
-- `tools/corpus_check.py` runs upstream Klipper's `config/` tree through two
-  readers: this repo's `corexycfg.validate._parse_sections` and Klipper's own
-  `klippy.configfile.ConfigFileReader` as the oracle. `tools/corpus_baseline.json`
-  records the outcome for all 228 files; `tests/test_klipper_corpus.py` fails if a
-  config that parsed before stops parsing, or if the corpus grows without the
-  baseline being refreshed (6 tests, ~3 s, skips cleanly with no checkout).
-- Result: **project reader 223 ok / 5 failed, Klipper 228 ok / 0 failed**.
-- The 5 failures are one classified form, `duplicate-section`, merged by Klipper
-  because it parses with `RawConfigParser(strict=False)`: `generic-duet3-6hc.cfg`,
-  `generic-duet3-6xd.cfg`, `generic-ldo-leviathan-v1.2.cfg`, `sample-glyphs.cfg`,
-  `sample-lcd.cfg`. Strictness is deliberate for *generated* configs
-  (`test_klipper_parse` asserts no repeated section), so ingesting a user config
-  would need a lenient mode, not a relaxed default.
-- Also measured: 107 files repeat an option inside a section, 10 carry jinja2 in
-  `gcode:` bodies, 0 use `[include ...]`, and 2 placeholders (`example.cfg`,
-  `example-extras.cfg`) have no sections.
-
-## 2026-12-08 machine catalog imported
-
-- `tools/import_catalog.py` builds `data/machines.json`: **101 machines** with
-  pins, schema-checked and mirrored into `docs/data/`; `--check` catches staleness.
-- Not merged into `data/printers.json`: templates carry motion defaults and
-  250/300/350 geometry, records carry vendor pins; mapping needs gantry corners,
-  probe points and a park position neither has.
-- `creality-cr30-2021` publishes `z = 20000000` mm, a belt-printer sentinel.
-
-## 2026-12-08 the setup form is live
-
-- GitHub Pages was never enabled (`has_pages: false`), so the README's
-  `https://cnctrix.github.io/corexy-klipper-config-gen/` had always 404'd, and
-  Pages on a private repo needs a paid plan (`422`). This repository is now
-  **public** (the other five stay private; secret scanning and push protection
-  on, the machine's account name removed from this file first).
-- Source `main` / `/docs`, legacy build, HTTPS enforced, build `built` in 24 s.
-  URL, assets, `data/*.json` and `corexycfg/*.py` all 200; the form boots in
-  Chromium (Pyodide via jsDelivr, wizard at step 1/4, no console errors), and
-  `live-smoke.yml` fired on `pages-build-deployment` and passed.
-
-## 2026-12-08 catalog consumed, lenient parsing, README upkeep
-
-- `--list` ends with the 101-machine catalog via `Catalog.machines`; it stays out
-  of generation, which has no geometry for it.
-- Reader `strict=False` merges repeated sections last-wins like Klipper and
-  returns the duplicates; strict stays the default. Corpus: 223 strict, **228
-  lenient**, 228 oracle.
-- README: the design table is generated by `tools/build_compat.py` (covered by
-  `--check`), the source index moved to `docs/CREDITS.md`, duplicate link lists
-  folded into `## Run it now`, and stale facts corrected first.
-  Suite: **430 passed, 4 skipped**.
+Next step: start P0 — extract a flag manifest (id/type/choices/default/help/form step/actions input) and generate the argparse, web-form and Actions inputs from it; CLI surface unchanged.
