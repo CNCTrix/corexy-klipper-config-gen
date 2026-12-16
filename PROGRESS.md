@@ -43,10 +43,21 @@ Updated: 2026-12-15
 
 Reviewed the full repo; no breakage. It is mature, well-tested, respects its Klipper boundary.
 
-Prioritized plan:
-- P0: single source of truth for CLI flags (argparse / docs/app.js / generate.yml), then split `generate.py` (1,127 lines) into `cli.py` + `manifest.py`.
-- P1: wire `data/machines.json` (101 prebuilt machines) into a `--machine` path; form<->CLI semantic parity test.
-- P2: group `Selection`'s 57 flat fields into nested dataclasses; config-import ingest via the lenient parser; generated-doc consistency test.
-- P3: source allowlist review dates; `--matrix` performance guard.
+P0 DONE (committed 1a0a561): data/flags.json is the single source of truth for generator inputs;
+tools/gen_flags.py emits corexycfg/flags.py + docs/flags.js; generate.py build_parser() declares every
+flag from FLAGS; model.py treats connection=auto as 'not provided' and enclosed as store_true;
+selection flags default to null. All 430 tests pass.
+Remaining P0 follow-up (deferred): generate docs/app.js form fields and generate.yml inputs from
+flags.json; split generate.py into cli.py + manifest.py.
 
-Next step: start P0 — extract a flag manifest (id/type/choices/default/help/form step/actions input) and generate the argparse, web-form and Actions inputs from it; CLI surface unchanged.
+Prioritized plan (remaining):
+- P1 BLOCKED: data/machines.json (101 prebuilt machines) cannot yet wire into generation because machine records reference MCU names (STM32F446, ATmega1284), not board ids from data/boards.json, and pin maps deliberately stay out of the file. A --machine path needs a machine→board mapping table first. machines.json stays listed-only (--list). Unblocking P1 = add that mapping table.
+- P2: group Selection's 57 flat fields into nested dataclasses; config-import ingest via the lenient parser; generated-doc consistency test.
+- P3: source allowlist review dates; --matrix performance guard.
+
+P3 DONE: source_link_allowlist.json entries carry review_after; check_sources.py fails when an
+allowance is past its review date (expired state); tests added. --matrix timing guard added to
+test_full_matrix_renders_without_structural_errors (<60s).
+
+Next step: P2 — group Selection's 57 flat fields into nested dataclasses (Power, FrameMeasurements,
+MotionRatings, etc.); config-import ingest via the lenient parser; generated-doc consistency test.

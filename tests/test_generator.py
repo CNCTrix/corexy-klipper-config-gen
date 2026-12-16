@@ -9,6 +9,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -562,6 +563,7 @@ class GeneratorTests(unittest.TestCase):
 
     def test_full_matrix_renders_without_structural_errors(self):
         checked = 0
+        started = time.perf_counter()
         for printer_id, printer in self.catalog.printers.items():
             for revision in printer["revisions"]:
                 for bed in printer["sizes"]:
@@ -584,6 +586,12 @@ class GeneratorTests(unittest.TestCase):
                             )
                             checked += 1
         self.assertGreater(checked, 200)
+        elapsed = time.perf_counter() - started
+        self.assertLess(
+            elapsed,
+            60.0,
+            f"full matrix render took {elapsed:.1f}s; a regression slowed generation",
+        )
 
 
 if __name__ == "__main__":

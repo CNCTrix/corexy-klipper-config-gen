@@ -81,19 +81,34 @@ def collect_sources(data_dir: Path | str = DATA_DIR) -> tuple[dict[str, set[str]
     return urls, paths
 
 
-def load_allowlist(path: Path | str = ALLOWLIST) -> dict[str, str]:
-    """Return ``host -> reason`` for hosts allowed to block automated requests."""
+def load_allowlist(path: Path | str = ALLOWLIST) -> dict[str, dict[str, object]]:
+    """Return ``host -> {"reason": str, "review_after": date or None}`` for hosts allowed to block automated requests.
+
+    A ``review_after`` date must be a valid ISO date; once today is past it the
+    allowance expires and the check fails again, so allowances are revisited
+    instead of becoming permanent.
+    """
 
     target = Path(path)
     if not target.exists():
         return {}
     document = json.loads(target.read_text(encoding="utf-8"))
-    hosts: dict[str, str] = {}
+    hosts: dict[str, dict[str, object]] = {}
     for entry in document.get("allow", []):
         host = str(entry.get("host", "")).strip().lower()
         if not host:
             raise ValueError(f"{target}: every allow entry needs a host")
-        hosts[normalise_host(host)] = str(entry.get("reason", "")).strip()
+        reason = str(entry.get("reason", "")).strip()
+        review_raw = str(entry.get("review_after") or "").strip()
+        review_after = None
+        if review_raw:
+            try:
+                review_after = date.fromisoformat(review_raw)
+            except ValueError as exc:
+                raise ValueError(
+                    f"{target}: review_after {review_raw!r} for {host!r} is not a valid ISO date"
+                ) from exc
+        hosts[normalise_host(host)] = {"reason": reason, "review_after": review_after}
     return hosts
 
 
@@ -133,16 +148,37 @@ def fetch_status(
     return status, error
 
 
-def classify(url: str, status: int | None, error: str, allowlist: dict[str, str]) -> tuple[str, str]:
-    """Return ``(state, detail)`` for one URL: ok, dead, allowed, blocked, unreachable."""
+def classify(
+    url: str,
+    status: int | None,
+    error: str,
+    allowlist: dict[str, dict[str, object]],
+    today: date | None = None,
+) -> tuple[str, str]:
+    """Return ``(state, detail)`` for one URL: ok, dead, allowed, expired, blocked, unreachable.
 
+    An allowlisted host passes as ``allowed`` unless its ``review_after`` date
+    has passed, in which case it is ``expired`` and fails the check. Dead pages
+    (404/410) are never excused by the allowlist.
+    """
+
+    if today is None:
+        today = date.today()
     if status is not None and 200 <= status < 300:
         return "ok", ""
     if status in DEAD_STATUSES:
         return "dead", f"HTTP {status}"
     host = host_of(url)
-    if host in allowlist:
-        return "allowed", allowlist[host]
+    entry = allowlist.get(host)
+    if entry is not None:
+        review_after = entry.get("review_after")
+        if review_after is not None and today > review_after:
+            return (
+                "expired",
+                f"allowance for {host} expired on {review_after.isoformat()}; "
+                "renew or remove it",
+            )
+        return "allowed", entry.get("reason", "")
     if status is None:
         return "unreachable", error
     return "blocked", f"HTTP {status}"
@@ -186,7 +222,7 @@ def run(
 def failures(summary: dict[str, object]) -> list[str]:
     problems = []
     for result in summary["urls"]:  # type: ignore[index]
-        if result["state"] in {"dead", "blocked", "unreachable"}:
+        if result["state"] in {"dead", "blocked", "unreachable", "expired"}:
             problems.append(f"{result['url']} ({result['state']}: {result['detail']})")
     for path in summary["missing"]:  # type: ignore[index]
         problems.append(f"{path} (missing reference file)")

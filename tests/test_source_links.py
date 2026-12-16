@@ -7,6 +7,7 @@ import io
 import json
 import sys
 import tempfile
+from datetime import date
 import unittest
 from pathlib import Path
 
@@ -132,7 +133,22 @@ class AllowlistTests(unittest.TestCase):
                 encoding="utf-8",
             )
             allowlist = check_sources.load_allowlist(path)
-        self.assertEqual(allowlist, {"example.test": "blocks bots"})
+        self.assertEqual(
+            allowlist,
+            {"example.test": {"reason": "blocks bots", "review_after": None}},
+        )
+
+    def test_review_after_is_validated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "allow.json"
+            path.write_text(
+                json.dumps(
+                    {"allow": [{"host": "e.test", "reason": "blocks bots", "review_after": "not-a-date"}]}
+                ),
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError):
+                check_sources.load_allowlist(path)
 
     def test_entry_without_host_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -151,7 +167,9 @@ class ClassifyTests(unittest.TestCase):
         self.assertEqual(check_sources.classify("https://e.test/a", 410, "", {}), ("dead", "HTTP 410"))
 
     def test_allowlist_does_not_excuse_a_gone_page(self):
-        state, _ = check_sources.classify("https://e.test/a", 404, "", {"e.test": "blocks bots"})
+        state, _ = check_sources.classify(
+            "https://e.test/a", 404, "", {"e.test": {"reason": "blocks bots", "review_after": None}}
+        )
         self.assertEqual(state, "dead")
 
     def test_bot_block_needs_the_allowlist(self):
@@ -159,7 +177,10 @@ class ClassifyTests(unittest.TestCase):
             check_sources.classify("https://e.test/a", 403, "", {})[0], "blocked"
         )
         state, detail = check_sources.classify(
-            "https://www.e.test/a", 403, "", {"e.test": "blocks bots"}
+            "https://www.e.test/a",
+            403,
+            "",
+            {"e.test": {"reason": "blocks bots", "review_after": None}},
         )
         self.assertEqual((state, detail), ("allowed", "blocks bots"))
 
@@ -170,7 +191,31 @@ class ClassifyTests(unittest.TestCase):
 
     def test_allowlisted_host_may_be_unreachable(self):
         state, _ = check_sources.classify(
-            "https://e.test/a", None, "URLError: timed out", {"e.test": "slow"}
+            "https://e.test/a",
+            None,
+            "URLError: timed out",
+            {"e.test": {"reason": "slow", "review_after": None}},
+        )
+        self.assertEqual(state, "allowed")
+
+    def test_expired_allowance_fails(self):
+        state, detail = check_sources.classify(
+            "https://e.test/a",
+            403,
+            "",
+            {"e.test": {"reason": "blocks bots", "review_after": date(2020, 1, 1)}},
+            today=date(2021, 1, 1),
+        )
+        self.assertEqual(state, "expired")
+        self.assertIn("expired on 2020-01-01", detail)
+
+    def test_allowance_not_yet_expired_passes(self):
+        state, _ = check_sources.classify(
+            "https://e.test/a",
+            403,
+            "",
+            {"e.test": {"reason": "blocks bots", "review_after": date(2030, 1, 1)}},
+            today=date(2021, 1, 1),
         )
         self.assertEqual(state, "allowed")
 
@@ -225,6 +270,29 @@ class RunTests(unittest.TestCase):
             code, output = self.run_main(catalog, allowlist, {"https://blocked.test/a": 403})
         self.assertEqual(code, 1)
         self.assertIn("blocked", output)
+
+    def test_expired_allowance_fails_the_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            catalog, allowlist = self.make_catalog(tmp, ["https://blocked.test/a"])
+            allowlist.write_text(
+                json.dumps(
+                    {
+                        "allow": [
+                            {
+                                "host": "blocked.test",
+                                "reason": "blocks bots",
+                                "review_after": "2020-01-01",
+                            }
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            code, output = self.run_main(
+                catalog, allowlist, {"https://blocked.test/a": 403}
+            )
+        self.assertEqual(code, 1)
+        self.assertIn("expired", output)
 
     def test_missing_reference_file_fails(self):
         with tempfile.TemporaryDirectory() as tmp:

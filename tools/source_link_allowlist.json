@@ -1,17 +1,20 @@
 {
-  "comment": "Hosts that block automated requests. Only bot-blocking answers are excused; a 404/410 still fails. Add an entry with a reason instead of deleting a source.",
+  "comment": "Hosts that block automated requests. Only bot-blocking answers are excused; a 404/410 still fails. Add an entry with a reason and an optional review_after (ISO date). Entries past their review date fail the check so allowances are revisited instead of becoming permanent.",
   "allow": [
     {
       "host": "product.tdk.com",
-      "reason": "TDK product pages answer 403 to non-browser clients; the page is the vendor's own part page."
+      "reason": "TDK product pages answer 403 to non-browser clients; the page is the vendor's own part page.",
+      "review_after": "2027-06-01"
     },
     {
       "host": "moonsindustries.com",
-      "reason": "MOONS' product pages answer 403 to non-browser clients; the page is the vendor's own part page."
+      "reason": "MOONS' product pages answer 403 to non-browser clients; the page is the vendor's own part page.",
+      "review_after": "2027-06-01"
     },
     {
       "host": "osmtec.com",
-      "reason": "StepperOnline's datasheet host answers 403 to non-browser clients; the file is the motor's own datasheet."
+      "reason": "StepperOnline's datasheet host answers 403 to non-browser clients; the file is the motor's own datasheet.",
+      "review_after": "2027-06-01"
     }
   ]
 }
