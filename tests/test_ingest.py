@@ -6,7 +6,13 @@ import unittest
 from pathlib import Path
 
 from corexycfg.model import Catalog
-from corexycfg.ingest import parse_config, identify_board, board_match_summary, ImportedConfig
+from corexycfg.ingest import (
+    parse_config,
+    identify_board,
+    board_match_summary,
+    geometry_hints,
+    ImportedConfig,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -56,6 +62,35 @@ class IdentifyBoardTests(unittest.TestCase):
         summary = board_match_summary(imported, self.catalog)
         self.assertIn("octopus_v1_1", summary)
         self.assertIn("BigTreeTech Octopus V1.1", summary)
+
+
+class GeometryHintsTests(unittest.TestCase):
+    def test_bed_size_from_position_max(self):
+        imported = parse_config(ROOT / "reference" / "klipper-octopus-v1.1.cfg")
+        hints = geometry_hints(imported)
+        self.assertEqual(hints.get("bed_mm"), (200.0, 200.0))
+
+    def test_no_geometry_when_position_max_missing(self):
+        imported = ImportedConfig(path="none.cfg")
+        imported.stepper_x = {"step_pin": "PF13"}
+        imported.stepper_y = {"step_pin": "PG0"}
+        self.assertEqual(geometry_hints(imported), {})
+
+    def test_qgl_geometry_from_quad_gantry_level(self):
+        imported = ImportedConfig(path="none.cfg")
+        imported.quad_gantry_level = {
+            "gantry_corners": "-50,-10;250,260",
+            "points": "60,30;60,260;190,260;190,30",
+        }
+        hints = geometry_hints(imported)
+        self.assertEqual(hints["gantry_corners"], ["-50,-10;250,260"])
+        self.assertEqual(hints["level_points"], ["60,30", "60,260", "190,260", "190,30"])
+
+    def test_z_tilt_geometry(self):
+        imported = ImportedConfig(path="none.cfg")
+        imported.z_tilt = {"z_positions": "-66,11;125,261;316,11"}
+        hints = geometry_hints(imported)
+        self.assertEqual(hints["z_positions"], ["-66,11", "125,261", "316,11"])
 
 
 if __name__ == "__main__":

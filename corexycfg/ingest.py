@@ -131,6 +131,62 @@ def board_match_summary(imported: ImportedConfig, catalog: Catalog) -> str:
     )
 
 
+def _pair_from_value(value: str | None) -> tuple[float, float] | None:
+    """Parse an 'x,y' string into a float pair."""
+    if value is None:
+        return None
+    try:
+        x_text, y_text = str(value).split(",", 1)
+        return float(x_text.strip()), float(y_text.strip())
+    except (ValueError, AttributeError):
+        return None
+
+
+def geometry_hints(imported: ImportedConfig) -> dict[str, Any]:
+    """Extract bed size and leveling geometry from the imported config.
+
+    Bed size comes from [stepper_x]/[stepper_y] position_max when present.
+    Leveling geometry comes from [quad_gantry_level] (gantry_corners, points)
+    or [z_tilt] (z_positions). Missing values are omitted.
+    """
+
+    hints: dict[str, Any] = {}
+
+    x_max = _bare_pin(imported.stepper_x.get("position_max"))
+    y_max = _bare_pin(imported.stepper_y.get("position_max"))
+    if x_max is not None and y_max is not None:
+        try:
+            hints["bed_mm"] = (float(x_max), float(y_max))
+        except ValueError:
+            pass
+
+    qgl = imported.quad_gantry_level or {}
+    ztilt = imported.z_tilt or {}
+    if qgl.get("gantry_corners"):
+        # "x1,y1;x2,y2"
+        corners = [_pair_from_value(p) for p in qgl["gantry_corners"].split(";")]
+        points = [
+            _pair_from_value(p)
+            for p in (qgl.get("points") or "").split(";")
+            if p.strip()
+        ]
+        if len(corners) == 2 and all(c is not None for c in corners) and all(
+            p is not None for p in points
+        ):
+            hints["gantry_corners"] = [qgl["gantry_corners"]]
+            hints["level_points"] = [f"{p[0]:g},{p[1]:g}" for p in points]
+    if ztilt.get("z_positions"):
+        positions = [_pair_from_value(p) for p in ztilt["z_positions"].split(";")]
+        if all(p is not None for p in positions):
+            hints["z_positions"] = [f"{p[0]:g},{p[1]:g}" for p in positions]
+    if ztilt.get("points"):
+        points = [_pair_from_value(p) for p in ztilt["points"].split(";")]
+        if all(p is not None for p in points):
+            hints["level_points"] = [f"{p[0]:g},{p[1]:g}" for p in points]
+
+    return hints
+
+
 def _bare_pin(value: str | None) -> str | None:
     """Strip Klipper pin modifiers (! ^ ~) and comments, returning the bare pin."""
     if value is None:

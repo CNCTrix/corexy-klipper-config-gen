@@ -59,9 +59,12 @@ P2 IN PROGRESS:
 - DONE: tests/test_bundle_consistency.py cross-checks facts across the six emitted
   files (MCU/clock, board name, bed watts, wiring mode, placeholders, no duplicate
   sections). 440 tests pass.
-- IN PROGRESS: config-import ingest via the lenient parser (next: add --import-config flag
-  to flags.json, create corexycfg/ingest.py, wire into generate.py). TODO: nested Selection
-  dataclasses after ingest lands.
+- IN PROGRESS: config-import ingest via the lenient parser:
+  DONE --import-config flag + parse_config + board identification from stepper pins
+  (tests/test_ingest.py, 5 tests).
+  TODO: geometry/probe/homing extraction; full selection proposal; bundle generation
+  from import.
+- TODO: nested Selection dataclasses (after ingest lands).
 
 P3 DONE: source_link_allowlist.json entries carry review_after; check_sources.py fails
 when an allowance is past its review date (expired state); tests added. --matrix timing

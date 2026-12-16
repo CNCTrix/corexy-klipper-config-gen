@@ -821,12 +821,20 @@ def main(argv: list[str] | None = None) -> int:
                     f"drop {'them' if len(ignored) > 1 else 'it'}. Only --out "
                     "applies"
                 )
-            from corexycfg.ingest import parse_config, summarize, board_match_summary
+            from corexycfg.ingest import (
+                parse_config,
+                summarize,
+                board_match_summary,
+                geometry_hints,
+            )
 
             imported = parse_config(args.import_config)
             print(f"Imported {args.import_config}")
             print(f"  {summarize(imported)}")
             print(f"  {board_match_summary(imported, catalog)}")
+            hints = geometry_hints(imported)
+            if hints:
+                print(f"  geometry: {hints}")
             for section in imported.sections:
                 print(f"  section [{section}]")
             if imported.parse_errors:
