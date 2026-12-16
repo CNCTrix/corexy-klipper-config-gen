@@ -457,6 +457,14 @@ class Selection:
     xy_drive: str = "ab"
     geometry_overrides: dict[str, list[str]] | None = None
     defaults_overrides: dict[str, str] | None = None
+    # Nested groups mirroring the flat fields above. Populated by
+    # Catalog.resolve alongside the flat fields; the flat fields remain the
+    # source of truth for render/validate consumers during the transition.
+    power: PowerSettings | None = None
+    frame: FrameMeasurements | None = None
+    motion: MotionRatings | None = None
+    probe_settings: ProbeSettings | None = None
+    homing: HomingSettings | None = None
 
     @property
     def defaults(self) -> dict[str, Any]:
@@ -514,6 +522,64 @@ class Selection:
         return "-".join(str(p) for p in parts)
 
 
+@dataclass(frozen=True)
+class PowerSettings:
+    bed_power: str = "dc"
+    bed_watts: str = ""
+    hotend_watts: str = ""
+    psu_voltage: str = "24"
+    mains: dict[str, Any] | None = None
+    enclosed: bool = False
+    chamber_temp: str = ""
+    xy_motor_mount: str = "chamber"
+    bed_thermistor: dict[str, Any] | None = None
+
+
+@dataclass(frozen=True)
+class FrameMeasurements:
+    outer_x: str = ""
+    outer_y: str = ""
+    outer_z: str = ""
+    inner_x: str = ""
+    inner_y: str = ""
+    inner_z: str = ""
+    rail_x: str = ""
+    rail_y: str = ""
+    gantry_x: str = ""
+    gantry_y: str = ""
+    toolhead_width: str = ""
+    toolhead_depth: str = ""
+    toolhead_clearances: list[str] | None = None
+    chamber_items: list[str] | None = None
+    extrusion_width: str = ""
+    margin: str = ""
+    fit: dict[str, Any] | None = None
+
+
+@dataclass(frozen=True)
+class MotionRatings:
+    motors: dict[str, dict[str, Any]] | None = None
+    ratings: dict[str, str] | None = None
+
+
+@dataclass(frozen=True)
+class ProbeSettings:
+    probe: dict[str, Any] | None = None
+    pin: str | None = None
+    control_pin: str | None = None
+    on_toolhead: bool = False
+    x_offset: str = "0"
+    y_offset: str = "25.0"
+
+
+@dataclass(frozen=True)
+class HomingSettings:
+    xy: str = "endstop"
+    z: str = "probe"
+    diag_x: str = "REPLACE_WITH_X_DIAG_PIN"
+    diag_y: str = "REPLACE_WITH_Y_DIAG_PIN"
+    endstop_x: str = ""
+    endstop_y: str = ""
 def index_by_id(items: list[dict[str, Any]], kind: str) -> dict[str, dict[str, Any]]:
     result: dict[str, dict[str, Any]] = {}
     for item in items:
@@ -1830,4 +1896,58 @@ class Catalog:
             hv_roles=hv_roles,
             geometry_overrides=geometry_overrides or None,
             defaults_overrides=defaults_overrides or None,
+            power=PowerSettings(
+                bed_power=resolved_bed_power,
+                bed_watts=resolved_bed_watts,
+                hotend_watts=resolved_hotend_watts,
+                psu_voltage=resolved_psu_voltage,
+                mains=resolved_mains,
+                enclosed=bool(enclosed),
+                chamber_temp=resolved_chamber_temp,
+                xy_motor_mount=resolved_motor_mount,
+                bed_thermistor=resolved_thermistor,
+            ),
+            frame=FrameMeasurements(
+                outer_x=resolved_frame["outer_x"],
+                outer_y=resolved_frame["outer_y"],
+                outer_z=resolved_frame["outer_z"],
+                inner_x=resolved_frame["inner_x"],
+                inner_y=resolved_frame["inner_y"],
+                inner_z=resolved_frame["inner_z"],
+                rail_x=resolved_frame["rail_x"],
+                rail_y=resolved_frame["rail_y"],
+                gantry_x=resolved_frame["gantry_x"],
+                gantry_y=resolved_frame["gantry_y"],
+                toolhead_width=resolved_frame["toolhead_width"],
+                toolhead_depth=resolved_frame["toolhead_depth"],
+                toolhead_clearances=(
+                    [toolhead.as_text() for toolhead in toolhead_clearances] or None
+                ),
+                chamber_items=(
+                    [item.as_text() for item in chamber_items] or None
+                ),
+                extrusion_width=resolved_frame["extrusion_width"],
+                margin=resolved_frame["margin"],
+                fit=fit.as_dict() if fit is not None else None,
+            ),
+            motion=MotionRatings(
+                motors=motion_motors,
+                ratings=motion_ratings,
+            ),
+            probe_settings=ProbeSettings(
+                probe=probe,
+                pin=resolved_probe_pin,
+                control_pin=resolved_control,
+                on_toolhead=probe_on_toolhead,
+                x_offset=resolved_probe_x,
+                y_offset=resolved_probe_y,
+            ),
+            homing=HomingSettings(
+                xy=xy_homing,
+                z=z_homing,
+                diag_x=xy_diag_x or "REPLACE_WITH_X_DIAG_PIN",
+                diag_y=xy_diag_y or "REPLACE_WITH_Y_DIAG_PIN",
+                endstop_x=resolved_z_x,
+                endstop_y=resolved_z_y,
+            ),
         )

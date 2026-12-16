@@ -52,9 +52,13 @@ flags.json; split generate.py into cli.py + manifest.py.
 
 Prioritized plan (remaining):
 - P1 BLOCKED: data/machines.json (101 prebuilt machines) cannot yet wire into generation because machine records reference MCU names (STM32F446, ATmega1284), not board ids from data/boards.json, and pin maps deliberately stay out of the file. A --machine path needs a machine→board mapping table first. machines.json stays listed-only (--list). Unblocking P1 = add that mapping table.
-- P2 IN PROGRESS: config-import ingest via the lenient parser DONE (12 tests);
-  group Selection's 57 flat fields into nested dataclasses (TODO). generated-doc
-  consistency test DONE.
+- DONE: config-import ingest via the lenient parser (--import-config flag):
+  parse_config, board identification from stepper pins, geometry extraction,
+  probe/homing extraction, full selection proposal (Catalog.resolve) and bundle
+  generation. tests/test_ingest.py, 12 tests. 452 tests pass.
+- IN PROGRESS: nested Selection dataclasses (57 flat fields -> nested groups:
+  Power, Frame, Motion, Probe, Homing, Geometry, Defaults). Pure refactor, no
+  behavior change; field-by-field with tests.
 - P3 DONE: source allowlist review dates; --matrix performance guard.
 
 P2 IN PROGRESS:
