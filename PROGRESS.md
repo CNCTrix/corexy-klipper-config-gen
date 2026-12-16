@@ -59,8 +59,9 @@ P2 IN PROGRESS:
 - DONE: tests/test_bundle_consistency.py cross-checks facts across the six emitted
   files (MCU/clock, board name, bed watts, wiring mode, placeholders, no duplicate
   sections). 440 tests pass.
-- TODO: config-import ingest via the lenient parser; group Selection's 57 flat fields
-  into nested dataclasses.
+- IN PROGRESS: config-import ingest via the lenient parser (next: add --import-config flag
+  to flags.json, create corexycfg/ingest.py, wire into generate.py). TODO: nested Selection
+  dataclasses after ingest lands.
 
 P3 DONE: source_link_allowlist.json entries carry review_after; check_sources.py fails
 when an allowance is past its review date (expired state); tests added. --matrix timing

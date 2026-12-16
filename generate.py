@@ -742,6 +742,16 @@ def main(argv: list[str] | None = None) -> int:
                 "--matrix and --from-manifest cannot be combined: --matrix "
                 "generates every combination, --from-manifest rebuilds one bundle"
             )
+        if args.matrix and args.import_config:
+            raise ConfigError(
+                "--matrix and --import-config cannot be combined: --matrix "
+                "generates every combination, --import-config reads one existing config"
+            )
+        if args.from_manifest and args.import_config:
+            raise ConfigError(
+                "--from-manifest and --import-config cannot be combined: both "
+                "rebuild one bundle from an existing source"
+            )
         if args.matrix and args.strict:
             raise ConfigError(
                 "--strict checks one bundle; use --fail-on-errors with --matrix"
@@ -802,6 +812,25 @@ def main(argv: list[str] | None = None) -> int:
             out_dir = Path(args.out)
             if args.out == parser.get_default("out"):
                 out_dir = out_dir / selection.slug
+        elif args.import_config:
+            ignored = rejected_with_manifest(args, parser)
+            if ignored:
+                raise ConfigError(
+                    f"--import-config reads the selection from an existing "
+                    f"printer.cfg, so {', '.join(ignored)} would be ignored; "
+                    f"drop {'them' if len(ignored) > 1 else 'it'}. Only --out "
+                    "applies"
+                )
+            from corexycfg.ingest import parse_config, summarize
+
+            imported = parse_config(args.import_config)
+            print(f"Imported {args.import_config}")
+            print(f"  {summarize(imported)}")
+            for section in imported.sections:
+                print(f"  section [{section}]")
+            if imported.parse_errors:
+                print(f"  parse errors: {len(imported.parse_errors)}", file=sys.stderr)
+            return 0
         else:
             selection = resolve_args(catalog, args)
             out_dir = Path(args.out)

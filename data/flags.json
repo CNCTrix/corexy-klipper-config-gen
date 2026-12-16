@@ -888,6 +888,16 @@
       "help": "Rebuild a bundle from its manifest.json instead of passing options."
     },
     {
+      "id": "import-config",
+      "dest": "import_config",
+      "type": "text",
+      "default": null,
+      "choices": [],
+      "form_step": 0,
+      "actions_input": false,
+      "help": "Read an existing printer.cfg via the lenient config parser and propose a selection that reproduces it."
+    },
+    {
       "id": "out",
       "dest": "out",
       "type": "text",

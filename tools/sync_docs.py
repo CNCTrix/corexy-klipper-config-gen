@@ -15,6 +15,7 @@ RUNTIME = (
     "corexycfg/__init__.py",
     "corexycfg/flags.py",
     "corexycfg/geometry.py",
+    "corexycfg/ingest.py",
     "corexycfg/model.py",
     "corexycfg/render.py",
     "corexycfg/validate.py",

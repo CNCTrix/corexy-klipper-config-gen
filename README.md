@@ -318,7 +318,12 @@ Pages, Vercel, or a local `python -m http.server` for testing).
    (`--frame-inner-x/y`, `--toolhead-width/depth` and the rest) to add or update
    the fit check. Other selection flags passed alongside `--from-manifest` are
    rejected rather than silently ignored.
-10. Follow [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md): install Klipper and a web UI,
+10. Import an existing printer.cfg with `--import-config path/to/printer.cfg`:
+    the lenient config parser recovers the board, leveling geometry, probe and
+    homing, and prints a summary plus the CLI command to regenerate the bundle.
+    Board identification and the full selection proposal are works in progress;
+    gaps are reported so you can fill them with the matching flags.
+11. Follow [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md): install Klipper and a web UI,
    flash firmware for each MCU, find serial IDs/CAN UUIDs and copy the bundle into
    `~/printer_data/config/`.
 11. Fill the placeholders listed at the top of `printer.cfg` and in `manifest.json`.
@@ -343,7 +348,7 @@ Pages, Vercel, or a local `python -m http.server` for testing).
 | Probe/sensing | `--probe`, `--probe-pin`, `--probe-control-pin`, `--probe-x-offset`, `--probe-y-offset` |
 | Homing | `--xy-homing endstop\|sensorless`, `--z-homing endstop\|probe`, `--xy-diag-x`, `--xy-diag-y`, `--z-endstop-x`, `--z-endstop-y` |
 | Power and wiring | `--bed-power ac\|dc`, `--bed-watts`, `--hotend-watts`, `--psu-voltage 24\|48`, `--mains <id>`, `--xy-motor-mount chamber\|outside` |
-| Output/testing | `--list`, `--out`, `--from-manifest`, `--no-starters`, `--bed-soak`, `--matrix`, `--fail-on-errors`, `--strict`, `--explain`, `--version` |
+| Output/testing | `--list`, `--out`, `--from-manifest`, `--import-config`, `--no-starters`, `--bed-soak`, `--matrix`, `--fail-on-errors`, `--strict`, `--explain`, `--version` |
 
 `--toolhead-clearance` takes `name,left,right,front,back[,height]` in millimetres, measured from the nozzle to each carriage edge with the fans, probe and cable chain fitted; repeat it for each toolhead. `--chamber-item` takes `name,wall,width,depth,height[,quantity]`, where wall is `left`, `right`, `front`, `rear`, `floor`, `ceiling` or `external`; repeat it for a PTC heater, filter, fan, CPAP blower or other equipment. Wall items add their protrusion to the required opening, while external items are recorded but not counted inside the chamber.
 

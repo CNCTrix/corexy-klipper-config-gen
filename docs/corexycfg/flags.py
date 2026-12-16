@@ -858,6 +858,16 @@ FLAGS = {
         'dest': 'from_manifest',
         'append': False,
     },
+    'import-config': {
+        'type': 'text',
+        'default': None,
+        'choices': [],
+        'form_step': 0,
+        'actions_input': False,
+        'help': 'Read an existing printer.cfg via the lenient config parser and propose a selection that reproduces it.',
+        'dest': 'import_config',
+        'append': False,
+    },
     'out': {
         'type': 'text',
         'default': 'out',

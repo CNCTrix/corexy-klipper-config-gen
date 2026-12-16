@@ -852,6 +852,16 @@ const FLAGS = {
     dest: "from_manifest",
     append: false,
   },
+  import-config: {
+    type: "text",
+    default: null,
+    choices: [],
+    form_step: 0,
+    actions_input: false,
+    help: "Read an existing printer.cfg via the lenient config parser and propose a selection that reproduces it.",
+    dest: "import_config",
+    append: false,
+  },
   out: {
     type: "text",
     default: "out",
