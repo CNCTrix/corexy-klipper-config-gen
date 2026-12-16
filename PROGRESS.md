@@ -52,12 +52,19 @@ flags.json; split generate.py into cli.py + manifest.py.
 
 Prioritized plan (remaining):
 - P1 BLOCKED: data/machines.json (101 prebuilt machines) cannot yet wire into generation because machine records reference MCU names (STM32F446, ATmega1284), not board ids from data/boards.json, and pin maps deliberately stay out of the file. A --machine path needs a machine→board mapping table first. machines.json stays listed-only (--list). Unblocking P1 = add that mapping table.
-- P2: group Selection's 57 flat fields into nested dataclasses; config-import ingest via the lenient parser; generated-doc consistency test.
-- P3: source allowlist review dates; --matrix performance guard.
+- P2 IN PROGRESS: config-import ingest via the lenient parser (TODO); group Selection's 57 flat fields into nested dataclasses (TODO). generated-doc consistency test DONE.
+- P3 DONE: source allowlist review dates; --matrix performance guard.
 
-P3 DONE: source_link_allowlist.json entries carry review_after; check_sources.py fails when an
-allowance is past its review date (expired state); tests added. --matrix timing guard added to
-test_full_matrix_renders_without_structural_errors (<60s).
+P2 IN PROGRESS:
+- DONE: tests/test_bundle_consistency.py cross-checks facts across the six emitted
+  files (MCU/clock, board name, bed watts, wiring mode, placeholders, no duplicate
+  sections). 440 tests pass.
+- TODO: config-import ingest via the lenient parser; group Selection's 57 flat fields
+  into nested dataclasses.
 
-Next step: P2 — group Selection's 57 flat fields into nested dataclasses (Power, FrameMeasurements,
-MotionRatings, etc.); config-import ingest via the lenient parser; generated-doc consistency test.
+P3 DONE: source_link_allowlist.json entries carry review_after; check_sources.py fails
+when an allowance is past its review date (expired state); tests added. --matrix timing
+guard added to test_full_matrix_renders_without_structural_errors (<60s).
+
+Next step: P2 — add config-import ingest (read a user's printer.cfg via the lenient
+parser and propose a selection), then nested Selection dataclasses.
