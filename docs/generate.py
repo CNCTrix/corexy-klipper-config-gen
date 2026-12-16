@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """Generate Klipper configuration bundles for CoreXY printers.
 
 Examples:
@@ -19,6 +19,7 @@ from datetime import date
 from pathlib import Path
 
 from corexycfg import __version__
+from corexycfg.flags import FLAGS
 from corexycfg.model import Catalog, ConfigError, awd_needs_toolhead
 
 # Bump only when the manifest layout changes in a way that can break a reader.
@@ -57,320 +58,30 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=__doc__,
     )
     parser.add_argument("--version", action="version", version=f"corexy-config-gen {__version__}")
-    parser.add_argument("--list", action="store_true", help="list available printers, boards and options")
-    parser.add_argument(
-        "--from-manifest",
-        help=(
-            "regenerate a bundle from its manifest.json instead of passing options; "
-            "--gantry-corners, --z-positions, --level-points and the frame "
-            "measurements still apply"
-        ),
-    )
-    parser.add_argument("--printer", help="printer id (see --list)")
-    parser.add_argument("--revision", help="revision id (default: first for the printer)")
-    parser.add_argument("--bed", help="bed size in mm (presets: 250, 300, 350; other values are custom)")
-    parser.add_argument("--build-x", help="build area X in mm (default: bed size)")
-    parser.add_argument("--build-y", help="build area Y in mm (default: bed size)")
-    parser.add_argument("--build-z", help="build area Z in mm (default: family preset)")
-    parser.add_argument(
-        "--frame-outer-x",
-        metavar="MM",
-        help="measured frame outer width in mm (outside faces of the extrusions)",
-    )
-    parser.add_argument(
-        "--frame-outer-y",
-        metavar="MM",
-        help="measured frame outer depth in mm (outside faces of the extrusions)",
-    )
-    parser.add_argument(
-        "--frame-outer-z",
-        metavar="MM",
-        help="measured frame outer height in mm (outside faces of the extrusions)",
-    )
-    parser.add_argument(
-        "--frame-inner-x",
-        metavar="MM",
-        help="measured clear frame opening in X in mm (between the extrusions)",
-    )
-    parser.add_argument(
-        "--frame-inner-y",
-        metavar="MM",
-        help="measured clear frame opening in Y in mm (between the extrusions)",
-    )
-    parser.add_argument(
-        "--frame-inner-z",
-        metavar="MM",
-        help="measured clear internal frame height in mm (between top and bottom extrusions)",
-    )
-    parser.add_argument(
-        "--rail-travel-x",
-        metavar="MM",
-        help="usable X linear-rail travel in mm (not the rail's overall length)",
-    )
-    parser.add_argument(
-        "--rail-travel-y",
-        metavar="MM",
-        help="usable Y linear-rail travel in mm (not the rail's overall length)",
-    )
-    parser.add_argument(
-        "--gantry-x",
-        metavar="MM",
-        help="measured X gantry extrusion cut length in mm",
-    )
-    parser.add_argument(
-        "--gantry-y",
-        metavar="MM",
-        help="measured Y gantry extrusion cut length in mm",
-    )
-    parser.add_argument(
-        "--toolhead-width",
-        metavar="MM",
-        help="measured toolhead carriage width in mm, including fans and probe",
-    )
-    parser.add_argument(
-        "--toolhead-depth",
-        metavar="MM",
-        help="measured toolhead carriage depth in mm, including fans and probe",
-    )
-    parser.add_argument(
-        "--toolhead-clearance",
-        action="append",
-        metavar="NAME,LEFT,RIGHT,FRONT,BACK[,HEIGHT]",
-        help=(
-            "per-toolhead clearance from the nozzle to each carriage edge in mm; "
-            "repeat for a toolchanger. Do not combine with --toolhead-width/depth"
-        ),
-    )
-    parser.add_argument(
-        "--chamber-item",
-        action="append",
-        metavar="NAME,WALL,WIDTH,DEPTH,HEIGHT[,QTY]",
-        help=(
-            "measured chamber equipment envelope; wall is left, right, front, rear, "
-            "floor, ceiling or external. Repeat for a PTC heater, filter, fan, CPAP "
-            "blower or other item"
-        ),
-    )
-    parser.add_argument(
-        "--extrusion-width",
-        metavar="MM",
-        help="frame extrusion profile width in mm, used to convert outer and inner sizes",
-    )
-    parser.add_argument(
-        "--frame-margin",
-        metavar="MM",
-        help="clearance to leave at each bed edge in the frame fit check (default 0)",
-    )
-    parser.add_argument("--board", help="mainboard id (see --list)")
-    parser.add_argument("--variant", help="board variant id (default: first for the board)")
-    parser.add_argument("--firmware", help="firmware option id (default: variant default)")
-    parser.add_argument(
-        "--toolhead",
-        help="toolhead board id (omit for traditional wiring: a cable bundle to the mainboard)",
-    )
-    parser.add_argument("--toolhead-variant", help="toolhead variant id, e.g. tmc2209 / tmc2240")
-    parser.add_argument(
-        "--connection",
-        choices=["can", "usb"],
-        help=(
-            "toolhead data link: can (native CAN or a USB-to-CAN adapter) or "
-            "usb (USB data cable plus the toolhead's power harness)"
-        ),
-    )
-    parser.add_argument(
-        "--can-adapter",
-        help="USB-to-CAN adapter id for mainboards without native CAN (see --list)",
-    )
-    parser.add_argument("--toolhead-design", help="mechanical toolhead design id (Stealthburner, A4T, Dragon Burner, ...)")
-    parser.add_argument("--extruder", help="extruder id (Clockwork 2, Sherpa Mini, ...)")
-    parser.add_argument("--hotend", help="hotend id (Dragon HF, E3D V6, ...)")
-    parser.add_argument("--motor", help="extruder motor id (NEMA 17 1.8/0.9, ...)")
-    parser.add_argument("--fans", help="part cooling fan configuration id")
-    parser.add_argument(
-        "--hotend-fan",
-        help="hotend cooling fan id (hotend_2510, hotend_3007, hotend_3010, "
-        "hotend_4010, hotend_4020)",
-    )
-    parser.add_argument("--rgb", help="RGB/neopixel configuration id")
-    parser.add_argument(
-        "--bed-power",
-        choices=["dc", "ac"],
-        help=(
-            "bed heater supply: dc (24 V through the mainboard) or ac (mains "
-            "through an SSR); default dc"
-        ),
-    )
-    parser.add_argument(
-        "--bed-watts",
-        help="bed heater rating in W (default: the typical heater for the bed size)",
-    )
-    parser.add_argument(
-        "--hotend-watts",
-        help="hotend heater cartridge rating in W (default: 100)",
-    )
-    parser.add_argument(
-        "--psu-voltage",
-        choices=["24", "48"],
-        help=(
-            "motor supply voltage: 24 (default) or 48 for a mainboard with an HV "
-            "driver input; 48 V feeds the drivers only"
-        ),
-    )
-    parser.add_argument(
-        "--mains",
-        help=(
-            "mains supply id for the AC bed parts and PSU input, e.g. "
-            "na_120_60 (default), eu_230_50, jp_100_50, jp_100_60; "
-            "see --list"
-        ),
-    )
-    parser.add_argument(
-        "--enclosed",
-        action="store_true",
-        help=(
-            "the printer lives in an enclosure: notes to mount the supply outside "
-            "the chamber and check motor temperatures (supply sizing stays at the "
-            "80 %% load rule)"
-        ),
-    )
-    parser.add_argument(
-        "--chamber-temp",
-        help=(
-            "peak air temperature around the X/Y motors in °C (-20–100); the "
-            "enclosure warning clears only when their published ambient "
-            "rating covers it"
-        ),
-    )
-    parser.add_argument(
-        "--xy-motor-mount",
-        choices=["chamber", "outside"],
-        help=(
-            "where the X/Y motors sit: inside the heated chamber (default) or "
-            "outside it, for example on rails extended through the chamber wall; "
-            "outside skips the chamber ambient check"
-        ),
-    )
-    parser.add_argument(
-        "--bed-thermistor",
-        help=(
-            "bed thermistor id for the [heater_bed] sensor_type "
-            "(default: leave the placeholder to fill in); see --list"
-        ),
-    )
-    parser.add_argument(
-        "--xy-pulley",
-        choices=["16", "20"],
-        help="XY pulley teeth (16 or 20; default keeps the printer profile, 20T)",
-    )
-    parser.add_argument(
-        "--filament",
-        choices=["1.75", "2.85"],
-        help="filament diameter in mm for [extruder] (default 1.75)",
-    )
-    parser.add_argument(
-        "--x-motor",
-        help="X motor id for the rated-current check (see --list; default nema17_1_5)",
-    )
-    parser.add_argument(
-        "--y-motor",
-        help="Y motor id for the rated-current check (see --list; default nema17_1_5)",
-    )
-    parser.add_argument(
-        "--z-motor",
-        help="Z motor id for the rated-current check (see --list; default nema17_1_5)",
-    )
-    parser.add_argument(
-        "--x-rated-current",
-        help="custom X motor rated current in A, from its label, instead of --x-motor",
-    )
-    parser.add_argument(
-        "--y-rated-current",
-        help="custom Y motor rated current in A, from its label, instead of --y-motor",
-    )
-    parser.add_argument(
-        "--z-rated-current",
-        help="custom Z motor rated current in A, from its label, instead of --z-motor",
-    )
-    parser.add_argument(
-        "--xy-drive",
-        choices=("ab", "awd"),
-        help="XY motors: ab (two) or awd (four, generic_cartesian kinematics)",
-    )
-    parser.add_argument(
-        "--z-motors",
-        type=int,
-        help="Z motors the bed uses: 2 or 3 on the moving-bed CoreXY, 4 on the flying gantry",
-    )
-    parser.add_argument("--probe", help="probe/sensor type: inductive, klicky, tap, bltouch, beacon, cartographer, none, sensorless")
-    parser.add_argument("--probe-pin", help="override the probe sensor pin")
-    parser.add_argument("--probe-control-pin", help="override the BLTouch control pin")
-    parser.add_argument("--probe-x-offset", help="override probe X offset in mm")
-    parser.add_argument("--probe-y-offset", help="override probe Y offset in mm")
-    parser.add_argument("--xy-homing", choices=["endstop", "sensorless"], default="endstop", help="X/Y homing method")
-    parser.add_argument("--z-homing", choices=["endstop", "probe"], default="probe", help="Z homing method")
-    parser.add_argument("--xy-diag-x", help="X driver DIAG pin for sensorless homing")
-    parser.add_argument("--xy-diag-y", help="Y driver DIAG pin for sensorless homing")
-    parser.add_argument("--z-endstop-x", help="measured X of the physical Z endstop in mm")
-    parser.add_argument("--z-endstop-y", help="measured Y of the physical Z endstop in mm")
-    parser.add_argument(
-        "--gantry-corners",
-        help="QGL gantry corners as x,y;x,y (default: derived from the build area)",
-    )
-    parser.add_argument(
-        "--z-positions",
-        help="Z-tilt motor positions as x,y;x,y;... (default: derived from the build area)",
-    )
-    parser.add_argument(
-        "--level-points",
-        help="leveling probe points as x,y;... (default: derived from the build area)",
-    )
-    parser.add_argument(
-        "--z-rotation-distance",
-        metavar="MM",
-        help="Z rotation distance in mm per revolution (default: printer profile; TR8x8=8, TR8x4=4)",
-    )
-    parser.add_argument(
-        "--z-gear-ratio",
-        metavar="A:B",
-        help="Z gear ratio such as 80:16, or none to omit it (default: printer profile)",
-    )
-    parser.add_argument("--max-velocity", metavar="MM/S", help="printer max_velocity override")
-    parser.add_argument("--max-accel", metavar="MM/S2", help="printer max_accel override")
-    parser.add_argument("--max-z-velocity", metavar="MM/S", help="printer max_z_velocity override")
-    parser.add_argument("--max-z-accel", metavar="MM/S2", help="printer max_z_accel override")
-    parser.add_argument(
-        "--square-corner-velocity",
-        metavar="MM/S",
-        help="printer square_corner_velocity override",
-    )
-    parser.add_argument("--out", default="out", help="output directory (default: out)")
-    parser.add_argument("--no-starters", action="store_true", help="omit starter macros and calibration sections")
-    parser.add_argument(
-        "--bed-soak",
-        metavar="SECONDS",
-        help="bed heat soak in PRINT_START in seconds (default: 120, 0 disables)",
-    )
-    parser.add_argument(
-        "--matrix",
-        action="store_true",
-        help="generate every valid printer/revision/bed/board/firmware combination",
-    )
-    parser.add_argument(
-        "--fail-on-errors",
-        action="store_true",
-        help="exit non-zero if generated configs fail structural validation",
-    )
-    parser.add_argument(
-        "--strict",
-        action="store_true",
-        help="exit non-zero while the bundle still contains REPLACE_WITH values",
-    )
-    parser.add_argument(
-        "--explain",
-        action="store_true",
-        help="print a machine-readable reason when a selection is rejected",
-    )
+    _add_flag_arguments(parser)
     return parser
+
+
+def _add_flag_arguments(parser: argparse.ArgumentParser) -> None:
+    """Add every non-meta flag from data/flags.json to the argument parser.
+
+    ``version`` is handled separately because it uses ``action="version"``.
+    Every other flag is declared once in data/flags.json and reproduced here,
+    so argparse, the guided web form and the Actions workflow stay in step.
+    """
+    for flag_id, spec in FLAGS.items():
+        if flag_id == "version":
+            continue
+        flag = f"--{flag_id}"
+        dest = spec["dest"]
+        kwargs: dict = {"dest": dest, "help": spec["help"], "default": spec["default"]}
+        if spec.get("append"):
+            kwargs["action"] = "append"
+        elif spec["type"] == "flag":
+            kwargs["action"] = "store_true"
+        elif spec["choices"]:
+            kwargs["choices"] = spec["choices"]
+        parser.add_argument(flag, **kwargs)
 
 
 def show_catalog(catalog: Catalog) -> None:
@@ -1125,3 +836,4 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

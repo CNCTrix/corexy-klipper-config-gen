@@ -53,8 +53,9 @@ def emit_python(flags: list[dict[str, Any]]) -> str:
     for flag in flags:
         flag_id = flag["id"]
         entries = [f"    {flag_id!r}: {{"]
-        for key in ("type", "default", "choices", "form_step", "actions_input", "help"):
+        for key in ("type", "default", "choices", "form_step", "actions_input", "help", "dest"):
             entries.append(f"        {key!r}: {_py_value(flag[key])},")
+        entries.append("        'append': " + _py_value(flag.get("append", False)) + ",")
         entries.append("    },")
         lines.extend(entries)
     lines.append("}")
@@ -71,7 +72,7 @@ def emit_javascript(flags: list[dict[str, Any]]) -> str:
     for flag in flags:
         flag_id = flag["id"]
         lines.append(f"  {flag_id}: {{")
-        for key in ("type", "default", "choices", "form_step", "actions_input", "help"):
+        for key in ("type", "default", "choices", "form_step", "actions_input", "help", "dest"):
             value = flag[key]
             if isinstance(value, str):
                 lines.append(f"    {key}: {json.dumps(value)},")
@@ -84,6 +85,8 @@ def emit_javascript(flags: list[dict[str, Any]]) -> str:
                 lines.append(f"    {key}: [{items}],")
             else:
                 lines.append(f"    {key}: null,")
+        value = flag.get("append", False)
+        lines.append(f"    append: {'true' if value else 'false'},")
         lines.append("  },")
     lines.append("};")
     return "\n".join(lines) + "\n"

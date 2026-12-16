@@ -1224,7 +1224,7 @@ class Catalog:
                 }
             toolhead_pins = deep_merge(toolhead["pins"], override.get("pins", {}))
             toolhead_driver = deep_merge(toolhead["driver"], override.get("driver", {}))
-        elif connection:
+        elif connection and connection != "auto":
             raise ConfigError(
                 "--connection requires --toolhead",
                 reason="connection-without-toolhead",

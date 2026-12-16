@@ -15,13 +15,18 @@
           "id": {
             "type": "string"
           },
+          "dest": {
+            "type": "string"
+          },
           "type": {
             "type": "string"
           },
           "default": {
             "type": [
+              "null",
               "string",
-              "boolean"
+              "boolean",
+              "array"
             ]
           },
           "choices": {
@@ -38,12 +43,16 @@
           },
           "help": {
             "type": "string"
+          },
+          "append": {
+            "type": "boolean"
           }
         },
         "required": [
           "actions_input",
           "choices",
           "default",
+          "dest",
           "form_step",
           "help",
           "id",
