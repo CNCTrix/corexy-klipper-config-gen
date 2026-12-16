@@ -825,8 +825,10 @@ def main(argv: list[str] | None = None) -> int:
                 parse_config,
                 summarize,
                 board_match_summary,
+                identify_board,
                 geometry_hints,
                 probe_hints,
+                selection_from_imported_config,
             )
 
             imported = parse_config(args.import_config)
@@ -839,6 +841,21 @@ def main(argv: list[str] | None = None) -> int:
             phints = probe_hints(imported)
             if phints:
                 print(f"  probe/homing: {phints}")
+
+            match = identify_board(imported, catalog)
+            if match is not None:
+                selection, notes = selection_from_imported_config(catalog, imported)
+                for key, value in notes.items():
+                    print(f"  {key}: {value}")
+                out_dir = Path(args.out)
+                if args.out == parser.get_default("out"):
+                    out_dir = out_dir / selection.slug
+                manifest = write_bundle(selection, out_dir, generated_on)
+                print(f"  wrote bundle for {selection.name} to {out_dir}")
+                report = manifest["validation"]
+                print(f"  errors: {len(report['errors'])}  warnings: {len(report['warnings'])}")
+            else:
+                print("  (no bundle: board could not be identified from stepper pins)")
             for section in imported.sections:
                 print(f"  section [{section}]")
             if imported.parse_errors:

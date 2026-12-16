@@ -323,3 +323,100 @@ def identify_board(
             best = (board_id, matches, total)
     return best
 
+
+def _z_motor_count(imported: ImportedConfig) -> int:
+    """Count the Z stepper sections the imported config declares."""
+    count = 0
+    for attr in ("stepper_z", "stepper_z1", "stepper_z2", "stepper_z3"):
+        stepper = getattr(imported, attr, {}) or {}
+        if stepper.get("step_pin"):
+            count += 1
+    return count or 1
+
+
+def selection_from_imported_config(
+    catalog: Catalog, imported: ImportedConfig
+) -> tuple[Selection, dict[str, str]]:
+    """Propose a :class:`~corexycfg.model.Selection` from an imported config.
+
+    Returns ``(selection, notes)`` where ``notes`` are human-readable hints
+    about what was assumed (printer family, firmware, Z motor count, ...).
+    Raises :class:`~corexycfg.model.ConfigError` when the board cannot be
+    identified or a required value is missing.
+
+    The printer family is detected from the leveling section:
+    quad_gantry_level -> flying_gantry, z_tilt -> moving_bed. The bed size
+    comes from stepper position_max. Z motor count comes from the number of
+    Z stepper sections. Probes, homing and leveling geometry come from the
+    probe_hints/geometry_hints extractors.
+    """
+
+    from .model import ConfigError
+
+    match = identify_board(imported, catalog)
+    if match is None:
+        raise ConfigError(
+            "could not identify the mainboard from the imported config's stepper pins",
+            reason="import-board-unknown",
+            field="board",
+        )
+    board_id, matches, total = match
+    board = catalog.boards[board_id]
+    variant = board["variants"][0]
+    firmware = variant.get("firmware")
+    if not firmware:
+        firmware_options = board.get("firmware_options") or []
+        firmware = firmware_options[0]["id"] if firmware_options else None
+
+    if imported.quad_gantry_level:
+        printer_id = "flying_gantry"
+    elif imported.z_tilt:
+        printer_id = "moving_bed"
+    else:
+        printer_id = "flying_gantry"
+
+    printer = catalog.printers[printer_id]
+    z_motors = _z_motor_count(imported)
+    z_options = printer.get("z_motor_options", [int(printer["z_motors"])])
+    if z_motors not in z_options:
+        z_motors = int(printer["z_motors"])
+
+    geometry = geometry_hints(imported)
+    probes = probe_hints(imported)
+    bed_mm = str(geometry["bed_mm"][0]) if "bed_mm" in geometry else "300"
+
+    notes: dict[str, str] = {
+        "board": f"{board_id} ({board['name']}, {matches}/{total} pins matched)",
+        "firmware": firmware or "variant default",
+        "printer": f"{printer_id} (detected from leveling section)",
+        "bed": f"{bed_mm}mm (from stepper position_max)",
+        "z_motors": f"{z_motors} (from Z stepper sections)",
+    }
+
+    return catalog.resolve(
+        printer_id=printer_id,
+        revision_id=None,
+        bed=bed_mm,
+        board_id=board_id,
+        variant_id=None,
+        firmware_id=firmware,
+        z_motors=z_motors,
+        xy_drive="ab",
+        probe_id=probes.get("probe_id", "inductive"),
+        probe_pin=probes.get("probe_pin"),
+        probe_control_pin=probes.get("probe_control_pin"),
+        xy_homing=probes.get("xy_homing", "endstop"),
+        z_homing=probes.get("z_homing", "probe"),
+        z_endstop_x=probes.get("z_endstop_x"),
+        z_endstop_y=probes.get("z_endstop_y"),
+        gantry_corners=";".join(geometry["gantry_corners"])
+        if geometry.get("gantry_corners")
+        else None,
+        z_positions=";".join(geometry["z_positions"])
+        if geometry.get("z_positions")
+        else None,
+        level_points=";".join(geometry["level_points"])
+        if geometry.get("level_points")
+        else None,
+    ), notes
+
