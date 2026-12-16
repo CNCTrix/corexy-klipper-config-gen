@@ -826,6 +826,7 @@ def main(argv: list[str] | None = None) -> int:
                 summarize,
                 board_match_summary,
                 geometry_hints,
+                probe_hints,
             )
 
             imported = parse_config(args.import_config)
@@ -835,6 +836,9 @@ def main(argv: list[str] | None = None) -> int:
             hints = geometry_hints(imported)
             if hints:
                 print(f"  geometry: {hints}")
+            phints = probe_hints(imported)
+            if phints:
+                print(f"  probe/homing: {phints}")
             for section in imported.sections:
                 print(f"  section [{section}]")
             if imported.parse_errors:

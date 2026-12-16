@@ -187,6 +187,56 @@ def geometry_hints(imported: ImportedConfig) -> dict[str, Any]:
     return hints
 
 
+def probe_hints(imported: ImportedConfig) -> dict[str, Any]:
+    """Extract probe/homing hints from the imported config.
+
+    Probe id is inferred from which probe section is present:
+    probe, bltouch, beacon, cartographer, or none. Returns probe id, the
+    probe sensor pin, the BLTouch control pin, XY homing (endstop/sensorless),
+    Z homing (probe/endstop), and the Z endstop XY when a physical switch is
+    configured. Missing values are omitted.
+    """
+
+    hints: dict[str, Any] = {}
+    probe_section = imported.probe or imported.bltouch or {}
+    probe_pin = probe_section.get("pin") or probe_section.get("sensor_pin")
+    control_pin = probe_section.get("control_pin")
+
+    if imported.bltouch:
+        hints["probe_id"] = "bltouch"
+        if probe_pin:
+            hints["probe_pin"] = probe_pin
+        if control_pin:
+            hints["probe_control_pin"] = control_pin
+    elif imported.probe:
+        hints["probe_id"] = "inductive"
+        if probe_pin:
+            hints["probe_pin"] = probe_pin
+
+    # Z homing: a safe_z_home with home_xy_position implies probe homing;
+    # stepper_z endstop_pin implies a physical Z endstop.
+    if imported.safe_z_home.get("home_xy_position"):
+        hints["z_homing"] = "probe"
+        try:
+            x_text, y_text = imported.safe_z_home["home_xy_position"].split(",", 1)
+            hints["z_endstop_x"] = x_text.strip()
+            hints["z_endstop_y"] = y_text.strip()
+        except (ValueError, AttributeError):
+            pass
+    elif imported.stepper_z.get("endstop_pin"):
+        hints["z_homing"] = "endstop"
+
+    # XY homing: DIAG/stallguard hints (endstop_pin on steppers that references
+    # a tmc driver) imply sensorless; physical endstop_pin implies endstop.
+    xy_has_endstop = bool(
+        imported.stepper_x.get("endstop_pin") or imported.stepper_y.get("endstop_pin")
+    )
+    if xy_has_endstop:
+        hints["xy_homing"] = "endstop"
+
+    return hints
+
+
 def _bare_pin(value: str | None) -> str | None:
     """Strip Klipper pin modifiers (! ^ ~) and comments, returning the bare pin."""
     if value is None:

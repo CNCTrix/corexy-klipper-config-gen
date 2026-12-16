@@ -61,9 +61,8 @@ P2 IN PROGRESS:
   sections). 440 tests pass.
 - IN PROGRESS: config-import ingest via the lenient parser:
   DONE --import-config flag + parse_config + board identification from stepper pins
-  (tests/test_ingest.py, 5 tests).
-  TODO: geometry/probe/homing extraction; full selection proposal; bundle generation
-  from import.
+  (tests/test_ingest.py, 9 tests).
+  TODO: probe/homing extraction; full selection proposal; bundle generation from import.
 - TODO: nested Selection dataclasses (after ingest lands).
 
 P3 DONE: source_link_allowlist.json entries carry review_after; check_sources.py fails

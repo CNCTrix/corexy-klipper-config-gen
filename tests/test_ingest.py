@@ -11,6 +11,7 @@ from corexycfg.ingest import (
     identify_board,
     board_match_summary,
     geometry_hints,
+    probe_hints,
     ImportedConfig,
 )
 
@@ -91,6 +92,36 @@ class GeometryHintsTests(unittest.TestCase):
         imported.z_tilt = {"z_positions": "-66,11;125,261;316,11"}
         hints = geometry_hints(imported)
         self.assertEqual(hints["z_positions"], ["-66,11", "125,261", "316,11"])
+
+
+class ProbeHintsTests(unittest.TestCase):
+    def test_bltouch_with_physical_z_endstop(self):
+        imported = ImportedConfig(path="none.cfg")
+        imported.bltouch = {"sensor_pin": "PC5", "control_pin": "PD4"}
+        imported.stepper_z = {"endstop_pin": "PG10"}
+        imported.stepper_x = {"endstop_pin": "PG6"}
+        imported.stepper_y = {"endstop_pin": "PG9"}
+        hints = probe_hints(imported)
+        self.assertEqual(hints["probe_id"], "bltouch")
+        self.assertEqual(hints["probe_pin"], "PC5")
+        self.assertEqual(hints["probe_control_pin"], "PD4")
+        self.assertEqual(hints["z_homing"], "endstop")
+        self.assertEqual(hints["xy_homing"], "endstop")
+
+    def test_probe_with_safe_z_home(self):
+        imported = ImportedConfig(path="none.cfg")
+        imported.probe = {"pin": "PB7"}
+        imported.safe_z_home = {"home_xy_position": "150,150"}
+        hints = probe_hints(imported)
+        self.assertEqual(hints["probe_id"], "inductive")
+        self.assertEqual(hints["probe_pin"], "PB7")
+        self.assertEqual(hints["z_homing"], "probe")
+        self.assertEqual(hints["z_endstop_x"], "150")
+        self.assertEqual(hints["z_endstop_y"], "150")
+
+    def test_no_probe_hints_when_absent(self):
+        imported = ImportedConfig(path="none.cfg")
+        self.assertEqual(probe_hints(imported), {})
 
 
 if __name__ == "__main__":
