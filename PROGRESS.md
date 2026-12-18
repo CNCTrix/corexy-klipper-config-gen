@@ -1,6 +1,6 @@
 # PROGRESS
 
-Updated: 2026-12-15
+Updated: 2026-12-18
 
 ## Tech stack
 
@@ -19,6 +19,7 @@ Updated: 2026-12-15
 - CAN adapters only for CAN toolheads on boards without native CAN (11 native, 7 need one).
 - Every STM32 toolhead names bootloader/clock/CAN pins; boards from BTT, FYSETC, MKS, Mellow, LDO, Isik's Tech.
 - Form saves in URL (`#s=…`) + `localStorage`, falls back on retired ids; `docs/sw.js` offline cache.
+- Guided form loads every Python source into Pyodide, including `corexycfg/flags.py`; `test_web_form.py` guards the list.
 - Validator rejects off-bed points, zero-area QGL corners, duplicate/collinear Z; `--strict` exits 1 while `REPLACE_WITH` remains.
 - `VERIFY.md` per bundle: leveling coords, powered-off pin checks, `ACCELEROMETER_QUERY` before `SHAPER_CALIBRATE`, `--from-manifest` rebuild command.
 - `test_variables.py` audits every flag's consumption/docs/form/Actions/manifest; 6,000+ combinations render.

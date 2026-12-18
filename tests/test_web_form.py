@@ -30,7 +30,7 @@ class WebFormTests(unittest.TestCase):
             "pyStderr", "rc !== 0", "hotend_fans", "--hotend-fan",
             "--psu-voltage", "driver_hv",
             "state.z_homing = 'endstop'",
-            "./generate.py", "./corexycfg/model.py", "./data/printers.json",
+            "./generate.py", "./corexycfg/flags.py", "./corexycfg/model.py", "./data/printers.json",
             "printer.cfg", "essential_macros.cfg", "FIRMWARE.md", "VERIFY.md",
             "WIRING_AND_BOM.md", "FRAME_FIT.md", "manifest.json",
             "--frame-outer-x", "--toolhead-width",
@@ -69,7 +69,7 @@ class WebFormTests(unittest.TestCase):
             (root / "generate.py").read_bytes(),
             (self.site / "generate.py").read_bytes(),
         )
-        for name in ("__init__.py", "model.py", "render.py", "validate.py"):
+        for name in ("__init__.py", "flags.py", "geometry.py", "ingest.py", "model.py", "render.py", "validate.py"):
             self.assertEqual(
                 (root / "corexycfg" / name).read_bytes(),
                 (self.site / "corexycfg" / name).read_bytes(),

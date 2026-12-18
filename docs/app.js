@@ -621,6 +621,7 @@ async function boot() {
     const sources = [
       './generate.py',
       './corexycfg/__init__.py',
+      './corexycfg/flags.py',
       './corexycfg/model.py',
       './corexycfg/geometry.py',
       './corexycfg/render.py',
