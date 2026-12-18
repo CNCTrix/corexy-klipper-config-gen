@@ -1317,7 +1317,7 @@ async function generate() {
       pyodide.FS.mkdirTree('/generator/data');
       pyodide.FS.mkdirTree('/work');
       pyodide.FS.writeFile('/generator/generate.py', encode(code['generate.py']));
-      for (const name of ['__init__.py', 'model.py', 'geometry.py', 'render.py', 'validate.py']) {
+      for (const name of ['__init__.py', 'flags.py', 'model.py', 'geometry.py', 'render.py', 'validate.py']) {
         pyodide.FS.writeFile(`/generator/corexycfg/${name}`, encode(code[name]));
       }
       const dataFiles = {

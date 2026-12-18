@@ -8,7 +8,7 @@
  * cache-first because the pinned version never changes.
  */
 
-const CACHE = 'corexy-form-v6';
+const CACHE = 'corexy-form-v7';
 
 const SHELL = [
   './index.html',
@@ -27,6 +27,7 @@ const SHELL = [
   './data/thermistors.json',
   './generate.py',
   './corexycfg/__init__.py',
+  './corexycfg/flags.py',
   './corexycfg/model.py',
   './corexycfg/geometry.py',
   './corexycfg/render.py',
