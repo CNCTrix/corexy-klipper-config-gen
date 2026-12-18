@@ -599,6 +599,7 @@ async function boot() {
       probes: './data/probes.json',
       mains: './data/mains.json',
       thermistors: './data/thermistors.json',
+      machines: './data/machines.json',
     };
     const entries = await Promise.all(Object.entries(names).map(async ([key, path]) => [
       key, JSON.parse(await fetchText(path)),
@@ -1325,7 +1326,7 @@ async function generate() {
         printers: 'printers', motionMotors: 'motion_motors', boards: 'boards', toolheads: 'toolheads',
         canAdapters: 'can_adapters',
         designs: 'toolhead_designs', components: 'toolhead_components', probes: 'probes',
-        mains: 'mains', thermistors: 'thermistors',
+        mains: 'mains', thermistors: 'thermistors', machines: 'machines',
       };
       for (const [name, value] of Object.entries(rawData)) {
         pyodide.FS.writeFile(

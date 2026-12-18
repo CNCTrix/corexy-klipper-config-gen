@@ -31,6 +31,7 @@ class WebFormTests(unittest.TestCase):
             "--psu-voltage", "driver_hv",
             "state.z_homing = 'endstop'",
             "./generate.py", "./corexycfg/flags.py", "./corexycfg/model.py", "./data/printers.json",
+            "./data/machines.json",
             "printer.cfg", "essential_macros.cfg", "FIRMWARE.md", "VERIFY.md",
             "WIRING_AND_BOM.md", "FRAME_FIT.md", "manifest.json",
             "--frame-outer-x", "--toolhead-width",
